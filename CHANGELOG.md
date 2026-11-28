@@ -37,6 +37,13 @@
   once, and the modal measures every edge with its own provider, on both
   platforms. Insets passed as `safeAreaInsets` still win.
 
+**A party table in the cart names its party**
+
+- A party table in the cart, asked about again on the seat card, reads
+  Guests 3, the number of guests the buyer chose. It read the table's range,
+  Guests 2–6. Everywhere else, before the buyer chooses and in the 3D
+  caption, a party table keeps its range.
+
 ## 0.6.1
 
 **The map: 1.0.8 to 1.0.9**

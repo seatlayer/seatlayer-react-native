@@ -42,6 +42,30 @@ describe('a table booked as one on the seat card', () => {
       .toEqual([['Section', 'Garden'], ['Guests', '4'], ['Table', 'T2']]);
   });
 
+  it('gives a party table in the cart the party it carries, not its range', () => {
+    const party = table({ bookingMode: 'variable', capacity: 6, minOccupancy: 2, maxOccupancy: 6 });
+    const inCart = (seat: SelectedSeat) =>
+      seatLayerPickerConfirmIdentityCells(seat, undefined, translate, true).map((cell) => [cell.key, cell.value]);
+    expect(inCart({ ...party, quantity: 3 })).toEqual([['Section', 'Garden'], ['Guests', '3'], ['Table', 'T2']]);
+    expect(seatLayerPickerConfirmCardSentence({ ...party, quantity: 3 }, undefined, translate, [], true))
+      .toBe('Garden · Guests 3 · Table T2');
+    // A count outside the range is no party the buyer chose: the range stays.
+    expect(inCart({ ...party, quantity: 1 })).toEqual([['Section', 'Garden'], ['Guests', '2–6'], ['Table', 'T2']]);
+    expect(inCart({ ...party, quantity: 9 })).toEqual([['Section', 'Garden'], ['Guests', '2–6'], ['Table', 'T2']]);
+    // A whole table keeps its size whatever count it carries.
+    expect(inCart(table({ quantity: 1 }))).toEqual([['Section', 'Garden'], ['Guests', '4'], ['Table', 'T2']]);
+  });
+
+  it('keeps the range before the buyer chooses, though the runtime sends the least as the count', () => {
+    // At the first tap the runtime sends a party table with quantity = minOccupancy.
+    const pending = table({ bookingMode: 'variable', capacity: 6, minOccupancy: 2, maxOccupancy: 6, quantity: 2 });
+    expect(cells(pending)).toEqual([['Section', 'Garden'], ['Guests', '2–6'], ['Table', 'T2']]);
+    expect(seatLayerPickerConfirmCardSentence(pending, undefined, translate)).toBe('Garden · Guests 2–6 · Table T2');
+    // The 3D caption never asks about a line in the cart.
+    expect(seatLayerPickerConfirmIdentity(pending, undefined, translate)).toBe('Garden · Guests 2–6 · Table T2');
+    expect(seatLayerPickerConfirmIdentity({ ...pending, quantity: 3 }, undefined, translate)).toBe('Garden · Guests 2–6 · Table T2');
+  });
+
   it('keeps the table name where the chart named no section', () => {
     expect(cells(table({ sectionLabel: undefined }))).toEqual([['Guests', '4'], ['Table', 'T2']]);
   });

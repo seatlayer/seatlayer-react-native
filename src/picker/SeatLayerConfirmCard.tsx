@@ -91,7 +91,8 @@ function Card({ model, props, viewportWidth }: Readonly<{
   }, [plan]);
 
   const theme = cardTheme(scope);
-  const identityCells = seatLayerPickerConfirmIdentityCells(seat, sectionId(scope, seat), scope.strings.translate);
+  // The remove card asks about a line in the cart: a party table names its party.
+  const identityCells = seatLayerPickerConfirmIdentityCells(seat, sectionId(scope, seat), scope.strings.translate, mode === 'remove');
   const selectedPrice = seatLayerPickerConfirmationPrice(seat, tierId);
   const price = selectedPrice
     ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
@@ -99,7 +100,9 @@ function Card({ model, props, viewportWidth }: Readonly<{
   const category = scope.snapshot?.categories.find((item) => item.key === seat.categoryKey);
   const categoryColor = chartSeatLayerPickerColor(category?.color, theme.accent);
   const categoryName = category?.label?.trim() ?? '';
-  const sentence = seatLayerPickerConfirmCardSentence(seat, sectionId(scope, seat), scope.strings.translate, [categoryName, price]);
+  const sentence = seatLayerPickerConfirmCardSentence(
+    seat, sectionId(scope, seat), scope.strings.translate, [categoryName, price], mode === 'remove',
+  );
 
   const evidence = useSeatLayerPickerSeatEvidence(scope, seat);
   const photo = useSeatLayerPickerSeatPhoto(evidence.assetLoader, evidence.photoReference);
