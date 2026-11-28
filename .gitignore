@@ -7,3 +7,6 @@ example/.env.local
 *.tgz
 test/pictures/.build/
 test/pictures/.results/
+example/ios/
+example/android/
+example/netblock/.run/

@@ -6,11 +6,13 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "io.seatlayer.example"
     },
     "android": {
       "package": "io.seatlayer.example",
       "permissions": ["ACCESS_NETWORK_STATE"]
-    }
+    },
+    "plugins": ["./netblock/withTestNetBlock"]
   }
 }
