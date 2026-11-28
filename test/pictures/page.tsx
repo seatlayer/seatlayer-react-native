@@ -25,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
     <SeatLayerPickerVisualFixture
       mode={picturesSetup.mode}
       scenario={picturesSetup.scenario as SeatLayerVisualFixtureScenario}
-      device={{ insets: picturesSetup.insets, rtl: picturesSetup.rtl }}
+      device={{ insets: picturesSetup.insets, rtl: picturesSetup.rtl, locale: picturesSetup.locale }}
     />
   </View>,
 );

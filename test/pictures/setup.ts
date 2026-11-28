@@ -11,6 +11,7 @@ export const picturesSetup = Object.freeze({
   scenario: query.get('scenario') ?? 'overview',
   mode: query.get('mode') === 'dark' ? ('dark' as const) : ('light' as const),
   rtl: query.get('rtl') === '1',
+  locale: query.get('locale') ?? undefined,
   fontScale: Number(query.get('text') ?? 1),
   fontFamily: 'Roboto, "Noto Sans Arabic"',
   insets: Object.freeze({

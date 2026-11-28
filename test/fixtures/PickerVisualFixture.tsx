@@ -547,6 +547,7 @@ function fixtureScope(
   immersiveValidation?: FixtureImmersiveValidation,
   rtl = scenario === 'rtl',
   touchNavigation3D?: 'map' | 'classic',
+  locale?: string,
 ): SeatLayerPickerScopeValue {
   const snapshot = fixtureSnapshot(
     scenario,
@@ -652,7 +653,7 @@ function fixtureScope(
     pricing: undefined,
     formatMoney: (amount: number, currency: string) => formatSeatLayerPickerCompactMoney(amount, currency),
     strings: createSeatLayerPickerStringResolver({
-      locale: rtl ? 'ar' : 'en',
+      locale: locale ?? (rtl ? 'ar' : 'en'),
       ...(scenario === 'long-copy' ? { overrides: {
         accessibility: 'Accessibility, colour and visibility preferences',
         fitVenue: 'Fit the complete venue to the available screen',
@@ -724,6 +725,8 @@ export function parseSeatLayerVisualFixture(
 export interface SeatLayerVisualFixtureDevice {
   readonly insets: Readonly<{ top: number; right: number; bottom: number; left: number }>;
   readonly rtl?: boolean;
+  /** The picker's language; Arabic where `rtl`, else English. */
+  readonly locale?: string;
 }
 
 /** A fixed-size native-chrome screen. It intentionally replaces only the map builder. */
@@ -890,7 +893,7 @@ function SeatLayerPickerVisualFixtureSession({
     ],
   );
   const baseScope = useMemo(
-    () => fixtureScope(mode, scenario, tierValidation, filterValidation, immersiveValidation, device?.rtl, touchNavigation3D),
+    () => fixtureScope(mode, scenario, tierValidation, filterValidation, immersiveValidation, device?.rtl, touchNavigation3D, device?.locale),
     [device, touchNavigation3D, filterValidation, immersiveValidation, mode, scenario, tierValidation],
   );
   const [presentation, setPresentationState] = useState<SeatLayerPickerPresentationState>(baseScope.presentation);

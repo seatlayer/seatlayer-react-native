@@ -15,6 +15,8 @@ export interface Cell {
   readonly text: 1 | 1.3 | 2;
   readonly mode: 'light' | 'dark';
   readonly rtl: boolean;
+  /** The picker's language, where it is not the page's own. */
+  readonly locale?: string;
 }
 
 /** Phones, upright. The insets are those of a common phone of that width. */
@@ -114,7 +116,7 @@ export function cellName({ mode, rtl, scenario, screen, text }: Cell): string {
     .join('_');
 }
 
-export function cellAddress({ mode, rtl, scenario, screen, text }: Cell): string {
+export function cellAddress({ locale, mode, rtl, scenario, screen, text }: Cell): string {
   const query = new URLSearchParams({
     scenario,
     mode,
@@ -124,6 +126,7 @@ export function cellAddress({ mode, rtl, scenario, screen, text }: Cell): string
     left: String(screen.side ?? 0),
     right: String(screen.side ?? 0),
     ...(rtl ? { rtl: '1' } : {}),
+    ...(locale ? { locale } : {}),
   });
   return `index.html?${query}`;
 }
