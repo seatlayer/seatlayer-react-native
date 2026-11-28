@@ -21,6 +21,7 @@ import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { TestNetBlockGate } from './netblock/TestNetBlockGate';
 
 /**
  * Required. The SeatLayer API the example calls, e.g. `https://api.seatlayer.io`.
@@ -66,7 +67,9 @@ const buyerAccessTokenProvider: BuyerAccessTokenProvider = async () => {
 export default function App(): React.ReactElement {
   return (
     <SafeAreaProvider>
-      <SeatLayerExample />
+      <TestNetBlockGate>
+        <SeatLayerExample />
+      </TestNetBlockGate>
     </SafeAreaProvider>
   );
 }
