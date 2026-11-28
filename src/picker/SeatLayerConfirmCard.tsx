@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, Text, View,
+  AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View,
   findNodeHandle, useWindowDimensions, type StyleProp, type ViewStyle,
 } from 'react-native';
 
@@ -55,6 +55,13 @@ export interface SeatLayerConfirmCardProps extends SeatLayerPickerConfirmationAc
    * the sheet; 0 once the card has gone.
    */
   readonly onBandChange?: (band: number) => void;
+  /**
+   * The most height the card may take: what the map leaves once its top
+   * chrome, a strip for the seat and the card's resting inset are taken
+   * ({@link seatLayerPickerConfirmCardRoom}). Past it the notes and tiers
+   * scroll. Without it, 72% of the window.
+   */
+  readonly maxHeight?: number;
 }
 
 /**
@@ -65,19 +72,47 @@ export interface SeatLayerConfirmCardProps extends SeatLayerPickerConfirmationAc
  * seat and its card together is the map's job (§3.8.2), never the card's.
  */
 export function SeatLayerConfirmCard(props: SeatLayerConfirmCardProps): React.ReactElement | null {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const removal = useSeatLayerPickerConfirmCardRemoval(props);
   return <>
     <SeatLayerPickerConfirmationState {...props}>
-      {(model) => <Card model={seatLayerPickerConfirmCardModel(model)} props={props} viewportWidth={width} />}
+      {(model) => <Card model={seatLayerPickerConfirmCardModel(model)} props={props} viewportHeight={height} viewportWidth={width} />}
     </SeatLayerPickerConfirmationState>
-    {removal === undefined ? null : <Card model={removal} props={props} viewportWidth={width} />}
+    {removal === undefined ? null : <Card model={removal} props={props} viewportHeight={height} viewportWidth={width} />}
   </>;
 }
 
-function Card({ model, props, viewportWidth }: Readonly<{
+/** The share of the window a card may take when no room is given. */
+export const seatLayerPickerConfirmCardMaxHeightShare = 0.72;
+/** The map left above the card for the seat it asks about: two hit targets. */
+export const seatLayerPickerConfirmCardSeatStrip = seatLayerPickerTokens.size.minimumHitTarget * 2;
+
+/**
+ * The room a card has on a map `mapHeight` tall: under its top chrome, over
+ * the dock and its resting inset, with the seat strip kept free above it.
+ */
+export function seatLayerPickerConfirmCardRoom(mapHeight: number, chromeTop: number, dock: number): number | undefined {
+  if (!(mapHeight > 0)) return undefined;
+  return Math.max(0, mapHeight - Math.max(0, chromeTop) - Math.max(0, dock)
+    - seatLayerPickerConfirmCardSeatStrip - seatLayerPickerTokens.size.confirmCardRestInset);
+}
+
+/**
+ * The most the scrolling part may take: the room less the parts that never
+ * scroll, and never less than one note row (one hit target with no notes).
+ */
+export function seatLayerPickerConfirmCardBodyMax(
+  room: number, fixed: number | undefined, firstRow: number | undefined, hasNotes: boolean,
+): number | undefined {
+  if (fixed === undefined) return undefined;
+  const floor = hasNotes ? firstRow ?? 0 : seatLayerPickerTokens.size.minimumHitTarget;
+  return Math.max(floor, room - fixed);
+}
+
+function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   model: SeatLayerPickerConfirmCardModel;
   props: SeatLayerConfirmCardProps;
+  viewportHeight: number;
   viewportWidth: number;
 }>): React.ReactElement {
   const { scope, seat, mode, candidate, tierId, setTierId, busy, inspection, run } = model;
@@ -226,6 +261,16 @@ function Card({ model, props, viewportWidth }: Readonly<{
   // and 10 over a body, so the gap under a body is not tighter than the
   // gap inside it.
   const bodyContent = candidate !== undefined || notes.length > 0;
+  // The parts that never scroll are the card less its body, measured; the
+  // body then takes what is left of the room, and at least one note row.
+  const [measured, setMeasured] = React.useState<Readonly<{ card?: number; body?: number; row?: number }>>({});
+  const remember = (key: 'card' | 'body' | 'row') => (event: { nativeEvent: { layout: { height: number } } }) => {
+    const next = event.nativeEvent.layout.height;
+    setMeasured((current) => Math.abs((current[key] ?? -1) - next) < .5 ? current : { ...current, [key]: next });
+  };
+  const room = props.maxHeight ?? viewportHeight * seatLayerPickerConfirmCardMaxHeightShare;
+  const fixed = measured.card !== undefined && measured.body !== undefined ? measured.card - measured.body : undefined;
+  const bodyMax = seatLayerPickerConfirmCardBodyMax(room, fixed, measured.row, notes.length > 0);
 
   return <Animated.View
     accessibilityViewIsModal
@@ -258,7 +303,9 @@ function Card({ model, props, viewportWidth }: Readonly<{
       borderColor: blendSeatLayerPickerColor(theme.text, theme.divider, 0.14, theme.surface),
       borderRadius: seatLayerPickerTokens.radius.confirmCard,
       shadowColor: theme.text,
-    }, styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style), { maxWidth, width: '100%' }]}>
+    }, styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style), { maxWidth, width: '100%' }]}
+    onLayout={remember('card')}
+    testID="seatLayerConfirmCardSurface">
       <ConfirmIdentityGrid cells={identityCells} theme={theme} />
       <ConfirmCategoryBand color={categoryColor} name={categoryName} price={price} theme={theme} />
       {hasPhoto ? <ConfirmPhotoStrip
@@ -278,12 +325,20 @@ function Card({ model, props, viewportWidth }: Readonly<{
       {/* §3.8.3 item 6 — the note bands sit directly under the category band
           and ABOVE the tier chooser: below it they read as a footnote to the
           price list instead of as facts about the seat. */}
-      <ConfirmSeatNotes fontFamily={theme.fontFamily} palette={notePalette} rows={notes} />
-      {/* The bands reach both edges, so the CARD's body owns no padding of
-          its own and the tier chooser carries the gutter itself. */}
-      {candidate ? <View style={[nativeStyles.tiers, notes.length === 0 ? nativeStyles.tiersUnderBand : null]}>
-        <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
-      </View> : null}
+      {/* The notes and the tiers are the part that scrolls once the card
+          reaches its height; the seat's name, its band and the answers stay. */}
+      {bodyContent ? <ScrollView
+        onLayout={remember('body')}
+        style={[nativeStyles.body, bodyMax === undefined ? null : { maxHeight: bodyMax }]}
+        testID="seatLayerConfirmCardBody"
+      >
+        <ConfirmSeatNotes fontFamily={theme.fontFamily} onFirstRowLayout={remember('row')} palette={notePalette} rows={notes} />
+        {/* The bands reach both edges, so the CARD's body owns no padding of
+            its own and the tier chooser carries the gutter itself. */}
+        {candidate ? <View style={[nativeStyles.tiers, notes.length === 0 ? nativeStyles.tiersUnderBand : null]}>
+          <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
+        </View> : null}
+      </ScrollView> : null}
       <View style={[nativeStyles.actions, bodyContent ? nativeStyles.actionsUnderBody : null]}>
         {squareOnRow ? <Pressable
           accessibilityRole="button"
@@ -435,6 +490,7 @@ const nativeStyles = seatLayerPickerBoldStyles(StyleSheet.create({
   // OWN inset, not the gutter it keeps from the screen's edges.
   actions: { flexDirection: 'row', gap: 8, paddingBottom: 10, paddingHorizontal: 10, paddingTop: 8 },
   actionsUnderBody: { paddingTop: 10 },
+  body: { flexGrow: 0, flexShrink: 1 },
   tiers: { paddingHorizontal: 10, paddingTop: 10 },
   tiersUnderBand: { paddingTop: 8 },
   action: { justifyContent: 'center', minHeight: seatLayerPickerTokens.size.minimumHitTarget },

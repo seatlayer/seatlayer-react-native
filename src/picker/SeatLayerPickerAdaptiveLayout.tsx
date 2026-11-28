@@ -19,7 +19,7 @@ import {
 } from './adaptiveLayoutState';
 import { useSeatLayerPickerAdaptiveSheetOpening } from './adaptiveSheetOpening';
 import type { SeatLayerPickerBuilders } from './builders';
-import { SeatLayerConfirmCard } from './SeatLayerConfirmCard';
+import { SeatLayerConfirmCard, seatLayerPickerConfirmCardRoom } from './SeatLayerConfirmCard';
 import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
 import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreography';
 import { SeatLayerCartLandingProvider } from './cartLanding';
@@ -406,6 +406,7 @@ export function SeatLayerPickerAdaptiveLayout({
             onAction={confirmationAction}
             onConfirmOrigin={(origin) => { confirmOriginRef.current = origin; }}
             onBandChange={setCardBand}
+            maxHeight={seatLayerPickerConfirmCardRoom(mapHeight, phoneBands.top, bottomInset)}
           />)
         : null;
   const prompt = promptPart;

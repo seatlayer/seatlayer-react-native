@@ -44,6 +44,18 @@
   Guests 2–6. Everywhere else, before the buyer chooses and in the 3D
   caption, a party table keeps its range.
 
+**A seat card with many notes leaves its seat in view**
+
+- The seat card stops where the map would no longer show its seat: under the
+  map's top controls it leaves a strip of 88 points free, where the map puts
+  the seat. Past that the notes and the price choices scroll inside the card;
+  the seat's name, its price band and the two answers stay put, and at least
+  one note always shows. At a large text size a seat with many notes drew a
+  card that covered the seat it asked about, and on a small or sideways phone
+  ran off the top of the map, cutting off the seat's name.
+- `SeatLayerConfirmCard` takes `maxHeight`, the room a custom layout gives
+  it; without it the card stops at 72% of the window.
+
 ## 0.6.1
 
 **The map: 1.0.8 to 1.0.9**
