@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -35,7 +35,10 @@ vi.mock('react-native', () => {
     I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     findNodeHandle: () => 7,
     useWindowDimensions: () => ({ width: 390, height: 844 }),
-    StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
+    StyleSheet: {
+      create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' },
+      flatten: (value: unknown) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)),
+    },
   };
 });
 
@@ -508,5 +511,62 @@ describe('the workflow the card shares with the wide composition', () => {
     await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard)); });
     expect(surfaced('#101010')).toBe(true);
     expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 0 });
+  });
+});
+
+describe('the seat card’s answers at any text size', () => {
+  // The ruler measures a word once, ever, so each case speaks words of its own.
+  let speaker = 0;
+  function speak() {
+    speaker += 1;
+    const base = scope.strings.translate;
+    scope = { ...scope, strings: { translate: (key: string, options?: { values?: Record<string, string> }) =>
+      ['cancel', 'addSeat', 'added'].includes(key) ? `${key} ${speaker}` : base(key, options) } };
+  }
+  // The card's words and its row, as a native layout pass reports them.
+  async function layOut(tree: ReactTestRenderer, words: { row: number; cancel: number; question: number; receipt: number }) {
+    const report = (node: ReactTestInstance, width: number) =>
+      node.props.onLayout({ nativeEvent: { layout: { width, height: 20 } } });
+    const [cancel, question, receipt] = tree.root.findAll((node) =>
+      (node.type as unknown) === 'Text' && typeof node.props.onLayout === 'function');
+    await act(async () => {
+      report(find(tree, 'seatLayerConfirmCardAnswers'), words.row + 20);
+      report(cancel!, words.cancel);
+      report(question!, words.question);
+      report(receipt!, words.receipt);
+    });
+  }
+  const order = (tree: ReactTestRenderer) => tree.root.findAll((node) =>
+    (node.type as unknown) === 'Pressable' && /^seatLayerConfirm(3dSquare|Cancel|Primary)$/.test(String(node.props.testID)))
+    .map((node) => node.props.testID);
+  const cancelStyle = (tree: ReactTestRenderer) => [find(tree, 'seatLayerConfirmCancel').props.style].flat(2);
+
+  it('keeps 34% for Cancel until the words are measured, then the width its word needs', async () => {
+    setup(pickerSnapshot({ capabilities: ['venue3d'] }));
+    speak();
+    const tree = await mount();
+    expect(cancelStyle(tree)).toContainEqual(expect.objectContaining({ flexBasis: '34%' }));
+    await layOut(tree, { row: 290, cancel: 82, question: 60, receipt: 50 });
+    expect(cancelStyle(tree)).toContainEqual(expect.objectContaining({ width: 100 }));
+    expect(order(tree)).toEqual(['seatLayerConfirm3dSquare', 'seatLayerConfirmCancel', 'seatLayerConfirmPrimary']);
+    expect(tree.root.findAll((node) => node.props.testID === 'seatlayer-cart-ruler')).toHaveLength(0);
+  });
+
+  it('stacks the answers where they do not fit: the primary answer on top, then the square and Cancel', async () => {
+    setup(pickerSnapshot({ capabilities: ['venue3d'] }));
+    speak();
+    const tree = await mount();
+    await layOut(tree, { row: 250, cancel: 120, question: 160, receipt: 50 });
+    expect([find(tree, 'seatLayerConfirmCardAnswers').props.style].flat(2)).toContainEqual(expect.objectContaining({ flexDirection: 'column' }));
+    expect(order(tree)).toEqual(['seatLayerConfirmPrimary', 'seatLayerConfirm3dSquare', 'seatLayerConfirmCancel']);
+    expect(cancelStyle(tree)).toContainEqual(expect.objectContaining({ flexGrow: 1 }));
+  });
+
+  it('measures the receipt too, so the row keeps its shape under the press', async () => {
+    setup();
+    speak();
+    const tree = await mount();
+    await layOut(tree, { row: 250, cancel: 40, question: 50, receipt: 190 });
+    expect(order(tree)[0]).toBe('seatLayerConfirmPrimary');
   });
 });

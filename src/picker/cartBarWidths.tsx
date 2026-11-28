@@ -35,13 +35,16 @@ export interface SeatLayerCartBarRuler {
   readonly box: React.ReactElement | null;
 }
 
-/** Measures `texts` whole, and `labels` whole and word by word. */
+/**
+ * Measures `texts` whole, and `labels` whole and word by word, at the text
+ * size `clamp` allows: the sheet's by default.
+ */
 export function useSeatLayerCartBarRuler(
   texts: readonly SeatLayerCartBarText[],
   labels: readonly SeatLayerCartBarText[],
+  clamp = seatLayerPickerTypeScaleClamp('sheet'),
 ): SeatLayerCartBarRuler {
   const [, measured] = useState(0);
-  const clamp = seatLayerPickerTypeScaleClamp('sheet');
   const scale = seatLayerPickerClampedFontScale(clamp);
   const missing = new Map<string, SeatLayerCartBarText>();
   const want = ({ text, style }: SeatLayerCartBarText) => {

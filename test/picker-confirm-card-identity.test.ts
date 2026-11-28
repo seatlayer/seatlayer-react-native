@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  seatLayerPickerConfirmAnswerLayout,
   seatLayerPickerConfirmBandDarkInk,
   seatLayerPickerConfirmBandInk,
   seatLayerPickerConfirmCancelShare,
@@ -124,5 +125,29 @@ describe('§3.8.7 the readable accent', () => {
 describe('§3.8.3 the decision row', () => {
   it('gives the quiet answer just over a third, never a half', () => {
     expect(seatLayerPickerConfirmCancelShare).toBeCloseTo(0.34, 5);
+  });
+});
+
+describe('the seat card’s answers at any text size', () => {
+  // A 390-point phone: the card is 310 wide and the row 290 inside it; the
+  // 3D square takes 44 and a gap.
+  it('keeps Cancel’s 34% where its word fits in it', () => {
+    expect(seatLayerPickerConfirmAnswerLayout({ available: 290, reservedFor3d: 0, cancelLabel: 40, primaryLabel: 60 }))
+      .toEqual({ stacked: false, cancelWidth: 290 * 0.34 });
+  });
+
+  it('gives Cancel the width its word needs where that is more than 34%', () => {
+    expect(seatLayerPickerConfirmAnswerLayout({ available: 290, reservedFor3d: 52, cancelLabel: 81.2, primaryLabel: 90 }))
+      .toEqual({ stacked: false, cancelWidth: 100 });
+  });
+
+  it('lets the primary word shrink to 70% before the answers stack', () => {
+    // Cancel 98.6; 290 - 52 - 8 - 98.6 = 131.4 left, and 140 x 0.7 + 34 = 132.
+    expect(seatLayerPickerConfirmAnswerLayout({ available: 290, reservedFor3d: 52, cancelLabel: 40, primaryLabel: 139 }).stacked).toBe(false);
+    expect(seatLayerPickerConfirmAnswerLayout({ available: 290, reservedFor3d: 52, cancelLabel: 40, primaryLabel: 140 }).stacked).toBe(true);
+  });
+
+  it('stacks long answers', () => {
+    expect(seatLayerPickerConfirmAnswerLayout({ available: 250, reservedFor3d: 52, cancelLabel: 120, primaryLabel: 160 }).stacked).toBe(true);
   });
 });

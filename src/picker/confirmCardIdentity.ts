@@ -11,6 +11,47 @@ export const seatLayerPickerConfirmMissingValue = "—";
 /** How much of the decision row the quiet answer takes; the web's `flex:0 0 34%`. */
 export const seatLayerPickerConfirmCancelShare = 0.34;
 
+/** The gap between the two answers, and between the 3D square and Cancel. */
+export const seatLayerPickerConfirmAnswerGap = 8;
+
+/** What Cancel adds to its word: 8 either side and its 1-point border. */
+export const seatLayerPickerConfirmCancelChrome = 18;
+
+/** What the primary answer adds to its word: 8 either side, the 12-point mark and 6 before the word. */
+export const seatLayerPickerConfirmPrimaryChrome = 34;
+
+/** How far the primary answer's word may shrink before the answers stack. */
+export const seatLayerPickerConfirmPrimaryMinimumScale = 0.7;
+
+/** How the seat card lays out its two answers: stacked, or side by side with Cancel `cancelWidth` wide. */
+export interface SeatLayerPickerConfirmAnswerLayout {
+  readonly stacked: boolean;
+  readonly cancelWidth: number;
+}
+
+/**
+ * The answers in a row `available` wide. Cancel takes its 34%, or the width
+ * its own word needs where that is more, so it never prints as "Can…". The
+ * primary answer takes the rest, and its word may shrink to 70%. Where even
+ * that does not fit, the answers stack: the primary answer on top, then Cancel
+ * with the 3D square in front of it. Word widths are at the size the card
+ * draws them.
+ */
+export function seatLayerPickerConfirmAnswerLayout(input: Readonly<{
+  available: number;
+  reservedFor3d: number;
+  cancelLabel: number;
+  primaryLabel: number;
+}>): SeatLayerPickerConfirmAnswerLayout {
+  const cancelWidth = Math.max(
+    input.available * seatLayerPickerConfirmCancelShare,
+    Math.ceil(input.cancelLabel) + seatLayerPickerConfirmCancelChrome,
+  );
+  const room = input.available - input.reservedFor3d - seatLayerPickerConfirmAnswerGap - cancelWidth;
+  const primary = Math.ceil(input.primaryLabel) * seatLayerPickerConfirmPrimaryMinimumScale + seatLayerPickerConfirmPrimaryChrome;
+  return { stacked: room < primary, cancelWidth };
+}
+
 /** The near-black a solid category band prints on where white cannot (§3.8.3). */
 export const seatLayerPickerConfirmBandDarkInk = "#0B0F19";
 

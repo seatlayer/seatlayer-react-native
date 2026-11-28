@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**The seat card's answers fit at any text size**
+
+- At a large text size the seat card cut Cancel short in several languages
+  ("Abbrec…"): it always took 34% of the row. Cancel now takes its 34%, or the
+  width its own word needs where that is more. The primary answer takes the
+  rest, and its word may shrink to 70%. Where even that does not fit, the
+  answers stack: the primary answer on top at the row's full width, then
+  Cancel with the 3D square in front of it. No new words.
+
 **A hold at checkout survives a new language or setting**
 
 - A change to the picker's start inputs while the buyer is at checkout, such

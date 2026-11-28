@@ -35,7 +35,10 @@ vi.mock('react-native', () => {
     I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     findNodeHandle: () => 7,
     useWindowDimensions: () => ({ width: 390, height: 844 }),
-    StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
+    StyleSheet: {
+      create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' },
+      flatten: (value: unknown) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)),
+    },
   };
 });
 

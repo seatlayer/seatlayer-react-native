@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View,
-  findNodeHandle, useWindowDimensions, type StyleProp, type ViewStyle,
+  findNodeHandle, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 
 import { chartSeatLayerPickerColor } from './chartColor';
@@ -12,7 +12,7 @@ import {
 } from './confirmCardParts';
 import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNotes } from './seatNotes';
 import {
-  seatLayerPickerConfirmCancelShare, seatLayerPickerConfirmCardSentence,
+  seatLayerPickerConfirmAnswerGap, seatLayerPickerConfirmAnswerLayout, seatLayerPickerConfirmCancelShare, seatLayerPickerConfirmCardSentence,
   seatLayerPickerConfirmIdentityCells,
 } from './confirmCardIdentity';
 import {
@@ -32,6 +32,7 @@ import {
 } from './seatConfirmationRemoval';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
+import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -245,12 +246,28 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   );
   const remove = mode === 'remove';
   const primaryColor = remove ? theme.error : theme.accent;
-  const primaryLabel = motion.answered && !remove
-    ? scope.strings.translate('added')
-    : remove
-      ? scope.strings.translate('removeSeat')
-      : scope.strings.translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
+  // The question the primary answer asks, and its receipt: the answers are
+  // laid out for the wider of the two, so the row keeps its shape under the
+  // press.
+  const questionLabel = remove
+    ? scope.strings.translate('removeSeat')
+    : scope.strings.translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
+  const receiptLabel = scope.strings.translate('added');
+  const primaryLabel = motion.answered && !remove ? receiptLabel : questionLabel;
   const cancelLabel = scope.strings.translate('cancel');
+  const cancelWords = StyleSheet.flatten([nativeStyles.actionText, { fontFamily: theme.fontFamily }, styles.confirmCardSecondaryButtonText]) as TextStyle;
+  const primaryWords = StyleSheet.flatten([nativeStyles.actionText, { fontFamily: theme.fontFamily }, styles.confirmCardPrimaryButtonText]) as TextStyle;
+  // The answers' words, measured once at the size the card draws them.
+  const ruler = useSeatLayerCartBarRuler([
+    { text: cancelLabel, style: cancelWords },
+    { text: questionLabel, style: primaryWords },
+    { text: receiptLabel, style: primaryWords },
+  ], [], seatLayerPickerTypeScaleClamp('card'));
+  const [answerRow, setAnswerRow] = React.useState<number>();
+  const measureAnswerRow = (event: { nativeEvent: { layout: { width: number } } }) => {
+    const next = event.nativeEvent.layout.width - nativeStyles.actions.paddingHorizontal * 2;
+    if (next > 0) setAnswerRow((current) => current !== undefined && Math.abs(current - next) < .5 ? current : next);
+  };
   const squareOnRow = !hasPhoto && venue3D !== undefined;
   // §3.8.9 — every attribute the seat carries, from the one row model, in the
   // one fixed order. Never the card's own subset.
@@ -277,6 +294,99 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     ? measured.above + measured.answers + seatLayerPickerLineWidth
     : undefined;
   const bodyMax = seatLayerPickerConfirmCardBodyMax(room, fixed, measured.row, notes.length > 0);
+  const answers = answerRow !== undefined && ruler.box === null
+    ? seatLayerPickerConfirmAnswerLayout({
+      available: answerRow,
+      reservedFor3d: squareOnRow ? nativeStyles.square.width + seatLayerPickerConfirmAnswerGap : 0,
+      cancelLabel: ruler.width(cancelLabel, cancelWords),
+      primaryLabel: Math.max(ruler.width(questionLabel, primaryWords), ruler.width(receiptLabel, primaryWords)),
+    })
+    : undefined;
+  const stacked = answers?.stacked === true;
+
+  const squareAnswer = squareOnRow ? <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={scope.strings.translate('seeItIn3D')}
+      disabled={busy}
+      onPress={() => run('venue3d')}
+      style={[nativeStyles.square, {
+        backgroundColor: blendSeatLayerPickerColor(theme.accent, theme.surface, 0.12, theme.surface),
+        borderColor: theme.divider,
+      }]}
+      testID="seatLayerConfirm3dSquare"
+    ><ConfirmCubeGlyph color={theme.text} fontFamily={theme.fontFamily} label={scope.strings.translate('venue3D')} /></Pressable> : null;
+  const cancelAnswer = <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={cancelLabel}
+      accessibilityState={{ busy, disabled: busy }}
+      disabled={busy}
+      onPress={() => run('cancel')}
+      style={[nativeStyles.action, stacked
+        ? { flexGrow: 1, flexShrink: 1 }
+        : answers
+          ? { flexGrow: 0, flexShrink: 0, width: answers.cancelWidth }
+          : { flexBasis: `${seatLayerPickerConfirmCancelShare * 100}%`, flexGrow: 0, flexShrink: 0 }]}
+      testID="seatLayerConfirmCancel"
+    ><View style={[nativeStyles.actionPaint, { height: actionHeight }, {
+      // The divider's own colour at less than half strength — enough of a
+      // ground to read as a button, never enough to compete for the press.
+      // The card's surface is not a ground at all: on a white card the
+      // quiet answer then disappears into it.
+      backgroundColor: seatLayerPickerColorAlpha(
+        theme.divider,
+        (parseSeatLayerPickerColor(theme.divider)?.alpha ?? 1) * seatLayerPickerConfirmCancelGroundInk,
+      ),
+      borderColor: theme.divider,
+      borderWidth: 1,
+    }, styles.confirmCardSecondaryButton]}>
+      <Text
+        maxFontSizeMultiplier={seatLayerPickerTokens.type.scaleClamp.card}
+        numberOfLines={1}
+        style={[nativeStyles.actionText, { color: theme.mutedText, fontFamily: theme.fontFamily }, styles.confirmCardSecondaryButtonText]}
+      >{cancelLabel}</Text>
+    </View></Pressable>;
+  const primaryAnswer = <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={primaryLabel}
+      accessibilityState={{ busy, disabled: busy }}
+      disabled={busy}
+      onFocus={() => dispatch('engaged')}
+      onPress={answer}
+      ref={primaryRef as never}
+      style={nativeStyles.primary}
+      testID="seatLayerConfirmPrimary"
+    >
+      {/* OUTSIDE the paint, which clips: the halo is the button swelling
+          past its own edge, and a ring drawn inside a box that hides its
+          overflow is a ring nobody ever sees. */}
+      <Animated.View pointerEvents="none" style={[nativeStyles.halo, {
+        borderColor: primaryColor,
+        opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0, seatLayerPickerConfirmInviteHaloInk] }),
+      }]} />
+      <View style={[nativeStyles.actionPaint, { backgroundColor: primaryColor, height: actionHeight, overflow: 'hidden' }, styles.confirmCardPrimaryButton]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[nativeStyles.fill, {
+          backgroundColor: blendSeatLayerPickerColor(theme.onAccent, primaryColor, 0.16, primaryColor),
+          width: sweep.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+        }]}
+      />
+      <Animated.View pointerEvents="none" style={[nativeStyles.inviteBand, {
+        backgroundColor: blendSeatLayerPickerColor(theme.onAccent, primaryColor, 0.22, primaryColor),
+        transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [-120, 320] }) }],
+      }]} />
+      {/* The mark stands in the button from the moment it is offered: it is
+          the glyph slot of the answer, tick to accept and cross to release,
+          not a confirmation drawn after the fact. */}
+      <ConfirmAnswerMark color={theme.onAccent} mode={remove ? 'remove' : 'add'} />
+      <Text
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={seatLayerPickerTokens.type.scaleClamp.card}
+        minimumFontScale={0.7}
+        numberOfLines={1}
+        style={[nativeStyles.actionText, { color: theme.onAccent, fontFamily: theme.fontFamily }, styles.confirmCardPrimaryButtonText]}
+      >{primaryLabel}</Text>
+    </View></Pressable>;
 
   return <Animated.View
     accessibilityViewIsModal
@@ -345,89 +455,22 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
         </View> : null}
       </ScrollView> : null}
       <View
-        onLayout={remember('answers')}
-        style={[nativeStyles.actions, bodyContent ? nativeStyles.actionsUnderBody : null]}
+        onLayout={(event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+          remember('answers')(event);
+          measureAnswerRow(event);
+        }}
+        style={[nativeStyles.actions, bodyContent ? nativeStyles.actionsUnderBody : null, stacked ? nativeStyles.actionsStacked : null]}
         testID="seatLayerConfirmCardAnswers"
       >
-        {squareOnRow ? <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={scope.strings.translate('seeItIn3D')}
-          disabled={busy}
-          onPress={() => run('venue3d')}
-          style={[nativeStyles.square, {
-            backgroundColor: blendSeatLayerPickerColor(theme.accent, theme.surface, 0.12, theme.surface),
-            borderColor: theme.divider,
-          }]}
-          testID="seatLayerConfirm3dSquare"
-        ><ConfirmCubeGlyph color={theme.text} fontFamily={theme.fontFamily} label={scope.strings.translate('venue3D')} /></Pressable> : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={cancelLabel}
-          accessibilityState={{ busy, disabled: busy }}
-          disabled={busy}
-          onPress={() => run('cancel')}
-          style={[nativeStyles.action, { flexBasis: `${seatLayerPickerConfirmCancelShare * 100}%`, flexGrow: 0, flexShrink: 0 }]}
-          testID="seatLayerConfirmCancel"
-        ><View style={[nativeStyles.actionPaint, { height: actionHeight }, {
-          // The divider's own colour at less than half strength — enough of a
-          // ground to read as a button, never enough to compete for the press.
-          // The card's surface is not a ground at all: on a white card the
-          // quiet answer then disappears into it.
-          backgroundColor: seatLayerPickerColorAlpha(
-            theme.divider,
-            (parseSeatLayerPickerColor(theme.divider)?.alpha ?? 1) * seatLayerPickerConfirmCancelGroundInk,
-          ),
-          borderColor: theme.divider,
-          borderWidth: 1,
-        }, styles.confirmCardSecondaryButton]}>
-          <Text
-            maxFontSizeMultiplier={seatLayerPickerTokens.type.scaleClamp.card}
-            numberOfLines={1}
-            style={[nativeStyles.actionText, { color: theme.mutedText, fontFamily: theme.fontFamily }, styles.confirmCardSecondaryButtonText]}
-          >{cancelLabel}</Text>
-        </View></Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={primaryLabel}
-          accessibilityState={{ busy, disabled: busy }}
-          disabled={busy}
-          onFocus={() => dispatch('engaged')}
-          onPress={answer}
-          ref={primaryRef as never}
-          style={nativeStyles.primary}
-          testID="seatLayerConfirmPrimary"
-        >
-          {/* OUTSIDE the paint, which clips: the halo is the button swelling
-              past its own edge, and a ring drawn inside a box that hides its
-              overflow is a ring nobody ever sees. */}
-          <Animated.View pointerEvents="none" style={[nativeStyles.halo, {
-            borderColor: primaryColor,
-            opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0, seatLayerPickerConfirmInviteHaloInk] }),
-          }]} />
-          <View style={[nativeStyles.actionPaint, { backgroundColor: primaryColor, height: actionHeight, overflow: 'hidden' }, styles.confirmCardPrimaryButton]}>
-          <Animated.View
-            pointerEvents="none"
-            style={[nativeStyles.fill, {
-              backgroundColor: blendSeatLayerPickerColor(theme.onAccent, primaryColor, 0.16, primaryColor),
-              width: sweep.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-            }]}
-          />
-          <Animated.View pointerEvents="none" style={[nativeStyles.inviteBand, {
-            backgroundColor: blendSeatLayerPickerColor(theme.onAccent, primaryColor, 0.22, primaryColor),
-            transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [-120, 320] }) }],
-          }]} />
-          {/* The mark stands in the button from the moment it is offered: it is
-              the glyph slot of the answer, tick to accept and cross to release,
-              not a confirmation drawn after the fact. */}
-          <ConfirmAnswerMark color={theme.onAccent} mode={remove ? 'remove' : 'add'} />
-          <Text
-            adjustsFontSizeToFit
-            maxFontSizeMultiplier={seatLayerPickerTokens.type.scaleClamp.card}
-            minimumFontScale={0.7}
-            numberOfLines={1}
-            style={[nativeStyles.actionText, { color: theme.onAccent, fontFamily: theme.fontFamily }, styles.confirmCardPrimaryButtonText]}
-          >{primaryLabel}</Text>
-        </View></Pressable>
+        {ruler.box}
+        {stacked
+          // The primary answer on top at full width, then the way out with
+          // the 3D square in front of it.
+          ? <>
+            {primaryAnswer}
+            <View style={nativeStyles.answerLine}>{squareAnswer}{cancelAnswer}</View>
+          </>
+          : <>{squareAnswer}{cancelAnswer}{primaryAnswer}</>}
       </View>
     </View>
   </Animated.View>;
@@ -499,6 +542,8 @@ const nativeStyles = seatLayerPickerBoldStyles(StyleSheet.create({
   // OWN inset, not the gutter it keeps from the screen's edges.
   actions: { flexDirection: 'row', gap: 8, paddingBottom: 10, paddingHorizontal: 10, paddingTop: 8 },
   actionsUnderBody: { paddingTop: 10 },
+  actionsStacked: { flexDirection: 'column' },
+  answerLine: { flexDirection: 'row', gap: 8 },
   body: { flexGrow: 0, flexShrink: 1 },
   tiers: { paddingHorizontal: 10, paddingTop: 10 },
   tiersUnderBand: { paddingTop: 8 },
