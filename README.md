@@ -312,6 +312,12 @@ import { SeatLayerPickerModal } from '@seatlayer/react-native';
 />
 ```
 
+Without `safeAreaInsets` the modal finds its own safe area: with
+`react-native-safe-area-context` (an optional peer) installed once by
+`installSeatLayerSafeAreaContext({ SafeAreaProvider, useSafeAreaInsets })`,
+every edge; without it, on Android only the status bar at the top, so the
+bottom bar can still sit on the gesture handle.
+
 ### 2. Customise the ready-made UI
 
 Use typed options, theme roles, string overrides, visual style slots, and

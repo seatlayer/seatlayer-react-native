@@ -25,6 +25,18 @@
 - The guests prompt for a table just tapped says "Select table". It said
   "Update table", which is now kept for a table the buyer already holds.
 
+**The modal's header clear of the Android status bar**
+
+- `SeatLayerPickerModal` and the Season and run modals, opened without
+  `safeAreaInsets`, drew their header under the status bar on Android when the
+  app draws edge to edge. React Native's own `SafeAreaView`, which they used,
+  works on iOS only. On Android they now pad the top by the status bar's
+  height, only when the modal reaches under it.
+- `react-native-safe-area-context` is a new optional peer. An app that has it
+  calls `installSeatLayerSafeAreaContext({ SafeAreaProvider, useSafeAreaInsets })`
+  once, and the modal measures every edge with its own provider, on both
+  platforms. Insets passed as `safeAreaInsets` still win.
+
 ## 0.6.1
 
 **The map: 1.0.8 to 1.0.9**

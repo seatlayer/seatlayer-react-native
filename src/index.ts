@@ -723,4 +723,9 @@ export type {
   SeatLayerPageHold,
   SeatLayerPageInsets,
 } from './surface/pageController';
+export {
+  installSeatLayerSafeAreaContext,
+  type SeatLayerSafeAreaContextModules,
+  type SeatLayerSafeAreaEdges,
+} from './surface/modalSafeArea';
 export type { SeatLayerSurfaceConfiguration } from './types';
