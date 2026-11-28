@@ -28,12 +28,14 @@ export interface SeatLayerPickerConfirmIdentityCell {
  * Section only where the chart named one — the grid is then two equal cells —
  * row only where there is a row, and the place cell always, so the buyer
  * always reads the same three (or two) places. A table booked as one has no
- * row or seat: its guests and its name take those two cells.
+ * row or seat: its guests and its name take those two cells. `inCart` is for
+ * a line already in the cart (the remove card), whose party is the buyer's.
  */
 export function seatLayerPickerConfirmIdentityCells(
   seat: SelectedSeat,
   sectionId: string | undefined,
   translate: Translator,
+  inCart = false,
 ): readonly SeatLayerPickerConfirmIdentityCell[] {
   const section = clean(seat.sectionLabel);
   const row = normalizeSeatLayerPickerRowLabel(clean(seat.rowLabel), section, sectionId);
@@ -42,7 +44,7 @@ export function seatLayerPickerConfirmIdentityCells(
     ...(section
       ? [cell(translate("sectionWord"), section, section.length > seatLayerPickerTokens.size.confirmSectionShortMax)]
       : []),
-    ...(tableCells(seat, translate) ?? [
+    ...(tableCells(seat, translate, inCart) ?? [
       ...(row ? [cell(rowWord(seat, translate), row)] : []),
       cell(placeWord(seat, translate), place || seatLayerPickerConfirmMissingValue),
     ]),
@@ -51,8 +53,10 @@ export function seatLayerPickerConfirmIdentityCells(
 
 /**
  * The cells a table booked as one names itself with, after the section: its
- * party size and its name, "Guests 4 · Table T2" ("Guests 2–6" where the buyer
- * chooses how many), or undefined for anything else.
+ * party size and its name, "Guests 4 · Table T2", or undefined for anything
+ * else. A party table gives its range ("Guests 2–6"); in the cart, the party
+ * it carries ("Guests 3"). Before the buyer chooses, the runtime sends the
+ * least as the count, so only a line in the cart names one.
  *
  * The runtime sends such a table with its name as the row and no seat number,
  * so the row and seat cells would print the name twice. The name is shown with
@@ -61,13 +65,15 @@ export function seatLayerPickerConfirmIdentityCells(
 function tableCells(
   seat: SelectedSeat,
   translate: Translator,
+  inCart = false,
 ): readonly SeatLayerPickerConfirmIdentityCell[] | undefined {
   const mode = clean(seat.bookingMode);
   if (seat.objectType !== "table" || !mode) return undefined;
-  const { minOccupancy: min, maxOccupancy: max } = seat;
-  const guests = mode === "variable" && count(min) && count(max)
-    ? (min === max ? `${min}` : `${min}\u2013${max}`)
-    : count(seat.capacity) ? `${seat.capacity}` : "";
+  const { minOccupancy: min, maxOccupancy: max, quantity: party } = seat;
+  const chosen = inCart && count(party) && (!count(min) || party >= min) && (!count(max) || party <= max);
+  const guests = mode === "variable" && chosen ? `${party}`
+    : mode === "variable" && count(min) && count(max) ? (min === max ? `${min}` : `${min}\u2013${max}`)
+      : count(seat.capacity) ? `${seat.capacity}` : "";
   const name = clean(seat.rowLabel) || clean(seat.displayLabel) || clean(seat.label);
   return [
     ...(guests ? [cell(translate("guestsWord"), guests)] : []),
@@ -109,9 +115,10 @@ export function seatLayerPickerConfirmCardSentence(
   sectionId: string | undefined,
   translate: Translator,
   extras: readonly (string | undefined)[] = [],
+  inCart = false,
 ): string {
   const section = clean(seat.sectionLabel);
-  const cells = seatLayerPickerConfirmIdentityCells(seat, sectionId, translate);
+  const cells = seatLayerPickerConfirmIdentityCells(seat, sectionId, translate, inCart);
   const parts = [
     ...cells.map((entry) => section && entry.value === section ? entry.value : `${entry.key} ${entry.value}`),
     ...extras.map((value) => clean(value)).filter(Boolean),

@@ -261,6 +261,19 @@ describe('§3.8.4a the same card asking the opposite question', () => {
     expect(runtime.commands).toContainEqual(['removeCartLine', 'inventory-a']);
   });
 
+  it('names the party of a party table asked about from the cart', async () => {
+    const party = {
+      id: 'chair-1', label: 'T3', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'T3', objectType: 'table',
+      bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6, capacity: 6, quantity: 3, price: 42, currency: 'USD',
+    };
+    const runtime = setup(pickerSnapshot({ selection: [party] as never }));
+    runtime.setPending(null);
+    const tree = await mount();
+    await act(async () => { runtime.retap(party); });
+    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
+    expect(texts(tree).slice(0, 6)).toEqual(['SECTIONWORD', 'Orchestra', 'GUESTSWORD', '3', 'TABLEWORD', 'T3']);
+  });
+
   it('keeps the seat when the buyer cancels out of the question', async () => {
     const runtime = setup();
     runtime.setPending(null);
