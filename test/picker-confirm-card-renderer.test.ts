@@ -228,14 +228,17 @@ describe('the card’s height', () => {
   const within = (outer: { findAllByProps: (props: object) => unknown[] }, testID: string) =>
     outer.findAllByProps({ testID }).length > 0;
 
-  const lay = (node: { props: { onLayout?: (event: unknown) => void } }, height: number) =>
-    act(async () => { node.props.onLayout?.({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } }); });
+  const lay = (node: { props: { onLayout?: (event: unknown) => void } }, height: number, y = 0) =>
+    act(async () => { node.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 360, height } } }); });
   const bodyMax = (tree: ReactTestRenderer) =>
     Object.assign({}, ...[find(tree, 'seatLayerConfirmCardBody').props.style].flat(3).filter(Boolean)).maxHeight;
-  /** The card 600 tall, its body 380 of it, the first note row 50. */
+  /**
+   * 150 above the body, the answers 69 and the card's lower edge 1: 220 never
+   * scrolls. The body 380, the first note row 50.
+   */
   const measure = async (tree: ReactTestRenderer) => {
-    await lay(find(tree, 'seatLayerConfirmCardSurface'), 600);
-    await lay(find(tree, 'seatLayerConfirmCardBody'), 380);
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 380, 150);
+    await lay(find(tree, 'seatLayerConfirmCardAnswers'), 69);
     const firstRow = tree.root.findAll((node) => String(node.props.testID ?? '').startsWith('seatLayerConfirmSeatNote-')
       && typeof node.props.onLayout === 'function')[0]!;
     await lay(firstRow, 50);
@@ -254,7 +257,19 @@ describe('the card’s height', () => {
     expect(body.props.style).toContainEqual(expect.objectContaining({ flexShrink: 1 }));
     expect(bodyMax(tree)).toBeUndefined();
     await measure(tree);
-    // 600 - 380 = 220 never scrolls; the body takes the other 180 of the 400.
+    // 220 never scrolls; the body takes the other 180 of the 400.
+    expect(bodyMax(tree)).toBe(180);
+  });
+
+  it('settles its cap at once, whatever height the body reports next', async () => {
+    setup(pickerSnapshot({ selection: [notedSeat] as never }));
+    const tree = await mount({ maxHeight: 400 });
+    await measure(tree);
+    // The body at its cap, then at a passing height, as a renderer may report
+    // it between two frames: what never scrolls stays measured the same.
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 180, 150);
+    expect(bodyMax(tree)).toBe(180);
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 104, 150);
     expect(bodyMax(tree)).toBe(180);
   });
 

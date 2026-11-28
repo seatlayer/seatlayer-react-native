@@ -261,15 +261,21 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   // and 10 over a body, so the gap under a body is not tighter than the
   // gap inside it.
   const bodyContent = candidate !== undefined || notes.length > 0;
-  // The parts that never scroll are the card less its body, measured; the
-  // body then takes what is left of the room, and at least one note row.
-  const [measured, setMeasured] = React.useState<Readonly<{ card?: number; body?: number; row?: number }>>({});
-  const remember = (key: 'card' | 'body' | 'row') => (event: { nativeEvent: { layout: { height: number } } }) => {
-    const next = event.nativeEvent.layout.height;
-    setMeasured((current) => Math.abs((current[key] ?? -1) - next) < .5 ? current : { ...current, [key]: next });
-  };
+  // The parts that never scroll: everything above the body (the body's own
+  // top in the card) and the answers under it, plus the card's lower edge.
+  // Neither moves with the body's cap, so the cap settles at once; the card
+  // less its body would not, as the two are reported apart and each changes
+  // with the cap.
+  const [measured, setMeasured] = React.useState<Readonly<{ above?: number; answers?: number; row?: number }>>({});
+  const remember = (key: 'above' | 'answers' | 'row') =>
+    (event: { nativeEvent: { layout: { y?: number; height: number } } }) => {
+      const next = key === 'above' ? event.nativeEvent.layout.y ?? 0 : event.nativeEvent.layout.height;
+      setMeasured((current) => Math.abs((current[key] ?? -1) - next) < .5 ? current : { ...current, [key]: next });
+    };
   const room = props.maxHeight ?? viewportHeight * seatLayerPickerConfirmCardMaxHeightShare;
-  const fixed = measured.card !== undefined && measured.body !== undefined ? measured.card - measured.body : undefined;
+  const fixed = measured.above !== undefined && measured.answers !== undefined
+    ? measured.above + measured.answers + seatLayerPickerLineWidth
+    : undefined;
   const bodyMax = seatLayerPickerConfirmCardBodyMax(room, fixed, measured.row, notes.length > 0);
 
   return <Animated.View
@@ -304,7 +310,6 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       borderRadius: seatLayerPickerTokens.radius.confirmCard,
       shadowColor: theme.text,
     }, styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style), { maxWidth, width: '100%' }]}
-    onLayout={remember('card')}
     testID="seatLayerConfirmCardSurface">
       <ConfirmIdentityGrid cells={identityCells} theme={theme} />
       <ConfirmCategoryBand color={categoryColor} name={categoryName} price={price} theme={theme} />
@@ -328,7 +333,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       {/* The notes and the tiers are the part that scrolls once the card
           reaches its height; the seat's name, its band and the answers stay. */}
       {bodyContent ? <ScrollView
-        onLayout={remember('body')}
+        onLayout={remember('above')}
         style={[nativeStyles.body, bodyMax === undefined ? null : { maxHeight: bodyMax }]}
         testID="seatLayerConfirmCardBody"
       >
@@ -339,7 +344,11 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
           <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
         </View> : null}
       </ScrollView> : null}
-      <View style={[nativeStyles.actions, bodyContent ? nativeStyles.actionsUnderBody : null]}>
+      <View
+        onLayout={remember('answers')}
+        style={[nativeStyles.actions, bodyContent ? nativeStyles.actionsUnderBody : null]}
+        testID="seatLayerConfirmCardAnswers"
+      >
         {squareOnRow ? <Pressable
           accessibilityRole="button"
           accessibilityLabel={scope.strings.translate('seeItIn3D')}
