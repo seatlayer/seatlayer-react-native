@@ -32,7 +32,7 @@ vi.mock('react-native', () => {
       loop: () => animation(),
     },
     Easing: { bezier: () => 'bezier', inOut: () => 'inOut', ease: 'ease' },
-    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', Text: 'Text', View: 'View',
+    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     findNodeHandle: () => 7,
     useWindowDimensions: () => ({ width: 390, height: 844 }),
     StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
@@ -46,7 +46,11 @@ vi.mock('../src/picker/SeatLayerPickerDecisionPrompts', () => ({
     React.createElement('Pressable', { accessibilityLabel: 'chooseChildTier', onPress: () => onValueChange?.('child') }),
 }));
 
-import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
+import {
+  SeatLayerConfirmCard,
+  seatLayerPickerConfirmCardRoom,
+  seatLayerPickerConfirmCardSeatStrip,
+} from '../src/picker/SeatLayerConfirmCard';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
@@ -212,6 +216,97 @@ describe('§3.8.3 the card’s anatomy', () => {
     expect(label.props.adjustsFontSizeToFit).toBe(true);
     expect(label.props.numberOfLines).toBe(1);
     expect(label.props.maxFontSizeMultiplier).toBe(seatLayerPickerTokens.type.scaleClamp.card);
+  });
+});
+
+describe('the card’s height', () => {
+  const notedSeat = {
+    id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12',
+    price: 42, currency: 'USD', accessibility: ['wheelchair', 'companion', 'hearing', 'step-free'],
+    commercial: { restrictedView: true, obstructedView: true, premium: true, note: 'Reached by six steps from the side aisle.' },
+  };
+  const within = (outer: { findAllByProps: (props: object) => unknown[] }, testID: string) =>
+    outer.findAllByProps({ testID }).length > 0;
+
+  const lay = (node: { props: { onLayout?: (event: unknown) => void } }, height: number, y = 0) =>
+    act(async () => { node.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 360, height } } }); });
+  const bodyMax = (tree: ReactTestRenderer) =>
+    Object.assign({}, ...[find(tree, 'seatLayerConfirmCardBody').props.style].flat(3).filter(Boolean)).maxHeight;
+  /**
+   * 150 above the body, the answers 69 and the card's lower edge 1: 220 never
+   * scrolls. The body 380, the first note row 50.
+   */
+  const measure = async (tree: ReactTestRenderer) => {
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 380, 150);
+    await lay(find(tree, 'seatLayerConfirmCardAnswers'), 69);
+    const firstRow = tree.root.findAll((node) => String(node.props.testID ?? '').startsWith('seatLayerConfirmSeatNote-')
+      && typeof node.props.onLayout === 'function')[0]!;
+    await lay(firstRow, 50);
+  };
+
+  it('scrolls the notes in what the map leaves, never the seat’s name, band or answers', async () => {
+    setup(pickerSnapshot({ selection: [notedSeat] as never }));
+    const tree = await mount({ maxHeight: 400 });
+    const body = find(tree, 'seatLayerConfirmCardBody');
+    expect(body.type).toBe('ScrollView');
+    expect(within(body, 'seatLayerConfirmSeatNotes')).toBe(true);
+    for (const fixed of ['seatLayerConfirmIdentity', 'seatLayerConfirmBand', 'seatLayerConfirmCancel', 'seatLayerConfirmPrimary']) {
+      expect(within(tree.root, fixed)).toBe(true);
+      expect(within(body, fixed)).toBe(false);
+    }
+    expect(body.props.style).toContainEqual(expect.objectContaining({ flexShrink: 1 }));
+    expect(bodyMax(tree)).toBeUndefined();
+    await measure(tree);
+    // 220 never scrolls; the body takes the other 180 of the 400.
+    expect(bodyMax(tree)).toBe(180);
+  });
+
+  it('settles its cap at once, whatever height the body reports next', async () => {
+    setup(pickerSnapshot({ selection: [notedSeat] as never }));
+    const tree = await mount({ maxHeight: 400 });
+    await measure(tree);
+    // The body at its cap, then at a passing height, as a renderer may report
+    // it between two frames: what never scrolls stays measured the same.
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 180, 150);
+    expect(bodyMax(tree)).toBe(180);
+    await lay(find(tree, 'seatLayerConfirmCardBody'), 104, 150);
+    expect(bodyMax(tree)).toBe(180);
+  });
+
+  it('measures its room from the map: under the top chrome, over the dock, a seat strip kept free', () => {
+    const inset = seatLayerPickerTokens.size.confirmCardRestInset;
+    expect(seatLayerPickerConfirmCardSeatStrip).toBe(88);
+    expect(seatLayerPickerConfirmCardRoom(661, 90, 56)).toBe(661 - 90 - 56 - 88 - inset);
+    expect(seatLayerPickerConfirmCardRoom(200, 90, 56)).toBe(0);
+    expect(seatLayerPickerConfirmCardRoom(0, 90, 56)).toBeUndefined();
+  });
+
+  it('keeps one note row on a map too small for the rest', async () => {
+    setup(pickerSnapshot({ selection: [notedSeat] as never }));
+    const tree = await mount({ maxHeight: 150 });
+    await measure(tree);
+    expect(bodyMax(tree)).toBe(50);
+  });
+
+  it('takes 72 per cent of the window where no room is given', async () => {
+    setup(pickerSnapshot({ selection: [notedSeat] as never }));
+    const tree = await mount();
+    await measure(tree);
+    expect(bodyMax(tree)).toBeCloseTo(844 * 0.72 - 220);
+  });
+
+  it('scrolls the tiers with the notes', async () => {
+    setup(pickerSnapshot({ capabilities: ['tiers'], selection: [{ ...notedSeat, tierId: 'adult', tiers: [
+      { id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 },
+    ] }] as never }));
+    const tree = await mount();
+    const body = find(tree, 'seatLayerConfirmCardBody');
+    expect(body.findAllByProps({ accessibilityLabel: 'chooseChildTier' })).not.toHaveLength(0);
+  });
+
+  it('draws no scroll for a seat with neither notes nor tiers', async () => {
+    setup();
+    expect(findAll(await mount(), 'seatLayerConfirmCardBody')).toHaveLength(0);
   });
 });
 

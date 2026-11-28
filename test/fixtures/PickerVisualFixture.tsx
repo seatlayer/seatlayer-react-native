@@ -89,6 +89,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'seat-tier',
   'variable-table',
   'table-card',
+  'notes-card',
   'wide',
   'rtl',
 ] as const);
@@ -273,6 +274,20 @@ function fixtureWholeTable(): Readonly<SelectedSeat> {
   });
 }
 
+/** A seat that carries every kind of note, so the card reaches its height. */
+function fixtureNotedSeat(): Readonly<SelectedSeat> {
+  return Object.freeze({
+    ...fixtureSeat(5),
+    accessibility: ['wheelchair', 'companion', 'hearing', 'step-free'],
+    commercial: {
+      restrictedView: true,
+      obstructedView: true,
+      premium: true,
+      note: 'Reached by six steps from the side aisle.',
+    },
+  } as SelectedSeat);
+}
+
 function fixtureTierSeat(tierId: 'adult' | 'child'): Readonly<SelectedSeat> {
   const tier = fixtureSeatTiers.find((candidate) => candidate.id === tierId) ?? fixtureSeatTiers[0]!;
   return Object.freeze({
@@ -334,6 +349,7 @@ function scenarioSeats(
   if (scenario === 'seat-tier') return Object.freeze([fixtureTierSeat(tierId)]);
   if (scenario === 'variable-table') return Object.freeze([fixtureVariableTable()]);
   if (scenario === 'table-card') return Object.freeze([fixtureWholeTable()]);
+  if (scenario === 'notes-card') return Object.freeze([fixtureNotedSeat()]);
   if (scenario === 'wide') return Object.freeze([
     fixtureSeat(1),
     fixtureSeat(2),
@@ -621,7 +637,7 @@ function fixtureScope(
   const overview = snapshot.map.rung !== 'seats';
   const ready = scenario !== 'loading' && scenario !== 'error';
   const bridgeConfig: SeatLayerPickerScopeValue['bridgeConfig'] = Object.freeze({ ...(touchNavigation3D === undefined ? {} : { touchNavigation3D }) });
-  const pendingSeat = scenario === 'confirmation' || scenario === 'table-card' ||
+  const pendingSeat = scenario === 'confirmation' || scenario === 'table-card' || scenario === 'notes-card' ||
     (scenario === 'seat-tier' && tierValidation?.pending)
     ? snapshot.selection[0] ?? null
     : null;

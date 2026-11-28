@@ -24,7 +24,10 @@ vi.mock('../src/picker/accessibility', () => ({
   SeatLayerPickerAccessibilityFilters: 'accessibility',
   canRenderSeatLayerPickerAccessibilityFilters: () => state.accessibility,
 }));
-vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm' }));
+vi.mock('../src/picker/SeatLayerConfirmCard', () => ({
+  SeatLayerConfirmCard: 'confirm',
+  seatLayerPickerConfirmCardRoom: (mapHeight: number, chromeTop: number, dock: number) => ({ mapHeight, chromeTop, dock }),
+}));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
 vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
@@ -493,6 +496,11 @@ describe('adaptive picker composition', () => {
     const chart = tree.root.findByType('chart' as any);
     expect(chart.props.onReady).toBe(onReady);
     const confirm = tree.root.findByType('confirm' as any);
+    // The card is given the room the map leaves, from the map's own height.
+    let map = chart.parent!;
+    while ((map.type as unknown) !== 'View' || typeof map.props.onLayout !== 'function') map = map.parent!;
+    await act(async () => { map.props.onLayout({ nativeEvent: { layout: { width: 320, height: 600 } } }); });
+    expect(tree.root.findByType('confirm' as any).props.maxHeight).toMatchObject({ mapHeight: 600 });
     await act(async () => { confirm.props.onAction({ action: 'confirm', seat }); });
     await act(async () => { confirm.props.onAction({ action: 'seatView', seat }); });
     await act(async () => { confirm.props.onAction({ action: 'venue3d', seat }); });

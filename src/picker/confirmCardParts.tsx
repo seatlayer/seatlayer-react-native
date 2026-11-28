@@ -252,6 +252,8 @@ export function ConfirmSeatNotes(props: Readonly<{
   palette: SeatLayerPickerSeatNotePalette;
   compact?: boolean;
   fontFamily?: string;
+  /** The first band's laid-out size: one row is the least a card body shows. */
+  onFirstRowLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void;
 }>): React.ReactElement | null {
   if (props.rows.length === 0) return null;
   const compact = props.compact === true;
@@ -265,6 +267,7 @@ export function ConfirmSeatNotes(props: Readonly<{
       const tone = seatLayerPickerSeatNoteToneColors(props.palette, row.tone);
       return <View
         key={row.key}
+        onLayout={index === 0 ? props.onFirstRowLayout : undefined}
         style={[styles.noteBand, {
           backgroundColor: tone.ground,
           borderTopColor: hairline,

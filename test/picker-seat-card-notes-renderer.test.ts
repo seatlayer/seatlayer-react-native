@@ -32,7 +32,7 @@ vi.mock('react-native', () => {
       loop: () => animation(),
     },
     Easing: { bezier: () => 'bezier', inOut: () => 'inOut', ease: 'ease' },
-    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', Text: 'Text', View: 'View',
+    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
     findNodeHandle: () => 7,
     useWindowDimensions: () => ({ width: 390, height: 844 }),
     StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
