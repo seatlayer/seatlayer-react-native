@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 let screen = { width: 700, height: 900 };
 vi.mock('react-native', () => ({
   Modal: 'Modal',
+  Platform: { OS: 'ios' },
   Pressable: 'Pressable',
   SafeAreaView: 'SafeAreaView',
   View: 'View',

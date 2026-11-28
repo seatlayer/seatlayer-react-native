@@ -2,7 +2,6 @@ import React, { type ReactNode } from 'react';
 import {
   Modal,
   Pressable,
-  SafeAreaView,
   useWindowDimensions,
   View,
   type ModalProps,
@@ -16,6 +15,7 @@ import {
   seatLayerPickerModalPresentationInset,
   type SeatLayerPickerModalPresentation,
 } from '../picker/modalPresentation';
+import { SeatLayerModalSafeArea } from './modalSafeArea';
 
 /** How the buyer asked the modal to close without the page's own ✕. */
 export type SeatLayerSurfaceModalCloseReason = 'systemBack' | 'barrier';
@@ -64,12 +64,12 @@ export function SeatLayerSurfaceModal(props: SeatLayerSurfaceModalProps): React.
     </View>
   ) : props.children;
   const safe = props.usesHostInsets ? bounded : (
-    <SafeAreaView style={[
+    <SeatLayerModalSafeArea style={[
       modalRootStyle,
       dialog ? undefined : { backgroundColor: props.surfaceColor },
     ]}>
       {bounded}
-    </SafeAreaView>
+    </SeatLayerModalSafeArea>
   );
   const Within = props.within ?? Passthrough;
   return (

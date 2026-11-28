@@ -10,6 +10,8 @@ describe('picker public API', () => {
     const required = [
       'SeatLayerPicker',
       'SeatLayerPickerModal',
+      'installSeatLayerSafeAreaContext',
+      'SeatLayerSafeAreaContextModules',
       'SeatLayerPickerAdaptiveLayout',
       'SeatLayerPickerOptions',
       'SeatLayerPickerThemeData',
