@@ -6,8 +6,10 @@
 
 - A Season opened with an `initialOperationId` that this buyer session may
   not read (another session's hold, for example after your token server made
-  a new session, or an unknown id) opens with nothing held, and `onError` gets
-  a `SeatLayerError` with code `season_operation_not_found`, so your app can
+  a new session, or an unknown id) opens with nothing held, and the
+  controller's `error` event gets a `SeatLayerError` with code
+  `season_operation_not_found` (pass your own `SeatLayerSeasonController` as
+  `controller` and listen with `controller.on('error', …)`), so your app can
   forget the kept id. With 1.0.9 the page failed to load and the Season showed
   its failure card. The other session's hold is not released: it runs out on
   its own clock.
