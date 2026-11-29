@@ -280,6 +280,17 @@ describe('SeatLayerRunPicker', () => {
     await evt('group.booked', { handoff: { ...handoff(), bookingState: 'booked' } });
     expect(onBooked).toHaveBeenCalledTimes(1);
   });
+
+  it("passes the page's errors to onError", async () => {
+    const onError = vi.fn();
+    await mount(React.createElement(SeatLayerRunPicker, {
+      configuration: { run: 'pg_1' }, onContinue: () => undefined, onError,
+    }));
+    await boot();
+    await evt('group.error', { code: 'hold_failed', message: 'Taken' });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'hold_failed' });
+  });
 });
 
 describe('SeatLayerRunPickerModal', () => {

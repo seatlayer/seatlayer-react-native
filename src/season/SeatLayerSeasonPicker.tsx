@@ -44,7 +44,11 @@ export interface SeatLayerSeasonPickerProps extends SeatLayerPagePickerLook {
   readonly onBooked?: (handoff: SeatLayerSeasonHandoff) => void;
   /** The buyer closed the Season. Without it the ✕ is not drawn. */
   readonly onClose?: SeatLayerSeasonCloseCallback;
-  /** A callback of yours threw, or the header could not draw. */
+  /**
+   * The page reported an error (a `SeatLayerError`, as the controller's
+   * `error` event gets it), a callback of yours threw, or the header could
+   * not draw.
+   */
   readonly onError?: (error: unknown) => void;
 }
 

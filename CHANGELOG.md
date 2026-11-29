@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- **`onError` on `SeatLayerSeasonPicker`, `SeatLayerRunPicker` and their
+  modals gets what the page reports:** the same `SeatLayerError` the
+  controller's `error` event gets, as `SeatLayerPicker`'s `onError` does. A
+  Season opened on a hold this buyer session cannot read now tells `onError`
+  `season_operation_not_found` without a controller of your own.
+
 ## 0.7.0
 
 **The map: 1.0.9 to 1.2.0**

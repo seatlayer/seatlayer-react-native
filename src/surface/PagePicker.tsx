@@ -201,6 +201,9 @@ function PagePicker<Hold extends SeatLayerPageHold, Configuration extends SeatLa
         booked.current = hold.operationId;
         try { latest.current.onBooked?.(hold); } catch (error) { report(error); }
       }),
+      // What the page reports reaches onError as it reaches the controller's
+      // own `error` event, as on the event picker.
+      controller.on('error', report),
     ];
     return () => { for (const off of offs) off(); };
   }, [controller, report, state.resumed]);
