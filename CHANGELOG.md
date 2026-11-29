@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 **The map: 1.0.9 to 1.2.0**
 
