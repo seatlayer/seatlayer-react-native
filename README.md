@@ -184,6 +184,8 @@ import { SeatLayerRunPickerModal } from '@seatlayer/react-native';
 - For a Season, the hold belongs to the buyer access session that placed it.
   To open it again, give the page that same session's token while it is
   still valid: a new session made for the same buyer does not see the hold.
+  The Season then opens with nothing held, and `onError` gets a
+  `SeatLayerError` with code `season_operation_not_found`.
 - In these two the header is a React Native view; the packages, map and cart
   are SeatLayer's page, shown inside your app. `SeatLayerSeasonPicker` and
   `SeatLayerRunPicker` are the same pickers without the modal: give them a
