@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**The clear circle behind the seat card stays on its seat**
+
+- When the map moved on its own while a seat card was up (to keep the seat
+  above the card, after a resize, or at the end of a glide), the clear circle
+  in the dimmed map could stay where the seat had been, or land rows away from
+  it. With a map that reports where the seat is after each move
+  (`seat-focus-point-v1`, `picker.focusPoint`), the circle follows the seat.
+  With an older map, the circle is placed as before.
+
 **The seat card's answers fit at any text size**
 
 - At a large text size the seat card cut Cancel short in several languages
