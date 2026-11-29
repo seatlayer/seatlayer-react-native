@@ -57,6 +57,12 @@ export const seatLayerFocusNextAccessibleSectionCommand = 'picker.focusNextAcces
 
 /** A seat already in the selection tapped again — the runtime's Remove ask. */
 export const seatLayerSeatRetapEvent = 'seat.retap';
+/**
+ * While `picker.setSelectionFocus` names a seat in the cart, the page reports
+ * where it is on screen as `picker.focusPoint`, on every camera frame.
+ */
+export const seatLayerSeatFocusPointCapability = 'seat-focus-point-v1';
+export const seatLayerFocusPointEvent = 'picker.focusPoint';
 /** The page reports its line to the server as `connection.changed`. */
 export const seatLayerConnectionStateCapability = 'connection-state-v1';
 export const seatLayerConnectionChangedEvent = 'connection.changed';

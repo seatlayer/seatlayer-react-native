@@ -7,6 +7,7 @@ import {
 import { seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerDrawnShape } from './drawnShape';
+import { useSeatLayerPickerFocusPoint, type SeatLayerPickerFocusPoints } from './focusPoint';
 
 /**
  * §3.8.1 / §3.8.2 — the map goes behind glass with a hole in it.
@@ -96,6 +97,16 @@ export interface SpotlightGlassProps {
    * snapshot arrives, whose own points already stand where the map now is.
    */
   readonly anchorDy?: number;
+  /**
+   * The seat the card asks about, and the page's live points for it
+   * (`seat-focus-point-v1`). Once the page has sent a point for this seat since
+   * the card opened, the hole is cut there and `screenPoint` and `anchorDy` are
+   * not read: the page reports the seat after every camera move, including the
+   * ones the shell did not make. Before that, and on a page without the
+   * capability, the hole is cut at `screenPoint` plus `anchorDy`.
+   */
+  readonly seatId?: string;
+  readonly focusPoints?: SeatLayerPickerFocusPoints;
   /** Overrides the platform reading; the store is used when this is absent. */
   readonly reducedTransparency?: boolean;
   readonly style?: StyleProp<ViewStyle>;
@@ -201,10 +212,12 @@ export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement |
       ? current
       : Object.freeze({ height, width }));
   }, []);
+  const live = useSeatLayerPickerFocusPoint(props.focusPoints, props.visible ? props.seatId : undefined);
   const reduced = props.reducedTransparency ?? platform;
   const Blur = reduced ? undefined : installedBlur;
   const veil = seatLayerPickerSpotlightVeil(Blur === undefined);
   if (!props.visible) return null;
+  const centre = live ?? seatLayerPickerSpotlightAnchor(props.screenPoint, props.anchorDy);
   return <View
     accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants"
@@ -214,7 +227,7 @@ export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement |
     testID="seatLayerSpotlightGlass"
   >
     {Blur === undefined ? null : <Blur blurAmount={seatLayerPickerTokens.size.confirmScrimBlur} pointerEvents="none" style={StyleSheet.absoluteFill} />}
-    {seatLayerPickerSpotlightLayers(seatLayerPickerSpotlightAnchor(props.screenPoint, props.anchorDy), veil, size).map((layer) => layer.ring
+    {seatLayerPickerSpotlightLayers(centre, veil, size).map((layer) => layer.ring
       ? <View
         key={layer.key}
         pointerEvents="none"

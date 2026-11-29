@@ -34,6 +34,7 @@ import {
   decodeSeatLayerPickerSeatRetap,
   decodeSeatLayerPickerSnapshot,
 } from './decode';
+import { SeatLayerPickerFocusPoints } from './focusPoint';
 import type {
   SeatLayerPickerAccessibleSectionStep,
   SeatLayerPickerBlockedRegion,
@@ -155,12 +156,15 @@ export class SeatLayerPickerController extends SeatLayerPickerControllerCore {
   private readonly booked = new SeatLayerPickerBookedDetector();
   private readonly bookedListeners = new Set<SeatLayerPickerBookedListener>();
   private readonly connectionWatch = new SeatLayerConnectionWatch();
+  /** Where the card's seat is on screen, every camera frame (`seat-focus-point-v1`). */
+  readonly focusPoints = new SeatLayerPickerFocusPoints(this.mapController);
   private readonly unsubscribeBookedWatch = this.subscribe(() => {
     this.booked.observe(this.getSnapshot());
     this.connectionWatch.seatsRead();
   });
   private readonly unsubscribeChartLoad = this.mapController.on('unknownEvent', ({ name, payload }) => {
     if (name === 'telemetry.chartLoad') this.chartLoads.accept(payload);
+    this.focusPoints.heard(name, payload);
     if (
       name === seatLayerConnectionChangedEvent &&
       this.mapController.supportsPickerCapability(seatLayerConnectionStateCapability)
@@ -405,6 +409,7 @@ export class SeatLayerPickerController extends SeatLayerPickerControllerCore {
     this.chartLoads.dispose();
     this.reloadListeners.clear();
     this.seatRetapListeners.clear();
+    this.focusPoints.dispose();
     this.connectionWatch.dispose();
     super.dispose();
   }
