@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
+
+**The map: 1.0.9 to 1.2.0**
+
+- A Season opened with an `initialOperationId` that this buyer session may
+  not read (another session's hold, for example after your token server made
+  a new session, or an unknown id) opens with nothing held, and the
+  controller's `error` event gets a `SeatLayerError` with code
+  `season_operation_not_found` (pass your own `SeatLayerSeasonController` as
+  `controller` and listen with `controller.on('error', …)`), so your app can
+  forget the kept id. With 1.0.9 the page failed to load and the Season showed
+  its failure card. The other session's hold is not released: it runs out on
+  its own clock.
+- A second tap on a whole or party table in the cart opens the Remove card,
+  as it does for a seat: the card names the table and its guests ("Guests 2 |
+  Table T3"). Cancel keeps the table and its guest count; Remove takes the
+  whole table out. With 1.0.9 the table left the cart with no question.
+- The map reports where the seat a card asks about is after each of its own
+  moves (`picker.focusPoint`), so the clear circle behind the card stays on
+  the seat. See the next section.
 
 **The clear circle behind the seat card stays on its seat**
 
