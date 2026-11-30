@@ -300,6 +300,30 @@ describe('SeatLayerSeasonPicker', () => {
     await evt('season.status', { kind: 'booked', operationId: 'sop_1' });
     expect(onBooked).toHaveBeenCalledTimes(1);
   });
+
+  it("passes the page's errors to onError, as the controller's error event gets them", async () => {
+    const onError = vi.fn();
+    await mount(React.createElement(SeatLayerSeasonPicker, {
+      configuration: { season: 'sea_1', initialOperationId: 'sop_gone' }, onContinue: () => undefined, onError,
+    }));
+    await boot();
+    await evt('season.error', { code: 'season_operation_not_found', message: 'Nothing is held.' });
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]![0]).toMatchObject({ code: 'season_operation_not_found' });
+    // A given controller hears the same error once on its own event.
+    act(() => renderer.unmount());
+    const controller = new SeatLayerSeasonController();
+    const heard = vi.fn();
+    controller.on('error', heard);
+    await mount(React.createElement(SeatLayerSeasonPicker, {
+      configuration: { season: 'sea_1' }, onContinue: () => undefined, controller, onError,
+    }));
+    await boot();
+    await evt('season.error', { code: 'hold_failed', message: 'Taken' });
+    expect(onError).toHaveBeenCalledTimes(2);
+    expect(onError.mock.calls[1]![0]).toMatchObject({ code: 'hold_failed' });
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('SeatLayerSeasonPickerModal', () => {

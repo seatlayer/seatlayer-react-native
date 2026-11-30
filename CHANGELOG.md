@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.1
+
+**The map: 1.2.0 to 1.2.1**
+
+- A Season or a run with one date no longer speaks of every date: the
+  lines that say the same seats are held for every date, or count the
+  dates, are hidden.
+
+**The Season and run pickers' `onError` hears the page**
+
+- **`onError` on `SeatLayerSeasonPicker`, `SeatLayerRunPicker` and their
+  modals gets what the page reports:** the same `SeatLayerError` the
+  controller's `error` event gets, as `SeatLayerPicker`'s `onError` does. A
+  Season opened on a hold this buyer session cannot read now tells `onError`
+  `season_operation_not_found` without a controller of your own.
+
 ## 0.7.0
 
 **The map: 1.0.9 to 1.2.0**

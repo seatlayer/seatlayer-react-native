@@ -38,7 +38,11 @@ export interface SeatLayerRunPickerProps extends SeatLayerPagePickerLook {
   readonly onBooked?: (handoff: SeatLayerRunHandoff) => void;
   /** The buyer closed the run; seats not handed off were released. Without it the ✕ is not drawn. */
   readonly onClose?: () => void;
-  /** A callback of yours threw, or the header could not draw. */
+  /**
+   * The page reported an error (a `SeatLayerError`, as the controller's
+   * `error` event gets it), a callback of yours threw, or the header could
+   * not draw.
+   */
   readonly onError?: (error: unknown) => void;
 }
 
