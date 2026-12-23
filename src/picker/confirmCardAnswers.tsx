@@ -27,6 +27,8 @@ const quietGround = 0.44;
 const primaryMark = 16;
 const primaryMarkGap = 7;
 const primaryPad = 12;
+/** A measured width may come back rounded down, and a word a hair too wide for its box loses its end. */
+const lookSpare = 1;
 
 /** A way to look at the seat before answering. */
 export interface ConfirmCardLook {
@@ -199,7 +201,7 @@ export function ConfirmCardAnswers(props: Readonly<{
   const height = seatLayerPickerScaledExtent(size.confirmActionHeight, clamp);
   const lookWidth = look === undefined ? undefined
     : 2 * size.confirm3dPadX + seatLayerPickerScaledExtent(size.confirmActionIconSize, clamp) + size.confirm3dGap
-      + Math.ceil(ruler.width(look.label, lookWords));
+      + Math.ceil(ruler.width(look.label, lookWords)) + lookSpare;
   const { stacked, words } = row === undefined ? { stacked: false, words: true } : seatLayerPickerConfirmAnswerLayout({
     action: lookWidth,
     available: row,

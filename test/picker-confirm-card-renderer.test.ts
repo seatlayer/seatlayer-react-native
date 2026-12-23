@@ -648,7 +648,8 @@ describe('the seat card’s answers at any text size', () => {
     await layOut(tree, { row: 308, look: 70, question: 60, receipt: 50 });
     expect(order(tree)).toEqual(['seatLayerConfirmCancel', 'seatLayerConfirm3dSquare', 'seatLayerConfirmPrimary']);
     expect(wordsOf(tree)).toBe(1);
-    expect(styleOf(tree, 'seatLayerConfirm3dSquare').width).toBe(70 + 2 * confirm3dPadX + confirmActionIconSize + confirm3dGap);
+    // One point more than the words measure: a width rounded down would cut the last of them.
+    expect(styleOf(tree, 'seatLayerConfirm3dSquare').width).toBe(70 + 1 + 2 * confirm3dPadX + confirmActionIconSize + confirm3dGap);
     // A longer question leaves the middle answer its mark alone.
     await layOutAgain(tree, 60);
     expect(wordsOf(tree)).toBe(0);
