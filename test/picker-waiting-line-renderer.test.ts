@@ -128,8 +128,12 @@ describe('the waiting line on the picker', () => {
     expect(button.props.accessibilityLabel).toBe('130 ahead of you');
     expect(button.props.accessibilityState).toMatchObject({ disabled: true });
     expect(flat(tree.root.findByProps({ testID: 'seatlayer-line-fill' }).props.style)).toMatchObject({ start: 0, width: '59%' });
+    const ink = (words: string) => flat(tree.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.children === words)[0]!.props.style).color;
+    // The muted ink is too faint over the painted part.
+    expect(ink('130 ahead of you')).toBe(scope.resolvedTheme.colors.text);
     say({ button: { words: '320 ahead of you', fill: null, joins: false } });
     expect(tree.root.findAllByProps({ testID: 'seatlayer-line-fill' })).toHaveLength(0);
+    expect(ink('320 ahead of you')).toBe(scope.resolvedTheme.colors.mutedText);
   });
 
   it('sends one join for two quick presses and no checkout, and says why it was refused', async () => {
@@ -167,7 +171,7 @@ describe('the waiting line on the picker', () => {
   it('counts the turn in the pill, and the hold once there is one', () => {
     store.accept(decodeSeatLayerWaitingLine({ turn: { words: 'Your turn', endsAt: now + 598_000 } }));
     const tree = draw(h(SeatLayerPickerHeader, { clock: Date.now }));
-    expect(texts(tree)).toContain('Your turn 09:58');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Your turn', '09:58']));
     const pill = () => tree.root.findAll((node) => node.props.testID === 'seatlayer-hold-countdown' && node.props.accessibilityLabel !== undefined)[0]!;
     expect(pill().props.accessibilityLabel).toBe('Your turn, holdMinutesLeft 10');
     scope = { ...scope, snapshot: snapshotOf({ hold: { active: true, owner: 'picker', expiresAt: now + 900_000 } }) };

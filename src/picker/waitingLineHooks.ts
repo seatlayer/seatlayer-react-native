@@ -80,6 +80,8 @@ export interface SeatLayerPickerHeaderClock {
   readonly hold: Readonly<{ active: boolean; expiresAt?: number; owner?: string }> | undefined;
   readonly holdLapsed: boolean;
   readonly heldFor: (clock: string) => string;
+  /** The page's words before the clock of a turn. */
+  readonly words?: string;
   readonly announceHold: (key: 'holdMinutesLeft' | 'holdSecondsLeft', count: number) => string;
 }
 
@@ -107,7 +109,8 @@ export function useSeatLayerPickerHeaderClock(scope: SeatLayerPickerScopeValue):
         turn: true,
         hold: { active: true, expiresAt: turn.endsAt },
         holdLapsed: false,
-        heldFor: (clock) => `${turn.words} ${clock}`,
+        heldFor: (clock) => strings.translate('heldFor', { values: { clock } }),
+        words: turn.words,
         announceHold: (key, count) => `${turn.words}, ${left(key, count)}`,
       };
   }, [hold, holdLapsed, strings, turn]);

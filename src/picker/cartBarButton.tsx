@@ -13,7 +13,7 @@ import { seatLayerPickerLineWidth } from './lineWidth';
 import type { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import {
-  SeatLayerWaitingLineFill, seatLayerWaitingLineLetters, seatLayerWaitingLineMeasure,
+  SeatLayerWaitingLineFill, seatLayerWaitingLineInk, seatLayerWaitingLineLetters, seatLayerWaitingLineMeasure,
 } from './waitingLineFill';
 
 /** The row a checkout button stands in. */
@@ -127,7 +127,7 @@ export function SeatLayerCartBarButton(props: Readonly<{
           maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
           textBreakStrategy="simple"
           style={[styles[plan.letters], lineLetters, {
-            color: disabled ? theme.colors.mutedText : theme.colors.onAccent,
+            color: disabled ? seatLayerWaitingLineInk(theme.colors, cta.line) : theme.colors.onAccent,
             maxWidth: plan.textWidth,
           }, props.textSlot]}
         >{cta.label}</Text>

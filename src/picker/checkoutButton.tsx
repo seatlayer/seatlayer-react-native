@@ -24,7 +24,7 @@ import {
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerPressWatch } from './connectionMessages';
-import { SeatLayerWaitingLineFill, seatLayerWaitingLineLetters } from './waitingLineFill';
+import { SeatLayerWaitingLineFill, seatLayerWaitingLineInk, seatLayerWaitingLineLetters } from './waitingLineFill';
 import {
   useSeatLayerWaitingLine, useSeatLayerWaitingLineJoin, useSeatLayerWaitingLineJoining,
 } from './waitingLineHooks';
@@ -260,7 +260,7 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
       }, styles.continueButton, sanitizeSeatLayerPickerStyle(props.style)]}>
         <SeatLayerWaitingLineFill accent={theme.colors.accent} disabled={disabled} line={cta.line} />
         <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} numberOfLines={cta.line === undefined ? 1 : undefined} ellipsizeMode="tail" style={[{
-          color: disabled ? theme.colors.mutedText : theme.colors.onAccent,
+          color: disabled ? seatLayerWaitingLineInk(theme.colors, cta.line) : theme.colors.onAccent,
           flexShrink: 1,
           fontFamily: theme.fontFamily,
           fontSize: seatLayerPickerTokens.type.bookButton.size,

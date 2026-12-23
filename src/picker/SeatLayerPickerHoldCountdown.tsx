@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import {
   seatLayerHoldAnnouncementFor,
@@ -43,11 +43,19 @@ export interface SeatLayerPickerHoldCountdownViewProps extends SeatLayerPickerHo
    * the drawn clock until the next full minute.
    */
   readonly announceAtOnce?: boolean;
+  /**
+   * Words before the clock, for one that does not count a hold. They give way
+   * where the header is narrow; the clock never does.
+   */
+  readonly words?: string;
   readonly reportError?: (error: unknown) => void;
   readonly sessionId?: number;
   readonly theme: SeatLayerPickerThemeData;
   readonly themeStyles?: SeatLayerPickerThemeStyles;
 }
+
+/** How much of the screen's width the words before the clock may take. */
+const wordsShare = .4;
 
 function readClock(clock: () => number): number {
   const value = clock();
@@ -75,6 +83,7 @@ export function SeatLayerPickerHoldCountdownView(
     theme,
     themeStyles,
   } = props;
+  const { width: screenWidth } = useWindowDimensions();
   // §4.8: a hold handed to the host is the host's to display.
   const visible = seatLayerHoldPillDrawn(hold, holdLapsed);
   const expiry = visible ? hold!.expiresAt! : undefined;
@@ -178,6 +187,11 @@ export function SeatLayerPickerHoldCountdownView(
         backgroundColor: ink,
       }]} />
     </View>
+    {props.words ? <Text ellipsizeMode="tail" numberOfLines={1} style={[nativeStyles.holdText, nativeStyles.words, {
+      color: ink,
+      fontFamily: theme.fontFamily,
+      maxWidth: screenWidth * wordsShare,
+    }, slots.holdPillText]}>{props.words}</Text> : null}
     <Text style={[nativeStyles.holdText, {
       color: ink,
       fontFamily: theme.fontFamily,
@@ -235,4 +249,5 @@ const nativeStyles = seatLayerPickerBoldStyles(StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontWeight: '800',
   },
+  words: { flexShrink: 1, marginEnd: 4 },
 }));
