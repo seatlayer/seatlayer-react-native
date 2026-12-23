@@ -6,6 +6,7 @@ import type {
   SelectedSeat,
   SelectionValidity,
 } from '../types';
+import type { SeatLayerWaitingLine } from './waitingLine';
 
 export const seatLayerPickerSnapshotSchema = 'seatlayer.picker.snapshot/1';
 export const seatLayerAllFloors = 'all';
@@ -304,6 +305,12 @@ export interface SeatLayerPickerSnapshot {
   readonly accessConfigured: boolean;
   readonly accessStatus: string;
   readonly accessReason?: string;
+  /**
+   * The event's waiting line as of this snapshot (`waiting-line-v1`), absent
+   * on an event without one. It changes between snapshots too: read
+   * `controller.getLine()` or `useSeatLayerWaitingLine()` for what it says now.
+   */
+  readonly line?: SeatLayerWaitingLine;
   readonly capabilities: readonly string[];
   readonly raw: JsonValue;
 }

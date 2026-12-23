@@ -37,6 +37,7 @@ import {
   type SeatLayerPickerZone,
   type SeatLayerSeatView,
 } from './models';
+import { decodeSeatLayerWaitingLine } from './waitingLine';
 
 const freeze = <T>(value: T): T => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -442,6 +443,7 @@ export function decodeSeatLayerPickerSnapshot(
   // a seat the buyer selected since; the seat is still in the same snapshot,
   // so the cart is completed from it (Flutter 0.9.1, `cartCompletion.ts`).
   const completedCart = completeSeatLayerPickerCartLines(cartLines, seats);
+  const line = decodeSeatLayerWaitingLine(root?.line);
   const lineTotal = completedCart.lines.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0,
@@ -543,6 +545,7 @@ export function decodeSeatLayerPickerSnapshot(
     ...(asString(access?.reason) === undefined
       ? {}
       : { accessReason: asString(access?.reason) }),
+    ...(line === null ? {} : { line }),
     capabilities: enabledCapabilities(root?.features),
     raw: jsonClone(value),
   };
