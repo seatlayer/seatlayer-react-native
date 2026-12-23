@@ -22,6 +22,9 @@ const directory = new URL('../src/picker/', import.meta.url);
 const declared: Readonly<Record<string, number>> = Object.freeze({
   // The three the spec names.
   'sheetFoot.tsx': 1,
+  // The same total line where the panel beside the map stands in for the sheet:
+  // only one of the two is ever mounted.
+  'SeatLayerPickerWideSummary.tsx': 1,
   'SeatLayerDockBar.tsx': 1,
   'SeatLayerPickerHoldCountdown.tsx': 1,
   'header.tsx': 1,
