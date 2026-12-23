@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useSeatLayerPickerBlockedRegion } from './blockedRegionsContext';
 import { resolveSeatLayerPickerMotion } from './motion';
+import { SeatLayerPickerOutsideAnswerContext, SeatLayerPickerPromptOutside } from './promptOutside';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { seatLayerPickerTokens } from './tokens.g';
 
@@ -22,6 +23,11 @@ export interface SeatLayerPickerPromptTransitionProps {
   readonly bottomInset?: number;
   /** How far over that band it rests; the 3D venue's card has its own (§3.8.8). */
   readonly restInset?: number;
+  /**
+   * A tap beside the prompt. The card that is up answers it when it can, and
+   * this is what happens when it cannot. Without it such a tap does nothing.
+   */
+  readonly onOutsidePress?: () => void;
 }
 
 type TransitionState = Readonly<{ current: ReactNode | null; currentKey: string | number | null; outgoing: ReactNode | null }>;
@@ -33,6 +39,7 @@ const promptScale = 0.965;
 export function SeatLayerPickerPromptTransition({
   anchor = 'centre',
   bottomInset = 0,
+  onOutsidePress,
   prompt,
   promptKey,
   restInset = seatLayerPickerTokens.size.confirmCardRestInset,
@@ -100,21 +107,26 @@ export function SeatLayerPickerPromptTransition({
 
   const present = surfaces.current !== null || surfaces.outgoing !== null;
   const interactive = prompt !== null;
+  const outsideAnswer = useRef<(() => void) | undefined>(undefined);
+  const outside = interactive ? onOutsidePress : undefined;
   const surfaceStyle = anchor === 'foot'
     ? [styles.surface, styles.footSurface, {
       paddingBottom: restInset + Math.max(0, bottomInset),
     }]
     : styles.surface;
   return (
+    <SeatLayerPickerOutsideAnswerContext.Provider value={outsideAnswer}>
     <View collapsable={false} onLayout={(event) => {
       blocked.onLayout(event);
       if (sessionRef.current !== sessionId) return;
       const next = event.nativeEvent.layout.height;
       if (typeof next === 'number' && Number.isFinite(next)) setHeight(Math.max(0, next));
     }} pointerEvents={interactive ? 'auto' : 'none'} ref={blocked.ref as never} style={[styles.root, { backgroundColor: present ? scrimColor : 'transparent' }]}>
+      {outside === undefined ? null : <SeatLayerPickerPromptOutside onPress={() => (outsideAnswer.current ?? outside)()} promptKey={promptKey} />}
       {surfaces.outgoing === null ? null : <Animated.View pointerEvents="none" style={[surfaceStyle, exitStyle(exit, height * promptProjectionRatio)]}>{surfaces.outgoing}</Animated.View>}
-      {surfaces.current === null ? null : <Animated.View pointerEvents="auto" style={[surfaceStyle, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
+      {surfaces.current === null ? null : <Animated.View pointerEvents={outside === undefined ? 'auto' : 'box-none'} style={[surfaceStyle, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
     </View>
+    </SeatLayerPickerOutsideAnswerContext.Provider>
   );
 }
 

@@ -68,6 +68,15 @@ These need a map that offers whole suites (`whole-suites-v1`).
   had the button for it. `SeatLayerConfirmCard` takes `onSeatConfidence` as
   well.
 
+**Leaving a seat card**
+
+- **A tap beside the seat card gives the seat back,** on the map and in the 3D
+  venue. Beside the Remove card, the tap keeps the seat in the cart.
+- **Android's Back button closes the Remove card** and keeps the seat. Before, it
+  zoomed the map out behind the card.
+- **Tablets have the Remove card.** Before, a second tap on a seat in the cart
+  blocked the map without a card to answer.
+
 **The tablet's side panel**
 
 - **The checkout button stands at the foot of the panel,** as wide as the rest of

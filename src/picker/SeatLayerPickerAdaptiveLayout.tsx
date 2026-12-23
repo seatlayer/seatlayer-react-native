@@ -25,6 +25,7 @@ import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreograp
 import { SeatLayerCartLandingProvider } from './cartLanding';
 import { SpotlightGlass } from './SpotlightGlass';
 import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
+import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
 import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
 import { seatLayerPickerHoldLapseNews, seatLayerPickerToastRequest } from './toastBridge';
@@ -328,6 +329,11 @@ export function SeatLayerPickerAdaptiveLayout({
   const cardActive = seatActive || removeActive;
   const cardSeat = (scope.pendingSeat ?? removalSeat) as SeatLayerPickerSelectedSeat | null;
   const cardSeatId = typeof cardSeat?.id === 'string' && cardActive ? cardSeat.id : null;
+  const dismissRemoval = useSeatLayerPickerSeatRemovalPrompt(scope, removeActive ? removalSeat?.id : undefined);
+  // A tap beside the card: an added seat goes back, a carted one stays (§3.8.5).
+  const onOutsidePress = seatActive
+    ? () => { if (!scope.isBusy) void scope.cancelPending(); }
+    : removeActive ? dismissRemoval : undefined;
   // The panel's own card is laid out for the open map. Inside the venue, and
   // for the remove question, both widths ask with the one compact card.
   const wideMapCard = wide && seatActive && !venueMode;
@@ -726,6 +732,7 @@ export function SeatLayerPickerAdaptiveLayout({
             // instead pushed it 56 points up the map, half a card away from
             // where the reference puts it.
             bottomInset={bottomInset}
+            onOutsidePress={onOutsidePress}
             prompt={prompt}
             promptKey={promptKey}
             restInset={venueMode ? seatLayerPickerTokens.size.confirmCardImmersiveRestInset : undefined}
