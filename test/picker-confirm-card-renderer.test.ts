@@ -54,6 +54,7 @@ import {
   seatLayerPickerConfirmCardRoom,
   seatLayerPickerConfirmCardSeatStrip,
 } from '../src/picker/SeatLayerConfirmCard';
+import { seatLayerPickerGluedPlace } from '../src/picker/confirmCardFace';
 import { SeatLayerPickerOutsideAnswerContext } from '../src/picker/promptOutside';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
@@ -241,6 +242,20 @@ describe('§3.8.3 the card’s anatomy', () => {
     expect(find(tree, 'seatLayerConfirmCancel').props.accessibilityLabel).toBe('cancel');
   });
 
+  it('reads the seat first, then its price, then its category', async () => {
+    setup();
+    const tree = await mount();
+    const parts = ['seatLayerConfirmPlace-0', 'seatLayerConfirmPrice', 'seatLayerConfirmCategory'];
+    expect(tree.root.findAll((node) => (node.type as unknown) === 'Text' && parts.includes(node.props.testID)).map((node) => node.props.testID))
+      .toEqual(parts);
+  });
+
+  it('breaks a long place only between its facts, unless a fact is wider than the line', () => {
+    const place = 'Table Grand Dining \u00b7 Seat 12';
+    expect(seatLayerPickerGluedPlace(place, () => true)).toBe('Table\u00a0Grand\u00a0Dining\u00a0\u00b7 Seat\u00a012');
+    expect(seatLayerPickerGluedPlace(place, (fact) => fact.length < 10)).toBe('Table Grand Dining \u00b7 Seat\u00a012');
+  });
+
   it('moves the row and the seat to the next line together where the sentence is too long, and cuts nothing', async () => {
     const section = 'The Upper Grand Circle';
     setup(pickerSnapshot({ selection: [{ ...pickerSnapshot().selection[0]!, sectionLabel: section }] as never }));
@@ -252,7 +267,7 @@ describe('§3.8.3 the card’s anatomy', () => {
       words.props.onLayout({ nativeEvent: { layout: { width: 250, height: 40 } } });
     });
     const lines = [0, 1].map((index) => find(tree, `seatLayerConfirmPlace-${index}`));
-    expect(lines.map((line) => line.props.children)).toEqual([section, 'rowWord A · seatWord 12']);
+    expect(lines.map((line) => line.props.children)).toEqual([section, 'rowWord\u00a0A\u00a0· seatWord\u00a012']);
     expect(lines.every((line) => line.props.numberOfLines === undefined)).toBe(true);
     await act(async () => { words.props.onLayout({ nativeEvent: { layout: { width: 261, height: 40 } } }); });
     expect(findAll(tree, 'seatLayerConfirmPlace-1')).toHaveLength(0);
