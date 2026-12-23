@@ -13,8 +13,8 @@ const trimmed = (value: string | null | undefined): string => (value ?? '').trim
 /**
  * The seats under the count, as the hosted map writes them: the section once
  * when every ticket shares it, then each seat as row-seat ("Dress Circle · C-6,
- * C-7"). A table booked as one, a booth or a standing area is its own name, and
- * the same place stands once.
+ * C-7"). A table booked as one, a booth, a standing area or a whole suite is its
+ * own name, and the same place stands once.
  */
 export function seatLayerCartSeatsLine(lines: readonly SeatLayerCartSeatsLineItem[]): string {
   const sections = new Set(lines.map((line) => trimmed(line.sectionLabel)));

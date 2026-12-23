@@ -216,10 +216,12 @@ export function seatLayerPickerErrorWords(
   if (command === 'picker.extendHold' && answered) return say('couldNotAddMoreTime');
 
   // A standing place has no name of its own to lose, and its area may well
-  // have more: only seats are named.
-  const named = (error.conflicts ?? [])
+  // have more: only seats are named, and a whole suite once by its own name.
+  const lost = (error.conflicts ?? [])
     .map((conflict) => conflict.label ?? '')
     .filter((label) => label !== '')
+    .map((label) => failure?.suites?.get(label) ?? label);
+  const named = (failure?.suites === undefined ? lost : [...new Set(lost)])
     .slice(0, 3)
     .filter((label) => !label.startsWith(standingPlace));
   if (named.length > 0) {

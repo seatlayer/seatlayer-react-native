@@ -207,6 +207,8 @@ function decisionScope(scope: SeatLayerPickerScopeValue): SeatLayerPickerDecisio
   return Object.freeze({ controller: scope.controller, snapshot: scope.snapshot, sessionId: scope.sessionId, readOnly: scope.readOnly, isBusy: scope.isBusy });
 }
 function tierCandidate(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, epoch: number): SeatLayerPickerDecisionCandidate | undefined {
+  // A whole suite has one price, and no ticket type to choose.
+  if (seat.suite !== undefined) return undefined;
   return createSeatLayerPickerTierCandidate(decisionScope(scope), seat.id, epoch);
 }
 function tierEpoch(key: string): number {

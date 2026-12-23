@@ -3,6 +3,7 @@ import type { CategoryTier, GAArea, SeatCommercialAttributes, SelectedSeat } fro
 import type { SeatLayerPickerController } from './controller';
 import { isRefusedGAHold, projectSeatLayerPickerGAAmounts } from './generalAdmissionAmounts';
 import type { SeatLayerPickerSnapshot } from './models';
+import { seatLayerPickerTicketsOfLimit } from './suites';
 
 export type SeatLayerPickerDecisionKind = 'ga' | 'table' | 'tier';
 export type SeatLayerPickerDecisionTier = Readonly<CategoryTier>;
@@ -241,7 +242,7 @@ export function projectSeatLayerPickerDecision(
     const area = gaArea(snapshot, candidate.id);
     if (!area || !feature(snapshot, 'ga') || !supports(next.controller, 'ga', 'picker.holdGA', 'ga.click')) return undefined;
     const remaining = positiveInteger(snapshot.maxSelection) && nonNegativeInteger(snapshot.ticketCount)
-      ? Math.max(0, snapshot.maxSelection - snapshot.ticketCount) : 0;
+      ? Math.max(0, snapshot.maxSelection - seatLayerPickerTicketsOfLimit(snapshot)) : 0;
     const amounts = projectSeatLayerPickerGAAmounts(
       area, remaining, snapshot.map.accessibilityFilter.includes('wheelchair'),
     );

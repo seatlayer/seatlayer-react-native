@@ -3,9 +3,11 @@ import {
   projectCartTotals,
   projectConfirmedCart,
   resolveSeatLayerTicketLines,
+  type SeatLayerSelectedSeatLike,
   type SeatLayerTicketLine,
   type ConfirmedCartProjection,
 } from './cartLines';
+import { seatLayerPickerSuiteTotal, seatLayerSuiteIdOf } from './suites';
 import { seatLayerPickerTokens } from './tokens.g';
 
 /** The cart-sheet's snapshot-only buyer projection.  Pending confirmation is never a ticket. */
@@ -17,14 +19,28 @@ export interface SeatLayerCartSheetProjection {
 
 export function projectSeatLayerCartSheet(
   snapshot: SeatLayerPickerSnapshot | undefined,
-  pending: { readonly id?: string | null; readonly label?: string | null; readonly objectId?: string | null } | null,
+  pending: SeatLayerSelectedSeatLike | null,
 ): SeatLayerCartSheetProjection {
   const confirmed = projectConfirmedCart(snapshot?.cartLines ?? [], pending ?? undefined);
   return Object.freeze({
     confirmed,
-    totals: projectCartTotals(confirmed.items),
+    totals: cartTotals(snapshot, confirmed.items),
     lines: projectSeatLayerCartLines(snapshot, confirmed.items),
   });
+}
+
+/**
+ * The cart's count and total. A suite costs what the page says; while it has
+ * not said, there is no total to show, which is what no currency means.
+ */
+function cartTotals(
+  snapshot: SeatLayerPickerSnapshot | undefined,
+  items: readonly SeatLayerPickerCartLine[],
+): ReturnType<typeof projectCartTotals> {
+  const totals = projectCartTotals(items);
+  if (snapshot === undefined || !items.some((line) => seatLayerSuiteIdOf(line) !== undefined)) return totals;
+  const total = seatLayerPickerSuiteTotal(snapshot, items);
+  return total === null ? { ...totals, total: 0, currency: null } : { ...totals, total };
 }
 
 /** Re-resolves the currently renderable authoritative lines after an immediate local removal. */

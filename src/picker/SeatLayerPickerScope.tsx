@@ -22,7 +22,7 @@ import type { SeatLayerPickerSnapshot } from './models';
 import { formatSeatLayerPickerMoney } from './format';
 import { resolveSeatLayerPickerPricing } from './options';
 import {
-  applyPendingConfirmationSnapshot,
+  applyPendingConfirmationSnapshot, confirmedCountTextForPending,
   confirmPending as confirmPendingState,
   initialPendingConfirmationState,
   resetPendingConfirmationState, seatLayerPickerPendingConfirmationPolicy,
@@ -706,6 +706,7 @@ export function SeatLayerPickerScope(props: SeatLayerPickerScopeProps): React.Re
         sessionId,
         isSessionActive,
         pendingSeat: pendingConfirmation.pending,
+        confirmedCountText: confirmedCountTextForPending(pendingConfirmation, snapshot),
         emitHaptic: seatLayerPickerHapticChannel(activeController).emit,
         holdLapsed,
         holdLapse,
