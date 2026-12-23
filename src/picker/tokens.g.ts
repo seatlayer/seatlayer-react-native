@@ -644,6 +644,7 @@ export const seatLayerPickerTokens = {
     "ticketCountOne": "{count} ticket",
     "ticketCountOther": "{count} tickets",
     "ticketOptionNotApplicable": "That ticket choice is not available for the selected seat.",
+    "ticketPrices": "Ticket prices",
     "ticketType": "Ticket type",
     "ticketTypeSoldOut": "That ticket type is sold out. Try another ticket type.",
     "tierCompanionGuidance": "Requires the adjacent wheelchair place",
@@ -660,6 +661,7 @@ export const seatLayerPickerTokens = {
     "viewFromThisSeat": "View from this seat",
     "viewFromYourSeat": "view from your seat",
     "viewGroupTitle": "VIEW",
+    "yourSeats": "Your seats",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },

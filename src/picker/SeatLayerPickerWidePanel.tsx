@@ -1,16 +1,21 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { ordered } from './adaptiveOrder';
+import { seatLayerPickerReadingOrderId, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { SeatLayerPickerWideSummary } from './SeatLayerPickerWideSummary';
+import {
+  SeatLayerBestSeatsBesideProvider, SeatLayerPickerWidePanelHeading, SeatLayerPickerWidePanelLoading,
+} from './widePanelParts';
 
 export interface SeatLayerPickerWidePanelProps {
   readonly width: number;
+  /** The first snapshot is still on its way. */
+  readonly loading: boolean;
   readonly legend: React.ReactNode;
   readonly floors: React.ReactNode;
   readonly sections: React.ReactNode;
@@ -24,38 +29,57 @@ export interface SeatLayerPickerWidePanelProps {
 }
 
 /**
- * The panel beside the map (§2.1): what there is to choose from at the top, the
- * tickets scrolling in the room that is left, and the foot — what the buyer has,
- * what it costs and the way on — always at the panel's own foot.
+ * The panel beside the map (§2.1): the prices, the buyer's seats, and the foot
+ * with what they cost and the way on, always at the panel's own foot.
+ *
+ * The tickets scroll in the height the parts over them leave. Large text can
+ * take all of that height, and a ticket out of reach cannot be given back, so
+ * there everything over the foot scrolls as one list.
  */
 export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
+  const { fontScale = 1 } = useWindowDimensions();
   const theme = scope.resolvedTheme;
   const { colors } = theme;
+  const large = fontScale > seatLayerPickerTypeScaleClamp('rail');
   // As far from the best-seats card as the tickets are from each other.
   const ticketsTop = seatLayerPickerSheetLayout(theme).cartCardGap;
+  const seats = props.tickets || Boolean(props.bestAvailable);
+  const above = <>
+    {props.legend ? <>
+      <SeatLayerPickerWidePanelHeading>{scope.strings.translate('ticketPrices')}</SeatLayerPickerWidePanelHeading>
+      {props.legend}
+    </> : null}
+    {props.floors ? <View style={styles.wideFloors}>{props.floors}</View> : null}
+    {props.sections}
+    {seats ? <SeatLayerPickerWidePanelHeading seats>{scope.strings.translate('yourSeats')}</SeatLayerPickerWidePanelHeading> : null}
+    {props.bestAvailable ? <View style={styles.wideAssist}>{props.bestAvailable}</View> : null}
+  </>;
+  const cart = props.tickets ? <>
+    <SeatLayerPickerWideLineNote />
+    {props.holdLapse}
+    <View style={[styles.wideTickets, { paddingTop: ticketsTop }]}>{props.cartList}</View>
+  </> : null;
   return <View
+    collapsable={false}
+    // One group, read whole after the map and what stands on it.
+    nativeID={seatLayerPickerReadingOrderId('sheet', 'wide')}
     style={[styles.rail, { width: props.width, backgroundColor: colors.surface, borderStartColor: colors.divider }]}
     testID="seatlayer-wide-rail"
   >
-    {ordered('rail', props.legend, { suffix: 'wide' })}
-    {props.floors ? <View style={styles.wideFloors}>{props.floors}</View> : null}
-    {ordered('dock', props.sections)}
-    {props.bestAvailable ? <View style={styles.wideAssist}>{props.bestAvailable}</View> : null}
-    {props.tickets ? <>
-      <SeatLayerPickerWideLineNote />
-      {ordered('sheet', <>
-        <ScrollView contentContainerStyle={styles.wideCartContent} style={styles.wideCart} testID="seatlayer-wide-cart">
-          {props.holdLapse}
-          <View style={[styles.wideTickets, { paddingTop: ticketsTop }]}>{props.cartList}</View>
-        </ScrollView>
-        <View style={[styles.wideFoot, { borderTopColor: colors.divider }]} testID="seatlayer-wide-foot">
-          {props.actionError}
-          <SeatLayerPickerSalesClosedStatement />
-          <SeatLayerPickerWideSummary />
-          {props.checkout}
-        </View>
-      </>, { fills: true, suffix: 'wide' })}
-    </> : null}
+    {props.loading ? <SeatLayerPickerWidePanelLoading /> : <SeatLayerBestSeatsBesideProvider value={Boolean(props.bestAvailable)}>
+      {large
+        ? <ScrollView contentContainerStyle={styles.wideCartContent} style={styles.wideCart} testID="seatlayer-wide-cart">{above}{cart}</ScrollView>
+        : <>
+          {above}
+          <ScrollView contentContainerStyle={styles.wideCartContent} style={styles.wideCart} testID="seatlayer-wide-cart">{cart}</ScrollView>
+        </>}
+      {props.tickets ? <View style={styles.wideFoot} testID="seatlayer-wide-foot">
+        {props.actionError}
+        <SeatLayerPickerSalesClosedStatement />
+        <SeatLayerPickerWideSummary />
+        {props.checkout}
+      </View> : null}
+    </SeatLayerBestSeatsBesideProvider>}
   </View>;
 }

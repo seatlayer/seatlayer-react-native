@@ -8,7 +8,7 @@ vi.mock('react-native', () => ({
   I18nManager: { isRTL: false },
   View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ width: state.width }),
   StatusBar: 'StatusBar',
-  AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }) },
+  AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }), isScreenReaderEnabled: () => Promise.resolve(false) },
 }));
 vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => state.scope }));
 vi.mock('../src/picker/SeatLayerPickerChart', () => ({
@@ -16,6 +16,11 @@ vi.mock('../src/picker/SeatLayerPickerChart', () => ({
 }));
 vi.mock('../src/picker/header', () => ({ SeatLayerPickerHeader: 'header' }));
 vi.mock('../src/picker/SeatLayerPriceLegend', () => ({ SeatLayerPriceLegend: 'legend' }));
+vi.mock('../src/picker/SeatLayerPickerWidePriceList', () => ({ SeatLayerPickerWidePriceList: 'price-list' }));
+vi.mock('../src/picker/widePanelParts', () => ({
+  SeatLayerBestSeatsBesideProvider: ({ children }: { children: React.ReactNode }) => children,
+  SeatLayerPickerWidePanelHeading: 'panel-heading', SeatLayerPickerWidePanelLoading: 'panel-loading',
+}));
 vi.mock('../src/picker/SeatLayerFloorStrip', () => ({ SeatLayerMeasuredFloorStrip: 'floors' }));
 vi.mock('../src/picker/SeatLayerPickerFloorSelector', () => ({ SeatLayerPickerFloorSelector: 'floor-selector' }));
 vi.mock('../src/picker/SeatLayerPickerSectionNavigator', () => ({ SeatLayerPickerSectionNavigator: 'section-navigator' }));
@@ -171,11 +176,15 @@ describe('§4.10 one reading order, declared at the composition root', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('orders the wide composition too, prices before the map and the cart last', async () => {
+  it('reads the wide composition as header, map, what stands on it, then the panel whole', async () => {
     const tree = await render(900);
     const declared = declaredOrder(tree);
     const rungs = declared.map(rungOf);
     expect([...rungs].sort((left, right) => left - right)).toEqual(rungs);
+    expect(declared[0]).toBe(seatLayerPickerReadingOrderIds.header);
+    // One group: the prices, the buyer's seats and the way on stay together.
+    expect(declared[declared.length - 1]).toBe(`${seatLayerPickerReadingOrderIds.sheet}-wide`);
+    expect(tree.root.findByProps({ testID: 'seatlayer-wide-rail' }).props.nativeID).toBe(declared[declared.length - 1]);
     expect([...paintedIds(tree)].sort()).toEqual([...declared].sort());
     await act(async () => { tree.unmount(); });
   });

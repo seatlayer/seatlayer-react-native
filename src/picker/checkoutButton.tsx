@@ -22,6 +22,7 @@ import {
 } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
+import { useSeatLayerBestSeatsBeside } from './widePanelParts';
 import { seatLayerPickerPressWatch } from './connectionMessages';
 import { SeatLayerWaitingLineFill, seatLayerWaitingLineInk, seatLayerWaitingLineLetters } from './waitingLineFill';
 import {
@@ -192,6 +193,12 @@ function bestSeatsAllowed(scope: Scope, offered: boolean): boolean {
     supportsSeatLayerPickerSurface(scope.controller, ['picker-actions-v1'], ['picker.bestAvailable']);
 }
 
+/** Whether a best-seats card can stand in this picker at all. */
+function bestSeatsOffered(scope: Scope): boolean {
+  return !scope.readOnly &&
+    supportsSeatLayerPickerSurface(scope.controller, ['picker-actions-v1'], ['picker.bestAvailable']);
+}
+
 /**
  * The call to action (spec §3.10.3), carrying NOTHING BUT ITS OWN LABEL: the
  * total stands beside the count, and stating it twice is how the button came to
@@ -207,15 +214,18 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
   // The sheet's own door, unless this button was given one of its own.
   const inherited = useSeatLayerSheetFinder();
   const openFinder = props.onFindBestSeats ?? inherited;
+  // Beside the best-seats card the button names the way to seats and leaves
+  // the press to the card.
+  const besideCard = useSeatLayerBestSeatsBeside() && openFinder === undefined;
   const cta = useSeatLayerCheckoutCta(
     flight.busy === 'handing',
-    openFinder !== undefined && bestSeatsAllowed(scope, true),
+    besideCard ? bestSeatsOffered(scope) : openFinder !== undefined && bestSeatsAllowed(scope, true),
     flight.busy === 'holding',
   );
   const row = useSeatLayerCartBarRow();
   const theme = scope.resolvedTheme;
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
-  const disabled = !cta.enabled;
+  const disabled = !cta.enabled || (besideCard && cta.findsBestSeats);
   const joinLine = useSeatLayerWaitingLineJoin(scope);
   const onPress = cta.line?.joins ? joinLine : cta.findsBestSeats ? openFinder : flight.press;
   if (row !== undefined) {
@@ -250,20 +260,21 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
         borderWidth: disabled ? seatLayerPickerLineWidth : 0,
         flexDirection: 'row',
         gap: 8,
-        // The line's words may take two lines, and are never cut.
-        ...(cta.line === undefined
-          ? { height: seatLayerPickerTokens.size.checkoutButtonHeight }
-          : { minHeight: seatLayerPickerTokens.size.checkoutButtonHeight, overflow: 'hidden', paddingVertical: 6 }),
+        // The words may take two lines, and are never cut.
+        minHeight: seatLayerPickerTokens.size.checkoutButtonHeight,
+        overflow: cta.line === undefined ? undefined : 'hidden',
+        paddingVertical: 6,
         justifyContent: 'center',
         paddingHorizontal: 12,
       }, styles.continueButton, sanitizeSeatLayerPickerStyle(props.style)]}>
         <SeatLayerWaitingLineFill accent={theme.colors.accent} disabled={disabled} line={cta.line} />
-        <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} numberOfLines={cta.line === undefined ? 1 : undefined} ellipsizeMode="tail" style={[{
+        <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} style={[{
           color: disabled ? seatLayerWaitingLineInk(theme.colors, cta.line) : theme.colors.onAccent,
           flexShrink: 1,
           fontFamily: theme.fontFamily,
           fontSize: seatLayerPickerTokens.type.bookButton.size,
           fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.bookButton.weight),
+          textAlign: 'center',
           ...(cta.line === undefined ? {} : seatLayerWaitingLineLetters),
         }, styles.continueButtonText]}>{cta.label}</Text>
       </View>
