@@ -54,6 +54,7 @@ import {
   seatLayerPickerConfirmCardRoom,
   seatLayerPickerConfirmCardSeatStrip,
 } from '../src/picker/SeatLayerConfirmCard';
+import { SeatLayerPickerOutsideAnswerContext } from '../src/picker/promptOutside';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
@@ -662,5 +663,40 @@ describe('§3.8.8 the card inside the 3D venue', () => {
     expect(flat(find(tree, 'seatLayerConfirmCard')).maxWidth).toBe(seatLayerPickerTokens.size.confirmCardImmersiveMaxWidth);
     await act(async () => { find(tree, 'seatLayerConfirmPrimary').props.onPress(); });
     expect(page.commands).toContainEqual(['removeCartLine', 'inventory-a']);
+  });
+});
+
+describe('§3.8.5 a tap beside the card', () => {
+  async function beside(props: Record<string, unknown> = {}) {
+    const holder: { current: (() => void) | undefined } = { current: undefined };
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(React.createElement(SeatLayerPickerOutsideAnswerContext.Provider, { value: holder },
+        React.createElement(SeatLayerConfirmCard, props)));
+    });
+    return { tree, tap: () => act(async () => { holder.current?.(); }) };
+  }
+
+  it('gives an added seat back, once', async () => {
+    const page = setup();
+    const onAction = vi.fn();
+    const { tap } = await beside({ onAction });
+    await tap();
+    await tap();
+    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 1 });
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'cancel' }));
+  });
+
+  it('leaves a seat of the cart where it is', async () => {
+    const page = setup();
+    page.setPending(null);
+    const { tree, tap } = await beside();
+    await act(async () => { page.retap(pickerSnapshot().selection[0]); });
+    expect(findAll(tree, 'seatLayerConfirmCard').length).toBeGreaterThan(0);
+    await tap();
+    expect(findAll(tree, 'seatLayerConfirmCard')).toHaveLength(0);
+    expect(page.commands.filter(([name]) => name === 'removeCartLine')).toEqual([]);
+    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 0 });
   });
 });

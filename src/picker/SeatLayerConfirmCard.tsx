@@ -26,6 +26,7 @@ import {
 } from './confirmCardMotion';
 import { seatLayerConfirmSuiteWords } from './confirmCardSuite';
 import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
+import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import {
   SeatLayerPickerConfirmationState, seatLayerPickerConfirmationPrice,
@@ -188,6 +189,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       void controller.setSelectionFocus(null).catch(() => undefined);
     };
   }, [scope.controller, seat.id]);
+
+  useSeatLayerPickerOutsideAnswer(() => { if (!busy) run('cancel'); });
 
   // The focus lands on the answer the card exists to collect, not on Cancel.
   React.useEffect(() => {

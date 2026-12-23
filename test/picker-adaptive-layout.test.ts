@@ -1356,6 +1356,44 @@ describe('a seat asked about inside the 3D venue', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('gives the seat back on a tap beside the card, but not while an answer is on its way', async () => {
+    const page = venue();
+    const { tree, again } = await draw(320);
+    page.change({ isBusy: true });
+    await again();
+    layer(tree).onOutsidePress();
+    expect(state.scope.cancelPending).not.toHaveBeenCalled();
+    page.change({ isBusy: false });
+    await again();
+    layer(tree).onOutsidePress();
+    expect(state.scope.cancelPending).toHaveBeenCalledTimes(1);
+    await act(async () => { tree.unmount(); });
+  });
+
+  it.each([['phone', 320, 'venue3d'], ['wide', 920, 'venue3d'], ['wide', 920, 'map']])('asks the remove question on the %s layout (%#), and Back leaves the seat in the cart', async (_layout, width, view) => {
+    const page = venue({ pending: false, view });
+    const { tree, again } = await draw(width);
+    expect(all(tree, 'confirm')).toHaveLength(0);
+    await act(async () => { page.retap(); });
+    await again();
+    expect(all(tree, 'confirm')).toHaveLength(1);
+    expect(page.prompts).toEqual(['seatRemoval']);
+    // The platform's Back takes the prompt away, and the question goes with it.
+    page.change({ presentation: { prompt: null, sheet: 'collapsed' } });
+    await again();
+    expect(all(tree, 'confirm')).toHaveLength(0);
+    // It can be asked again, and a tap beside it puts it away as well.
+    await act(async () => { page.retap(); });
+    await again();
+    expect(all(tree, 'confirm')).toHaveLength(1);
+    await act(async () => { layer(tree).onOutsidePress(); });
+    expect(all(tree, 'confirm')).toHaveLength(0);
+    expect(state.scope.cancelPending).not.toHaveBeenCalled();
+    await again();
+    expect(state.scope.presentation.prompt).toBeNull();
+    await act(async () => { tree.unmount(); });
+  });
+
   it('asks how many people and how many tickets inside the venue too', async () => {
     const page = venue();
     const table = { id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 };
@@ -1363,7 +1401,8 @@ describe('a seat asked about inside the 3D venue', () => {
     const { tree, again } = await draw(320);
     expect(all(tree, 'table-prompt')).toHaveLength(1);
     expect(all(tree, 'confirm')).toHaveLength(0);
-    expect(layer(tree).scrimColor).toBe('transparent');
+    // Such a prompt has its own ground, and nothing beside it to tap.
+    expect(layer(tree)).toMatchObject({ onOutsidePress: undefined, scrimColor: 'transparent' });
     page.change({ pendingSeat: null });
     const click = { areaId: 'lawn', clickEpoch: 1 };
     page.controller.getGACandidate = () => click as never;

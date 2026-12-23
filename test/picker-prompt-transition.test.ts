@@ -21,11 +21,12 @@ vi.mock('react-native', () => ({
     },
   },
   Easing: { bezier: (...curve: number[]) => curve },
-  StyleSheet: { create: <T,>(value: T) => value },
-  View: 'View', Text: 'Text',
+  StyleSheet: { create: <T,>(value: T) => value, absoluteFill: { position: 'absolute' } },
+  Pressable: 'Pressable', View: 'View', Text: 'Text',
 }));
 vi.mock('../src/picker/reducedMotion', () => ({ useSeatLayerPickerReducedMotion: () => reduced }));
 
+import { useSeatLayerPickerOutsideAnswer } from '../src/picker/promptOutside';
 import { SeatLayerPickerPromptTransition } from '../src/picker/SeatLayerPickerPromptTransition';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
@@ -106,6 +107,48 @@ describe('picker prompt transition', () => {
     expect(active.stop).toHaveBeenCalledTimes(1);
     expect(timings).toHaveLength(1);
     expect(renderer.root.findAllByType('Text' as any).map((node) => node.children.join(''))).toEqual(['A']);
+  });
+
+  it('takes a tap beside the card, but not one that was meant for the map', async () => {
+    timings.length = 0; reduced = true;
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
+    const outside = vi.fn();
+    const draw = (promptKey: string | null, onOutsidePress: (() => void) | undefined = outside) => React.createElement(SeatLayerPickerPromptTransition, {
+      onOutsidePress, prompt: promptKey === null ? null : prompt('A'), promptKey, scrimColor: 'transparent', sessionId: 'one',
+    });
+    let renderer!: ReactTestRenderer;
+    await act(async () => { renderer = create(draw('a')); });
+    const ground = () => renderer.root.findByType('Pressable' as any).props;
+    const at = (x: number, y: number) => ({ nativeEvent: { pageX: x, pageY: y } });
+    const tap = (to = at(10, 10)) => { ground().onPressIn(at(10, 10)); ground().onPress(to); };
+    // It is no control of its own: the card's Cancel is the way out that is read.
+    expect(ground()).toMatchObject({ accessible: false, importantForAccessibility: 'no' });
+    // The card lets the tap through beside itself.
+    expect(renderer.root.findByType('AnimatedView' as any).props.pointerEvents).toBe('box-none');
+    tap();
+    expect(outside).not.toHaveBeenCalled();
+    now.mockReturnValue(1_000 + seatLayerPickerTokens.motion.duration.cardEnter);
+    tap(at(60, 10));
+    expect(outside).not.toHaveBeenCalled();
+    tap(at(13, 12));
+    expect(outside).toHaveBeenCalledTimes(1);
+    // A second question has its own arrival.
+    await act(async () => { renderer.update(draw('b')); });
+    tap();
+    expect(outside).toHaveBeenCalledTimes(1);
+    // The card that is up answers for itself, where it can.
+    const own = vi.fn();
+    const Card = () => { useSeatLayerPickerOutsideAnswer(own); return null; };
+    await act(async () => { renderer.update(React.createElement(SeatLayerPickerPromptTransition, {
+      onOutsidePress: outside, prompt: React.createElement(Card), promptKey: 'c', scrimColor: 'transparent', sessionId: 'one',
+    })); });
+    now.mockReturnValue(9_000);
+    tap();
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(outside).toHaveBeenCalledTimes(1);
+    await act(async () => { renderer.update(draw(null)); });
+    expect(renderer.root.findAllByType('Pressable' as any)).toHaveLength(0);
+    now.mockRestore();
   });
 
   it('rests a card at its own height over the foot', async () => {
