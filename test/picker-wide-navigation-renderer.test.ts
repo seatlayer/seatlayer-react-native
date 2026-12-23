@@ -14,6 +14,7 @@ vi.mock('../src/picker/SeatLayerPickerScope', () => ({
   SeatLayerPickerScopeReprovider: ({ children }: { children: React.ReactNode }) => React.createElement('ScopeReprovider', undefined, children),
 }));
 
+import { seatLayerPickerContrastRatio } from '../src/picker/confirmCardIdentity';
 import { SeatLayerPickerFloorSelector } from '../src/picker/SeatLayerPickerFloorSelector';
 import { SeatLayerPickerSectionNavigator } from '../src/picker/SeatLayerPickerSectionNavigator';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
@@ -274,6 +275,23 @@ describe('wide section and floor navigation', () => {
     const row = renderer.root.findByProps({ accessibilityLabel: 'Upper' });
     expect(drawn(row.findAllByType('View' as any)[0]).backgroundColor).toBe('#fedcba');
     expect(drawn(row.findByType('Text' as any)).color).toBe('#abcdef');
+  });
+
+  it('keeps the chosen level’s name readable on a dark plate', async () => {
+    setup(); let renderer!: ReactTestRenderer;
+    const dark = { ...scope.resolvedTheme.colors, background: '#111622', surface: '#1c2233', text: '#ffffff', accent: '#c4122f' };
+    scope.resolvedTheme = { ...scope.resolvedTheme, colors: dark, themeMode: 'dark' };
+    await act(async () => { renderer = create(React.createElement(SeatLayerPickerFloorSelector)); });
+    await act(async () => {
+      renderer.root.findAllByProps({ testID: 'seatlayer-level-button' })[0]!.props.onPress();
+      renderer.update(React.createElement(SeatLayerPickerFloorSelector));
+    });
+    const drawn = (node: any) => Object.assign({}, ...[node.props.style].flat(4));
+    const list = renderer.root.findByProps({ testID: 'seatlayer-level-list' });
+    const chosen = list.findAll((node) => node.props.accessibilityState?.selected === true)[0]!;
+    const { color } = drawn(chosen.findByType('Text' as any));
+    expect(color).not.toBe(dark.text);
+    expect(seatLayerPickerContrastRatio(color, drawn(list).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('backs out of the scope-owned floor modal and reports only a current rejection', async () => {

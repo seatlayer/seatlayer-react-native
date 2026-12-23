@@ -2,6 +2,7 @@ import React from 'react';
 import { I18nManager, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { seatLayerPickerBoldStyles } from './boldText';
+import { seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { seatLayerPickerLineStart } from './drawnShape';
 import { useSeatLayerPickerMapPlate } from './mapPlate';
 import type { SeatLayerPickerStyles } from './styles';
@@ -45,6 +46,9 @@ export function SeatLayerPickerLevelList(props: Readonly<{
   const { anchor, styles, theme } = props;
   const window = useWindowDimensions();
   const plate = useSeatLayerPickerMapPlate(theme);
+  // The chosen level is read, not only seen: the accent as far as the plate allows.
+  const plateColor = String(plate.backgroundColor);
+  const accent = seatLayerPickerReadableAccent(theme.colors.accent, plateColor, plateColor, theme.colors.text);
   const inset = size.mapAnchorInset;
   // Its edge is in line with the button's, on the side of the screen the button is on.
   const left = anchor?.x ?? 0;
@@ -81,7 +85,7 @@ export function SeatLayerPickerLevelList(props: Readonly<{
         <ScrollView contentContainerStyle={nativeStyles.rows} style={nativeStyles.scroller}>
           {props.levels.map((level) => {
             const chosen = level.id === props.chosen;
-            const ink = chosen ? theme.colors.accent : theme.colors.text;
+            const ink = chosen ? accent : theme.colors.text;
             return <Pressable
               accessibilityLabel={level.name}
               accessibilityRole="menuitem"
