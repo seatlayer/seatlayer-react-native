@@ -100,6 +100,13 @@ describe('the masks an app without a vector renderer gets', () => {
     expect(Object.keys(seatLayerPickerSeatIconMasks)).toEqual(Object.keys(seatLayerPickerSeatGlyphs));
   });
 
+  it('match the marks of the picker’s own buttons as well', async () => {
+    // @ts-expect-error A plain script, without types.
+    const script = await import('../scripts/generate-seat-icon-masks.mjs');
+    const written = readFileSync(join(process.cwd(), 'src/picker/uiGlyphMasks.g.ts'), 'utf8');
+    expect(script.seatIconMasksMatch(written, await script.uiGlyphMasks())).toBe(true);
+  });
+
   it('draws a mask in the row ink, and gives a host renderer its turn first', () => {
     const drawn = renderToJson(React.createElement(SeatLayerPickerSeatIcon, {
       color: '#745F2C', iconKey: 'premium', size: 17, style: { marginTop: 1 },

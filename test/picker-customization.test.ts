@@ -19,9 +19,9 @@ describe('picker customization foundation', () => {
       dockBarHeight: 52,
       peekHeight: 58,
       sheetMaxHeightFraction: 0.72,
-      cartCardMinHeight: 52,
+      cartCardMinHeight: 58,
       confirmActionHeight: 44,
-      confirmCardMaxWidth: 310,
+      confirmCardMaxWidth: 330,
       minimumHitTarget: 44,
     });
     const layout = resolveSeatLayerPickerLayout({ headerHeight: 64, peekHeight: 56 });
@@ -45,7 +45,7 @@ describe('picker customization foundation', () => {
     expect(layout.headerHeight).toBe(38);
     expect(layout.peekHeight).toBe(58);
     expect(layout.sheetMaxHeightFraction).toBe(0.72);
-    expect(layout.cartCardMinHeight).toBe(52);
+    expect(layout.cartCardMinHeight).toBe(58);
     expect(layout.minimumHitTarget).toBe(44);
     expect('unexpected' in layout).toBe(false);
     expect(resolveSeatLayerPickerLayout({ minimumHitTarget: 48 }).minimumHitTarget).toBe(48);

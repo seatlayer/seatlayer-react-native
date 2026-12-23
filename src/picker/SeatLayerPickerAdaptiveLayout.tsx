@@ -23,6 +23,7 @@ import { SeatLayerConfirmCard, seatLayerPickerConfirmCardRoom, type SeatLayerCon
 import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
 import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreography';
 import { SeatLayerCartLandingProvider } from './cartLanding';
+import { SeatLayerPickerBesideSeat } from './besideSeat';
 import { SpotlightGlass } from './SpotlightGlass';
 import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
 import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
@@ -386,7 +387,11 @@ export function SeatLayerPickerAdaptiveLayout({
             maxHeight={seatLayerPickerConfirmCardRoom(mapHeight, wide ? 0 : phoneBands.top, bottomInset)}
           />)
           : null;
-  const prompt = promptPart;
+  // The panel's card stands beside its seat and leaves the map its colours;
+  // without a place for the seat it is asked in the middle, over a wash.
+  const besideSeat = wideMapCard ? cardSeat?.screenPoint : undefined;
+  const prompt = promptPart === null || besideSeat === undefined ? promptPart
+    : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id}>{promptPart}</SeatLayerPickerBesideSeat>;
   const promptVisible = prompt !== null && !tableEnded;
   // A card, a general-admission prompt or a table prompt: any of them owns the
   // screen while it is up.
@@ -738,7 +743,7 @@ export function SeatLayerPickerAdaptiveLayout({
             restInset={venueMode ? seatLayerPickerTokens.size.confirmCardImmersiveRestInset : undefined}
             // Nothing is washed over the 3D venue: the scene is what the buyer
             // is choosing from.
-            scrimColor={venueMode || (!wide && cardActive)
+            scrimColor={venueMode || (!wide && cardActive) || besideSeat !== undefined
               ? 'transparent'
               : seatLayerPickerColorAlpha(scope.resolvedTheme.colors.surface, .64)}
             sessionId={`${scope.sessionId}:${snapshot?.sessionId ?? ''}`}

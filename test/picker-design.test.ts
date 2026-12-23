@@ -421,7 +421,7 @@ describe('picker locale', () => {
 
   it('keeps the full native-chrome English surface while overlaying generated locales', () => {
     expect(translateSeatLayerPickerString('confirmTable', { locale: 'de-DE' })).toBe('Confirm table');
-    expect(translateSeatLayerPickerString('allFloors', { locale: 'de-DE' })).toBe('Alle Etagen');
+    expect(translateSeatLayerPickerString('allFloors', { locale: 'de-DE' })).toBe('Alle Ebenen');
     expect(translateSeatLayerPickerString('findBestSeats', { count: 1 })).toBe('Find 1 best seat');
     expect(translateSeatLayerPickerString('findBestSeats', { locale: 'unsupported-ZZ', count: 1 })).toBe('Find 1 best seat');
     expect(translateSeatLayerPickerString('findBestSeats', { locale: 'en-GB', count: 1 })).toBe('Find 1 best seat');
@@ -468,6 +468,6 @@ describe('picker locale', () => {
 
     const unsafeOptions = {} as { overrides?: unknown };
     Object.defineProperty(unsafeOptions, 'overrides', { get: () => { throw new Error('options accessor failure'); } });
-    expect(translateSeatLayerPickerString('allFloors', unsafeOptions as never)).toBe('All floors');
+    expect(translateSeatLayerPickerString('allFloors', unsafeOptions as never)).toBe('All levels');
   });
 });

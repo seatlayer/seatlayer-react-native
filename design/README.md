@@ -30,6 +30,10 @@ pnpm picker:design:check    # fail if the generated output is stale
 `source-lock.json`, and `pnpm validate` runs both that test and the `--check`
 guard, so the copies and the generated output cannot drift.
 
+Two phrases that only this package says, a row and a seat number over the 3D
+venue, live in `scripts/picker-place-sentences.json`. The generator adds them to
+each language.
+
 ## One source for every mobile SDK
 
 `tokens.json` is the design source for all the SeatLayer mobile SDKs, not for

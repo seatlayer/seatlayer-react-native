@@ -11,36 +11,14 @@ import type { SeatLayerPickerSeatConfidence } from './models';
 import { seatLayerPickerTokens } from './tokens.g';
 
 /**
- * §3.8.8 — the seat card's own dimensions inside the 3D venue, and the one row
- * it has there that the map's card does not: the view from the seat and, where
- * the app can open it, the seat's passport.
+ * §3.8.8 — the one row the seat card has inside the 3D venue that the map's
+ * card does not: what the model is based on and, where the app can open it,
+ * the seat's passport beside the view from the seat.
  */
 
 const size = seatLayerPickerTokens.size;
 
-export const seatLayerPickerImmersiveCard = Object.freeze({
-  maxWidth: size.confirmCardImmersiveMaxWidth,
-  grid: Object.freeze({
-    cellPadding: Object.freeze({
-      top: size.confirmImmersiveCellTop,
-      side: size.confirmImmersiveCellSide,
-      bottom: size.confirmImmersiveCellBottom,
-    }),
-    longFontSize: size.confirmImmersiveSectionFontSize,
-    valueFontSize: size.confirmImmersiveValueFontSize,
-  }),
-  band: Object.freeze({
-    padding: Object.freeze({
-      top: size.confirmImmersiveBandPadY,
-      bottom: size.confirmImmersiveBandPadY,
-      leading: size.confirmImmersiveBandPadX,
-      trailing: size.confirmImmersiveBandPadX,
-    }),
-    priceFontSize: size.confirmImmersiveBandPriceFontSize,
-  }),
-});
-
-/** The space around the two answers; `below` is whether anything stands over them. */
+/** The space around the answers; `below` is whether anything stands over them. */
 export function seatLayerPickerImmersiveAnswersPadding(below: boolean): Readonly<{ paddingTop: number; paddingBottom: number }> {
   return {
     paddingTop: below ? size.confirmImmersiveActionGap : size.confirmImmersiveBodyTop,

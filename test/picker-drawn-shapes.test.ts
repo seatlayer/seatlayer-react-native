@@ -25,7 +25,6 @@ vi.mock('react-native', () => ({
 
 import { I18nManager } from 'react-native';
 import { SeatLayerPickerAccessIcon } from '../src/picker/accessibilityIcon';
-import { ConfirmAnswerMark, ConfirmCubeGlyph } from '../src/picker/confirmCardParts';
 import { seatLayerPickerDrawnShape, seatLayerPickerJoinedLetters, seatLayerPickerScreenSides } from '../src/picker/drawnShape';
 import { SeatLayerPickerBackIcon, SeatLayerPickerFocusCornersIcon } from '../src/picker/mapControlIcons';
 import { SeatLayerVenue3DChromeView } from '../src/picker/SeatLayerVenue3DChrome';
@@ -64,8 +63,6 @@ describe('drawn shapes in a right-to-left interface', () => {
   const shapes: ReadonlyArray<readonly [string, () => React.ReactElement, number]> = [
     ['the back arrow', () => React.createElement(SeatLayerPickerBackIcon, { color }), 1],
     ['the four corners of the fit button', () => React.createElement(SeatLayerPickerFocusCornersIcon, { color }), 4],
-    ['the tick on the seat card', () => React.createElement(ConfirmAnswerMark, { color, mode: 'add' }), 1],
-    ['the cube on the seat card', () => React.createElement(ConfirmCubeGlyph, { color, label: '3D' }), 2],
     ['the 3D bar with a seat', () => venue(true), 6],
     ['the 3D bar without one', () => venue(false), 4],
   ];

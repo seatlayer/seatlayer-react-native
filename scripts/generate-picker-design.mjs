@@ -101,6 +101,7 @@ function validateInputs(tokens, strings) {
 
 const sourceRoot = resolve(import.meta.dirname, '../src');
 const publishedKeysPath = resolve(import.meta.dirname, 'picker-published-keys.json');
+const placeSentencesPath = resolve(import.meta.dirname, 'picker-place-sentences.json');
 
 /** Every name the source writes as a string or reads from the English table. */
 export async function readUsedNames(root = sourceRoot) {
@@ -129,6 +130,14 @@ export async function readPublishedKeys() {
   return JSON.parse(await readFile(publishedKeysPath, 'utf8'));
 }
 
+/**
+ * A row and a seat number as one phrase, in each language. Only this package
+ * says them, over the 3D venue, so the shared locale file does not hold them.
+ */
+export async function readPlaceSentences() {
+  return JSON.parse(await readFile(placeSentencesPath, 'utf8'));
+}
+
 /** @param {{ used: Set<string>, published: { english: string[], dictionaries: string[] } }} keys */
 export function keyFilters({ used, published }) {
   const english = new Set(published.english);
@@ -149,8 +158,8 @@ function only(record, keep) {
   return Object.fromEntries(Object.entries(record).filter(([key]) => keep(key)));
 }
 
-/** @param {unknown} tokens @param {unknown} strings @param {{ tokens: string, strings: string }} sourceHashes @param {ReturnType<typeof keyFilters>} keep */
-export function buildGeneratedDesignFiles(tokens, strings, sourceHashes, keep) {
+/** @param {unknown} tokens @param {unknown} strings @param {{ tokens: string, strings: string }} sourceHashes @param {ReturnType<typeof keyFilters>} keep @param {Readonly<Record<string, Readonly<Record<string, string>>>>} placeSentences */
+export function buildGeneratedDesignFiles(tokens, strings, sourceHashes, keep, placeSentences = {}) {
   validateInputs(tokens, strings);
   const { $schema: _schema, description: _description, ...runtimeTokens } = tokens;
   const reactNativeTokens = {
@@ -171,7 +180,7 @@ export function buildGeneratedDesignFiles(tokens, strings, sourceHashes, keep) {
     'strings.g.ts': `${stringHeader}${imports}\n\nexport const seatLayerPickerLocaleSourceSha256 = '${sourceHashes.strings}' as const;\n\n/** One language is built when it is first asked for. */\nexport const seatLayerPickerLocaleSources = {\n${rows}\n} as const;\n\nexport type SeatLayerPickerGeneratedLocale = keyof typeof seatLayerPickerLocaleSources;\n`,
     ...Object.fromEntries(locales.map(([locale, dictionary]) => [
       `locales/${locale}.g.ts`,
-      `${stringHeader}export const ${nameOf(locale)} = (): Readonly<Record<string, string>> => (${JSON.stringify(only(dictionary, keep.dictionary))});\n`,
+      `${stringHeader}export const ${nameOf(locale)} = (): Readonly<Record<string, string>> => (${JSON.stringify(sortJson(only({ ...placeSentences[locale], ...dictionary }, keep.dictionary)))});\n`,
     ])),
   };
 }
@@ -202,13 +211,13 @@ export function parseArgs(args) {
 
 /** @param {{ tokens: string, strings: string, outDir: string, check: boolean }} options */
 export async function generatePickerDesign(options) {
-  const [tokens, strings, used, published] = await Promise.all([
-    readJson(options.tokens), readJson(options.strings), readUsedNames(), readPublishedKeys(),
+  const [tokens, strings, used, published, placeSentences] = await Promise.all([
+    readJson(options.tokens), readJson(options.strings), readUsedNames(), readPublishedKeys(), readPlaceSentences(),
   ]);
   const files = buildGeneratedDesignFiles(tokens.value, strings.value, {
     tokens: tokens.sha256,
     strings: strings.sha256,
-  }, keyFilters({ used, published }));
+  }, keyFilters({ used, published }), placeSentences);
   const outputDir = resolve(options.outDir);
   const stale = [];
 

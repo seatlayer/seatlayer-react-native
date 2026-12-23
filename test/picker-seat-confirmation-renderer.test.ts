@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('react-native', () => ({
   I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
-  useWindowDimensions: () => ({ width: 1200, height: 900 }), StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1 },
+  useWindowDimensions: () => ({ width: 1200, height: 900 }), StyleSheet: { create: <T,>(value: T) => value, flatten: (value: unknown) => Object.assign({}, ...[value].flat(9)), hairlineWidth: 1 },
+  Animated: { View: 'Animated.View' },
 }));
 let scope: Record<string, any>;
 vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => scope }));
@@ -41,32 +42,34 @@ function setup(options: Readonly<{ categoryColor?: unknown; section?: string; co
     get supportsSeatView() { return true; }, get supportsVenue3D() { return true; }, get supportsNativeSeatViewChrome() { return false; },
     setSeatTier: async (...args: unknown[]) => { calls.push(['tier', ...args]); }, openSeatView: async (id: string) => { calls.push(['seatView', id]); }, setBuyerView: async (...args: unknown[]) => { calls.push(['venue3d', ...args]); }, getSeatView: () => undefined, subscribeSeatView: () => () => {},
   };
-  const publish = () => { scope = { controller, snapshot: current, pendingSeat: pending, sessionId: 1, isBusy: false, readOnly: false, confirmPending: () => { confirmed += 1; pending = undefined; }, cancelPending: async () => { pending = undefined; return true; }, reportError: () => {}, styles: {}, formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`, strings: { translate: (key: string) => key, accessNeed: (need: string) => `access:${need}` }, resolvedTheme: { colors: { surface: '#fff', divider: '#ccc', accent: '#06f', text: '#111', onAccent: '#fff', mutedText: '#555', warning: '#c80' }, fontFamily: 'Brand' } }; };
+  const publish = () => { scope = { controller, snapshot: current, pendingSeat: pending, sessionId: 1, isBusy: false, readOnly: false, confirmPending: () => { confirmed += 1; pending = undefined; }, cancelPending: async () => { pending = undefined; return true; }, reportError: () => {}, styles: {}, formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`, strings: { translate: (key: string, options?: { values?: { parts?: string } }) => options?.values?.parts ?? key, accessNeed: (need: string) => `access:${need}` }, resolvedTheme: { colors: { surface: '#fff', divider: '#ccc', accent: '#06f', text: '#111', onAccent: '#fff', mutedText: '#555', warning: '#c80' }, fontFamily: 'Brand' } }; };
   publish();
   return { calls, counts: () => confirmed, replace: () => { scope = { ...scope, controller: { ...controller } }; } };
 }
 
 describe('SeatLayerPickerSeatConfirmation', () => {
-  it('renders the wide identity grid, price, truthful notices, tiers, and gated inspection actions', async () => {
+  it('names the seat, truthful notices, tiers, and gated inspection actions', async () => {
     setup(); let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation)); });
     const text = JSON.stringify(renderer.toJSON());
-    expect(text).toContain('Orchestra');
+    expect(text).toContain('Orchestra · Row A · seatWord 12');
     expect(text).toContain('Adult');
-    expect(text).toContain('$40');
+    // Each ticket type carries its own price.
+    expect(text).not.toContain('"$40"');
     expect(text).toContain('Obstructed stage edge');
-    expect(renderer.root.findByProps({ accessibilityLabel: 'viewFromHere' })).toBeTruthy();
-    expect(renderer.root.findByProps({ accessibilityLabel: 'venue3D' })).toBeTruthy();
+    expect(renderer.root.findByProps({ accessibilityLabel: 'viewFromHere', accessibilityRole: 'button' })).toBeTruthy();
+    expect(renderer.root.findByProps({ accessibilityLabel: 'seeItIn3D', accessibilityRole: 'button' })).toBeTruthy();
     expect(renderer.root.findByProps({ accessibilityLabel: 'chooseChildTier' })).toBeTruthy();
   });
 
-  it('commits the selected tier before the shared Select action and observes the same action shape', async () => {
+  it('commits the selected tier before the shared add action and observes the same action shape', async () => {
     const runtime = setup(); const observed: unknown[] = []; let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation, { onAction: (event) => { observed.push(event); } })); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'chooseChildTier' }).props.onPress(); });
-    expect(renderer.root.findAllByType('Text' as any).some((node) => node.children.join('') === '$20')).toBe(true);
-    expect(renderer.root.findAllByType('Text' as any).some((node) => node.children.join('') === '$40')).toBe(false);
-    await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'select' }).props.onPress(); await Promise.resolve(); await Promise.resolve(); });
+    const said = () => renderer.root.findByProps({ testID: 'seatLayerWideConfirmCard' }).props.accessibilityLabel;
+    expect(said()).toContain('$20');
+    expect(said()).not.toContain('$40');
+    await act(async () => { renderer.root.findByProps({ testID: 'seatLayerConfirmPrimary' }).props.onPress(); await Promise.resolve(); await Promise.resolve(); });
     expect(runtime.calls).toEqual([['tier', 'seat-a', 'child']]);
     expect(runtime.counts()).toBe(1);
     // The host hears of the seat in the type just chosen, at that type's price.
@@ -76,7 +79,7 @@ describe('SeatLayerPickerSeatConfirmation', () => {
   it('makes a retained wide action inert after controller replacement', async () => {
     const runtime = setup(); let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation)); });
-    const stale = renderer.root.findByProps({ accessibilityLabel: 'cancel' }).props.onPress;
+    const stale = renderer.root.findByProps({ testID: 'seatLayerConfirmCancel' }).props.onPress;
     runtime.replace();
     await act(async () => { renderer.update(React.createElement(SeatLayerPickerSeatConfirmation)); stale(); });
     expect(runtime.counts()).toBe(0);
@@ -88,7 +91,7 @@ describe('SeatLayerPickerSeatConfirmation', () => {
     const text = JSON.stringify(renderer.toJSON());
     expect(text).not.toContain('"seat"');
     expect(text).not.toContain('wire-wheelchair-space');
-    expect(renderer.root.findAllByType('Text' as any).filter((node) => node.children.join('') === 'Orchestra')).toHaveLength(1);
+    expect(renderer.root.findAllByType('Text' as any).filter((node) => node.children.join('').includes('Orchestra') && node.props.testID !== undefined)).toHaveLength(1);
     // §3.8.9 — a provision this build does not know draws no row at all, and
     // the wheelchair accommodation beside it yields to the provision either
     // way. The card no longer invents a notice titled from the sheet's copy.
@@ -116,13 +119,7 @@ describe('SeatLayerPickerSeatConfirmation', () => {
     const text = JSON.stringify(renderer.toJSON());
     expect(text).not.toContain('#not-a-colour');
     expect(text).not.toContain('hideLimitedView');
-    expect(renderer.root.findAllByType('View' as any).some((node) =>
-      Array.isArray(node.props.style) && node.props.style.some((item: Record<string, unknown>) => item?.width === 10 && item?.height === 10 && item?.borderRadius === 5) &&
-        node.props.style.some((item: Record<string, unknown>) => item?.backgroundColor === '#c80'),
-    )).toBe(false);
-    expect(renderer.root.findAllByType('View' as any).some((node) =>
-      Array.isArray(node.props.style) && node.props.style.some((item: Record<string, unknown>) => item?.backgroundColor === 'rgba(0, 102, 255, 1)'),
-    )).toBe(true);
+    expect(renderer.root.findByProps({ testID: 'seatLayerConfirmDot' }).props.style.backgroundColor).toBe('rgba(0, 102, 255, 1)');
   });
 
   it('does not turn a raw booth wire enum into buyer-facing identity copy', async () => {
@@ -131,14 +128,21 @@ describe('SeatLayerPickerSeatConfirmation', () => {
     expect(JSON.stringify(renderer.toJSON())).not.toContain('"booth"');
   });
 
-  it('bounds scrolling and stacks inspection actions from parent width rather than window width', async () => {
+  it('bounds its height by the window and scrolls inside it', async () => {
     setup(); let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation)); });
     expect(renderer.root.findByType('ScrollView' as any)).toBeTruthy();
-    const layout = renderer.root.findAllByType('View' as any).find((node) => typeof node.props.onLayout === 'function');
-    expect(layout?.props.style[1]).toMatchObject({ maxHeight: 648 });
-    await act(async () => { layout?.props.onLayout({ nativeEvent: { layout: { width: 320 } } }); });
-    const inspection = renderer.root.findByProps({ testID: 'seatConfirmationInspection' });
-    expect(inspection.props.style[1]).toMatchObject({ flexDirection: 'column' });
+    expect(renderer.root.findByProps({ testID: 'seatLayerWideConfirmCard' }).props.style[1]).toMatchObject({ maxHeight: 648 });
+  });
+
+  it('stands both ways to look between the way out and the answer', async () => {
+    setup(); let renderer!: ReactTestRenderer;
+    await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation)); });
+    const row = renderer.root.findByProps({ testID: 'seatConfirmationAnswers' });
+    expect(row.findAllByType('Pressable' as any).map((node) => node.props.accessibilityLabel))
+      .toEqual(['cancel', 'viewFromHere', 'seeItIn3D', 'addSeat']);
+    // The venue has its words, the view from the seat only its mark.
+    expect(row.findAllByType('Text' as any).filter((node) => node.props.onLayout === undefined).map((node) => node.props.children))
+      .toEqual(['seeItIn3D', 'addSeat']);
   });
 });

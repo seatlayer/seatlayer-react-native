@@ -1,0 +1,170 @@
+{
+  "ar": {
+    "rowIdentity": "الصف {row}",
+    "seatNumberIdentity": "المقعد {seat}"
+  },
+  "be": {
+    "rowIdentity": "Рад {row}",
+    "seatNumberIdentity": "Месца {seat}"
+  },
+  "bg": {
+    "rowIdentity": "Ред {row}",
+    "seatNumberIdentity": "Място {seat}"
+  },
+  "ca": {
+    "rowIdentity": "Fila {row}",
+    "seatNumberIdentity": "Seient {seat}"
+  },
+  "cs": {
+    "rowIdentity": "Řada {row}",
+    "seatNumberIdentity": "Místo {seat}"
+  },
+  "cy": {
+    "rowIdentity": "Rhes {row}",
+    "seatNumberIdentity": "Sedd {seat}"
+  },
+  "da": {
+    "rowIdentity": "Række {row}",
+    "seatNumberIdentity": "Plads {seat}"
+  },
+  "de": {
+    "rowIdentity": "Reihe {row}",
+    "seatNumberIdentity": "Platz {seat}"
+  },
+  "el": {
+    "rowIdentity": "Σειρά {row}",
+    "seatNumberIdentity": "Θέση {seat}"
+  },
+  "es": {
+    "rowIdentity": "Fila {row}",
+    "seatNumberIdentity": "Asiento {seat}"
+  },
+  "et": {
+    "rowIdentity": "Rida {row}",
+    "seatNumberIdentity": "Koht {seat}"
+  },
+  "fa": {
+    "rowIdentity": "ردیف {row}",
+    "seatNumberIdentity": "صندلی {seat}"
+  },
+  "fi": {
+    "rowIdentity": "Rivi {row}",
+    "seatNumberIdentity": "Paikka {seat}"
+  },
+  "fr": {
+    "rowIdentity": "Rangée {row}",
+    "seatNumberIdentity": "Place {seat}"
+  },
+  "he": {
+    "rowIdentity": "שורה {row}",
+    "seatNumberIdentity": "מושב {seat}"
+  },
+  "hi": {
+    "rowIdentity": "पंक्ति {row}",
+    "seatNumberIdentity": "सीट {seat}"
+  },
+  "hr": {
+    "rowIdentity": "Red {row}",
+    "seatNumberIdentity": "Mjesto {seat}"
+  },
+  "hu": {
+    "rowIdentity": "{row}. sor",
+    "seatNumberIdentity": "{seat} hely"
+  },
+  "id": {
+    "rowIdentity": "Baris {row}",
+    "seatNumberIdentity": "Kursi {seat}"
+  },
+  "it": {
+    "rowIdentity": "Fila {row}",
+    "seatNumberIdentity": "Posto {seat}"
+  },
+  "ja": {
+    "rowIdentity": "{row}列",
+    "seatNumberIdentity": "座席{seat}"
+  },
+  "ko": {
+    "rowIdentity": "{row}열",
+    "seatNumberIdentity": "좌석 {seat}"
+  },
+  "ku": {
+    "rowIdentity": "Rêza {row}",
+    "seatNumberIdentity": "Cihê {seat}"
+  },
+  "lt": {
+    "rowIdentity": "Eilė {row}",
+    "seatNumberIdentity": "Vieta {seat}"
+  },
+  "lv": {
+    "rowIdentity": "Rinda {row}",
+    "seatNumberIdentity": "Vieta {seat}"
+  },
+  "ms": {
+    "rowIdentity": "Baris {row}",
+    "seatNumberIdentity": "Tempat duduk {seat}"
+  },
+  "nl": {
+    "rowIdentity": "Rij {row}",
+    "seatNumberIdentity": "Plaats {seat}"
+  },
+  "no": {
+    "rowIdentity": "Rad {row}",
+    "seatNumberIdentity": "Plass {seat}"
+  },
+  "pl": {
+    "rowIdentity": "Rząd {row}",
+    "seatNumberIdentity": "Miejsce {seat}"
+  },
+  "pt": {
+    "rowIdentity": "Fila {row}",
+    "seatNumberIdentity": "Lugar {seat}"
+  },
+  "ro": {
+    "rowIdentity": "Rândul {row}",
+    "seatNumberIdentity": "Locul {seat}"
+  },
+  "ru": {
+    "rowIdentity": "Ряд {row}",
+    "seatNumberIdentity": "Место {seat}"
+  },
+  "sk": {
+    "rowIdentity": "Rad {row}",
+    "seatNumberIdentity": "Miesto {seat}"
+  },
+  "sl": {
+    "rowIdentity": "Vrsta {row}",
+    "seatNumberIdentity": "Sedež {seat}"
+  },
+  "sr": {
+    "rowIdentity": "Ред {row}",
+    "seatNumberIdentity": "Место {seat}"
+  },
+  "sv": {
+    "rowIdentity": "Rad {row}",
+    "seatNumberIdentity": "Plats {seat}"
+  },
+  "th": {
+    "rowIdentity": "แถว {row}",
+    "seatNumberIdentity": "ที่นั่ง {seat}"
+  },
+  "tr": {
+    "rowIdentity": "Sıra {row}",
+    "seatNumberIdentity": "Koltuk {seat}"
+  },
+  "uk": {
+    "rowIdentity": "Ряд {row}",
+    "seatNumberIdentity": "Місце {seat}"
+  },
+  "vi": {
+    "rowIdentity": "Hàng {row}",
+    "seatNumberIdentity": "Ghế {seat}"
+  },
+  "zh-Hans": {
+    "rowIdentity": "{row} 排",
+    "seatNumberIdentity": "座位 {seat}"
+  },
+  "zh-Hant": {
+    "rowIdentity": "{row} 排",
+    "seatNumberIdentity": "座位 {seat}"
+  }
+}
