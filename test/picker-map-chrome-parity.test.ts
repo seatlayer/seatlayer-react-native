@@ -208,6 +208,16 @@ describe('3.5 map corner controls', () => {
     expect(wide.root.findAllByProps({ accessibilityLabel: 'fitWholeVenue' })).toHaveLength(0);
   });
 
+  it('gives every wide control its own width, under a longer one too', async () => {
+    setup();
+    const renderer = await render({ compact: false, showZoomControls: true });
+    const columns = renderer.root.findAll((node) => (node.type as unknown) === 'View')
+      .map((node) => Object.assign({}, ...[node.props.style].flat(4)) as Record<string, unknown>)
+      .filter((style) => style.alignSelf === 'flex-end' && style.gap !== undefined);
+    expect(columns.length).toBeGreaterThan(0);
+    for (const style of columns) expect(style.alignItems).toBe('flex-end');
+  });
+
   it('keeps the zoom pair on wide, and only there', async () => {
     setup();
     const renderer = await render({ compact: false, showZoomControls: true });

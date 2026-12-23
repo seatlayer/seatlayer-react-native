@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { canRenderSeatLayerPickerAccessibilityFilters, SeatLayerPickerAccessibilityFilters } from './accessibility';
 import {
@@ -8,8 +8,8 @@ import {
   seatLayerPickerReadingOrderId,
   seatLayerPickerScaledExtent,
   seatLayerPickerTypeScaleClamp,
-  type SeatLayerPickerReadingRung,
 } from './a11y';
+import { ordered, underDialog } from './adaptiveOrder';
 import { useSeatLayerPickerAdaptiveInteraction } from './adaptiveInteraction';
 import {
   planSeatLayerPickerAdaptiveLayout,
@@ -31,7 +31,6 @@ import { seatLayerPickerHoldLapseNews, seatLayerPickerToastRequest } from './toa
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
 import { seatLayerPickerHoldOwnershipStore } from './holdOwnership';
 import { SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
-import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import { SeatLayerBestSeatsForm } from './SeatLayerBestSeatsForm';
@@ -40,6 +39,7 @@ import { SeatLayerCartList } from './SeatLayerCartList';
 import { SeatLayerDockBar } from './SeatLayerDockBar';
 import { SeatLayerMeasuredFloorStrip } from './SeatLayerFloorStrip';
 import { SeatLayerPickerFloorSelector } from './SeatLayerPickerFloorSelector';
+import { SeatLayerPickerWidePanel } from './SeatLayerPickerWidePanel';
 import { SeatLayerPickerSectionNavigator } from './SeatLayerPickerSectionNavigator';
 import { SeatLayerMapControls, seatLayerPickerMapControlsEdgeInset } from './SeatLayerMapControls';
 import { SeatLayerPickerChart } from './SeatLayerPickerChart';
@@ -124,42 +124,6 @@ function withSafeArea(
   props?: Readonly<Record<string, unknown>>,
 ): React.ReactElement {
   return React.createElement(Component, { ...props, safeAreaInsets });
-}
-
-/**
- * §4.10 — one reading order, declared once at the composition root.
- *
- * React Native has no per-node sort key, so the root names the `nativeID`s it
- * walks in and each surface carries its own. The wrapper is a plain box for a
- * column child and an absolute fill for an overlay, so nothing moves on screen:
- * the order the picker is READ in and the order it is PAINTED in are allowed to
- * disagree, and here they do.
- */
-function ordered(
-  rung: SeatLayerPickerReadingRung,
-  child: React.ReactNode,
-  options?: Readonly<{ suffix?: string; overlay?: boolean; hidden?: boolean; shrinks?: boolean }>,
-): React.ReactElement | null {
-  if (child === null || child === undefined || child === false) return null;
-  const nativeID = seatLayerPickerReadingOrderId(rung, options?.suffix);
-  return options?.overlay === true
-    ? <View collapsable={false} nativeID={nativeID} pointerEvents="box-none" style={styles.phoneOverlays} {...underDialog(options.hidden)}>{child}</View>
-    : <View collapsable={false} nativeID={nativeID} style={options?.shrinks === true ? styles.shrinks : undefined} {...underDialog(options?.hidden)}>{child}</View>;
-}
-
-/**
- * §4.10 — what a modal route does to the page under it.
- *
- * While a decision surface is up, everything painted before it — the header,
- * the prices, the map, its chrome, the dock — is hidden from assistive
- * technology. The toasts and the cart are painted after and stay audible on
- * purpose: a toast is the answer to the press, and the cart is what the seat
- * is being added to.
- */
-function underDialog(hidden: boolean | undefined): Readonly<Record<string, unknown>> {
-  return hidden === true
-    ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' }
-    : {};
 }
 
 /** Inner adaptive composition. The outer route, provider, and page lifecycle remain host-owned. */
@@ -767,15 +731,11 @@ export function SeatLayerPickerAdaptiveLayout({
             ),
           }]}>{status}</View>}
         </View>
-        {wide ? <View style={[styles.rail, { width: plan.sideRailWidth, backgroundColor: scope.resolvedTheme.colors.surface, borderStartColor: scope.resolvedTheme.colors.divider }]} testID="seatlayer-wide-rail">
-          {ordered('rail', legend, { suffix: 'wide' })}{floors ? <View style={styles.wideFloors}>{floors}</View> : null}{ordered('dock', sections)}
-          {bestAvailable ? <View style={styles.wideAssist}>{bestAvailable}</View> : null}
-          {ticketPanelVisible ? <SeatLayerPickerWideLineNote /> : null}
-          {ordered('sheet', ticketPanelVisible ? <ScrollView style={[styles.wideCart, { borderColor: scope.resolvedTheme.colors.divider }]} contentContainerStyle={styles.wideCartContent}>{holdLapse}{cartList}</ScrollView> : null, { suffix: 'wide' })}
-          {ticketPanelVisible ? actionError : null}
-          {ticketPanelVisible ? <SeatLayerPickerSalesClosedStatement /> : null}
-          {ticketPanelVisible ? checkout : null}
-        </View> : <>{ordered('sheet', cartSheet, { shrinks: true })}<View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'foot')} pointerEvents="box-none" style={[styles.phoneFooter, { paddingBottom: cartSheet === null ? safeLayout.insets.bottom : 0 }]} testID="seatlayer-phone-footer">{cartSheet === null ? <>{holdLapse}{actionError}</> : null}</View></>}
+        {wide ? <SeatLayerPickerWidePanel
+          actionError={actionError} bestAvailable={bestAvailable} cartList={cartList} checkout={checkout}
+          floors={floors} holdLapse={holdLapse} legend={legend} sections={sections}
+          tickets={ticketPanelVisible} width={plan.sideRailWidth}
+        /> : <>{ordered('sheet', cartSheet, { shrinks: true })}<View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'foot')} pointerEvents="box-none" style={[styles.phoneFooter, { paddingBottom: cartSheet === null ? safeLayout.insets.bottom : 0 }]} testID="seatlayer-phone-footer">{cartSheet === null ? <>{holdLapse}{actionError}</> : null}</View></>}
         </View>
       </View>
       <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'states')} pointerEvents="box-none" style={styles.phoneOverlays}>

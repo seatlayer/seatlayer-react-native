@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
@@ -115,6 +116,8 @@ function SectionNavigatorCurrent({
       }
     });
   };
+  // The panel it stands in is dark beside the 3D venue, and so are its buttons.
+  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
   const target = seatLayerPickerTokens.size.minimumHitTarget;
   const actionBusy = scope.isBusy || busy;
   const active = scope.snapshot?.map.focusedSectionId;
@@ -143,13 +146,13 @@ function SectionNavigatorCurrent({
             >
               <View style={[nativeStyles.paint, {
                 backgroundColor: selected
-                  ? scope.resolvedTheme.colors.accent
-                  : blendSeatLayerPickerColor(scope.resolvedTheme.colors.text, scope.resolvedTheme.colors.surface, .04, scope.resolvedTheme.colors.surface),
-                borderColor: selected ? scope.resolvedTheme.colors.accent : scope.resolvedTheme.colors.divider,
+                  ? theme.colors.accent
+                  : blendSeatLayerPickerColor(theme.colors.text, theme.colors.surface, .04, theme.colors.surface),
+                borderColor: selected ? theme.colors.accent : theme.colors.divider,
               }, { borderRadius: seatLayerPickerTokens.radius.button }]}>
                 <Text numberOfLines={1} ellipsizeMode="tail" style={[nativeStyles.label, {
-                  color: selected ? scope.resolvedTheme.colors.onAccent : scope.resolvedTheme.colors.text,
-                  fontFamily: scope.resolvedTheme.fontFamily,
+                  color: selected ? theme.colors.onAccent : theme.colors.text,
+                  fontFamily: theme.fontFamily,
                 }, styles.dockSectionText]}>
                   {section.displayLabel ?? section.label}
                 </Text>
