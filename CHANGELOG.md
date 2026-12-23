@@ -65,6 +65,10 @@
   times, so every button stays on the screen.
 - **A screen reader reads the seat, then its price, then its category,** and says
   a ticket type once.
+- **Places without a number are no longer called "free entry"** in 17 languages,
+  where the words said that the tickets cost nothing. In Italian they read "Posti
+  non numerati".
+- **Hungarian speaks to the buyer formally,** in the picker as on the map.
 - **"All levels"** names the view of all levels at once, in every language of the
   picker. It read "All floors".
 
