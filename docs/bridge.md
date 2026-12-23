@@ -76,8 +76,9 @@ An event can sell a section as one: all of its seats go to one buyer.
 - A seat in the selection, the seat of `seat.retap`, and a handoff's line each
   carry `suite` (`{ id, name, seats }`). A cart line carries `suiteId`.
 - `cart.countText` ("1 suite · 12 guests") takes the place of the ticket count.
-- `picker.removeCartLine` with one label of a suite, or
-  `picker.deselectObjects` with one of its seats, gives back all of it.
+- `picker.removeCartLine` with one label of a suite gives back all of it, and
+  its hold when it has one. `picker.deselectObjects` gives back only a suite
+  that is not held yet.
 
 ## Transport
 

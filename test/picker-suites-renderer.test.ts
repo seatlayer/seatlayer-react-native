@@ -135,13 +135,17 @@ describe('a whole suite on screen', () => {
     expect(draw(h(SeatLayerConfirmCard)).root.findAllByProps({ testID: 'seatLayerConfirmSeatNotes' })).toHaveLength(0);
   });
 
-  it('asks to give it back with one command for one of its seats', async () => {
-    setup();
+  // Deselecting never releases a hold: a held suite would stay paid for.
+  it.each([
+    ['chosen', {}],
+    ['held', { active: true, expiresAt: 1_900_000_000_000, ownership: 'host' }],
+  ])('asks to give a %s suite back by the way of one cart line', async (_state, hold) => {
+    setup({ hold });
     const tree = draw(h(SeatLayerConfirmCard));
     act(() => retap!(scope.snapshot.selection[2]));
     expect(texts(tree)).toEqual(expect.arrayContaining(['Remove suite', 'EUR 600', 'Whole suite']));
     await act(async () => { button(tree, 'Remove suite').props.onPress(); });
-    expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['deselectObjects', ['D-3']]]);
+    expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['removeCartLine', 'D-3']]);
   });
 
   it('is one cart card where its first line stood', () => {
