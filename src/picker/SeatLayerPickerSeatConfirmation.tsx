@@ -1,7 +1,8 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useSeatLayerPickerBesideSeat } from './besideSeat';
+import { useSeatLayerPickerBesideSeat, useSeatLayerPickerBesideSeatRoom } from './besideSeat';
+import { SeatLayerPickerCardScroll } from './cardScroll';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { parseSeatLayerPickerColor } from './colors';
 import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
@@ -44,6 +45,8 @@ export function SeatLayerPickerSeatConfirmation(props: SeatLayerPickerSeatConfir
 function WideCard({ model, props }: Readonly<{ model: SeatLayerPickerConfirmationModel; props: SeatLayerPickerSeatConfirmationProps }>): React.ReactElement {
   const { height } = useWindowDimensions();
   const beside = useSeatLayerPickerBesideSeat();
+  const room = useSeatLayerPickerBesideSeatRoom();
+  const [typesScroll, setTypesScroll] = React.useState(false);
   const { scope, seat, candidate, tierId, setTierId, busy, inspection, run } = model;
   const { translate } = scope.strings;
   useSeatLayerPickerOutsideAnswer(() => { if (!busy) run('cancel'); });
@@ -60,6 +63,7 @@ function WideCard({ model, props }: Readonly<{ model: SeatLayerPickerConfirmatio
   const price = suite !== undefined ? suite.price : selectedPrice
     ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
     : undefined;
+  const tierContent = seatLayerPickerHasTierContent(scope, candidate);
   const notes = suite?.notes ?? seatLayerPickerSeatNotes(seat, scope.strings);
   const notePalette = seatLayerPickerSeatNotePalette(scope.resolvedTheme.colors, scope.resolvedTheme.themeMode);
   const view = inspection.find((action) => action.kind === 'seatView');
@@ -76,7 +80,7 @@ function WideCard({ model, props }: Readonly<{ model: SeatLayerPickerConfirmatio
     <View
       accessibilityLabel={suite?.sentence ?? seatLayerPickerConfirmCardSentence(seat, sectionId, translate, [categoryName, price])}
       accessibilityViewIsModal
-      style={[nativeStyles.hit, { maxHeight: Math.max(0, height * .72) }]}
+      style={[nativeStyles.hit, { maxHeight: Math.max(0, room ?? height * .72) }]}
       testID="seatLayerWideConfirmCard"
     >
       <ConfirmCardSurface
@@ -84,43 +88,46 @@ function WideCard({ model, props }: Readonly<{ model: SeatLayerPickerConfirmatio
         nodeID="seatLayerWideConfirmCardSurface"
         theme={theme}
       >
-        <ScrollView contentContainerStyle={nativeStyles.scroll} style={nativeStyles.scroller}>
-          <ConfirmCardHead
-            categoryName={suite?.bandName ?? categoryName}
-            color={chartSeatLayerPickerColor(parseSeatLayerPickerColor(category?.color) ? category?.color : undefined, theme.accent)}
-            identityStyle={styles.confirmCardIdentityText}
-            place={place}
-            // Several ticket types carry a price each, and the first line none.
-            price={candidate !== undefined && (seat.tiers?.length ?? 0) > 1 ? undefined : price}
-            spoken={translate('seatIdentity', { values: { parts: [place.section, place.place].filter(Boolean).join(' \u00b7 ') } })}
-            theme={theme}
-          />
+        <ConfirmCardHead
+          categoryName={suite?.bandName ?? categoryName}
+          color={chartSeatLayerPickerColor(parseSeatLayerPickerColor(category?.color) ? category?.color : undefined, theme.accent)}
+          identityStyle={styles.confirmCardIdentityText}
+          place={place}
+          // Several ticket types carry a price each, and the first line none,
+          // unless some of them are out of view.
+          price={candidate !== undefined && (seat.tiers?.length ?? 0) > 1 && !typesScroll ? undefined : price}
+          spoken={translate('seatIdentity', { values: { parts: [place.section, place.place].filter(Boolean).join(' \u00b7 ') } })}
+          theme={theme}
+        />
+        {notes.length === 0 && !tierContent ? null : <SeatLayerPickerCardScroll
+          ground={theme.surface} nodeID="seatLayerWideConfirmCardBody" onOverflow={setTypesScroll}
+        >
           {notes.length === 0 ? null : <View style={nativeStyles.part}>
             <ConfirmSeatNotes compact fontFamily={theme.fontFamily} palette={notePalette} rows={notes} />
           </View>}
-          {seatLayerPickerHasTierContent(scope, candidate) ? <View style={nativeStyles.tiers}>
+          {tierContent ? <View style={nativeStyles.tiers}>
             <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
           </View> : null}
-          <ConfirmCardAnswers
-            busy={busy}
-            closeLabel={translate('cancel')}
-            closePaintStyle={styles.confirmCardSecondaryButton}
-            closeTextStyle={styles.confirmCardSecondaryButtonText}
-            // The venue in 3D has its words; the view from the seat is the
-            // square beside it where both exist.
-            extra={venueLook === undefined ? undefined : viewLook}
-            look={venueLook ?? viewLook}
-            onClose={() => run('cancel')}
-            primary={<ConfirmPrimaryAnswer
-              busy={busy} label={addLabel} onPress={() => run('confirm')} paintStyle={styles.confirmCardPrimaryButton}
-              nodeID="seatLayerConfirmPrimary" textStyle={styles.confirmCardPrimaryButtonText} theme={theme}
-            />}
-            primaryLabels={[addLabel]}
-            primaryTextStyle={styles.confirmCardPrimaryButtonText}
-            nodeID="seatConfirmationAnswers"
-            theme={theme}
-          />
-        </ScrollView>
+        </SeatLayerPickerCardScroll>}
+        <ConfirmCardAnswers
+          busy={busy}
+          closeLabel={translate('cancel')}
+          closePaintStyle={styles.confirmCardSecondaryButton}
+          closeTextStyle={styles.confirmCardSecondaryButtonText}
+          // The venue in 3D has its words; the view from the seat is the
+          // square beside it where both exist.
+          extra={venueLook === undefined ? undefined : viewLook}
+          look={venueLook ?? viewLook}
+          onClose={() => run('cancel')}
+          primary={<ConfirmPrimaryAnswer
+            busy={busy} label={addLabel} onPress={() => run('confirm')} paintStyle={styles.confirmCardPrimaryButton}
+            nodeID="seatLayerConfirmPrimary" textStyle={styles.confirmCardPrimaryButtonText} theme={theme}
+          />}
+          primaryLabels={[addLabel]}
+          primaryTextStyle={styles.confirmCardPrimaryButtonText}
+          nodeID="seatConfirmationAnswers"
+          theme={theme}
+        />
       </ConfirmCardSurface>
     </View>
   </View>;
@@ -133,8 +140,6 @@ const nativeStyles = StyleSheet.create({
   beside: { alignSelf: 'stretch' },
   hit: { maxWidth: seatLayerPickerTokens.size.confirmCardWideMaxWidth, width: '100%' },
   card: { flexShrink: 1 },
-  scroller: { flexGrow: 0 },
-  scroll: { flexGrow: 1 },
   part: { marginTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
   tiers: { paddingHorizontal: 10, paddingTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
 });

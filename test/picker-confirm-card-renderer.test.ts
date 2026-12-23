@@ -332,13 +332,13 @@ describe('the card’s height', () => {
   const lay = (node: { props: { onLayout?: (event: unknown) => void } }, height: number, y = 0) =>
     act(async () => { node.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 360, height } } }); });
   const bodyMax = (tree: ReactTestRenderer) =>
-    Object.assign({}, ...[find(tree, 'seatLayerConfirmCardBody').props.style].flat(3).filter(Boolean)).maxHeight;
+    Object.assign({}, ...[find(tree, 'seatLayerConfirmCardBodyBox').props.style].flat(3).filter(Boolean)).maxHeight;
   /**
    * 149 above the body, the answers 69 and the card's two edges 2: 220 never
    * scrolls. The body 380, the first note row 50.
    */
   const measure = async (tree: ReactTestRenderer) => {
-    await lay(find(tree, 'seatLayerConfirmCardBody'), 380, 149);
+    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 380, 149);
     await lay(find(tree, 'seatLayerConfirmCardAnswers'), 69);
     const firstRow = tree.root.findAll((node) => String(node.props.testID ?? '').startsWith('seatLayerConfirmSeatNote-')
       && typeof node.props.onLayout === 'function')[0]!;
@@ -355,7 +355,7 @@ describe('the card’s height', () => {
       expect(within(tree.root, fixed)).toBe(true);
       expect(within(body, fixed)).toBe(false);
     }
-    expect(body.props.style).toContainEqual(expect.objectContaining({ flexShrink: 1 }));
+    expect(body.props.style).toMatchObject({ flexShrink: 1 });
     expect(bodyMax(tree)).toBeUndefined();
     await measure(tree);
     // 220 never scrolls; the body takes the other 180 of the 400.
@@ -368,9 +368,9 @@ describe('the card’s height', () => {
     await measure(tree);
     // The body at its cap, then at a passing height, as a renderer may report
     // it between two frames: what never scrolls stays measured the same.
-    await lay(find(tree, 'seatLayerConfirmCardBody'), 180, 149);
+    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 180, 149);
     expect(bodyMax(tree)).toBe(180);
-    await lay(find(tree, 'seatLayerConfirmCardBody'), 104, 149);
+    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 104, 149);
     expect(bodyMax(tree)).toBe(180);
   });
 
@@ -394,6 +394,33 @@ describe('the card’s height', () => {
     const tree = await mount();
     await measure(tree);
     expect(bodyMax(tree)).toBeCloseTo(844 * 0.72 - 220);
+  });
+
+  it('says the chosen type’s price on its first line while the types scroll, and fades the list where it goes on', async () => {
+    setup(pickerSnapshot({ capabilities: ['tiers'], selection: [{ ...notedSeat, tierId: 'adult', tiers: [
+      { id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 },
+    ] }] as never }));
+    const tree = await mount({ maxHeight: 400 });
+    const price = () => tree.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.testID === 'seatLayerConfirmPrice')
+      .map((node) => node.props.children);
+    const fade = () => tree.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatLayerConfirmCardBodyFade')
+      .map((node) => Object.assign({}, ...node.props.style).height);
+    const list = find(tree, 'seatLayerConfirmCardBody');
+    const sizes = (content: number, viewport: number) => act(async () => {
+      list.props.onContentSizeChange(300, content); list.props.onLayout({ nativeEvent: { layout: { height: viewport } } });
+    });
+    const scrollTo = (y: number) => act(async () => { list.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }); });
+    await sizes(180, 180);
+    expect([price(), fade()]).toEqual([[], []]);
+    await sizes(300, 180);
+    expect([price(), fade()]).toEqual([['$42'], [18]]);
+    // At its end nothing more follows, but some of it is still out of view.
+    await scrollTo(120);
+    expect([price(), fade()]).toEqual([['$42'], []]);
+    await scrollTo(40);
+    expect(fade()).toEqual([18]);
+    await sizes(300, 50);
+    expect(fade()).toEqual([15]);
   });
 
   it('scrolls the tiers with the notes', async () => {
