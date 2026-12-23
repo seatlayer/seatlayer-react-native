@@ -21,6 +21,7 @@ import type {
   SeatCommercialAttributes,
   SeatHoverDetails,
   SelectedObjectUnavailableEvent,
+  SeatSuite,
   SelectedSeat,
   SelectionValidity,
 } from './types';
@@ -82,6 +83,7 @@ export function decodeSelectedSeat(value: unknown): SelectedSeat | undefined {
     .map(asString)
     .filter((item): item is string => item !== undefined);
   const commercial = decodeCommercial(object?.commercial);
+  const suite = decodeSeatSuite(object?.suite);
   return {
     id,
     label,
@@ -104,7 +106,17 @@ export function decodeSelectedSeat(value: unknown): SelectedSeat | undefined {
       ? {}
       : { accessibility }),
     ...(commercial === undefined ? {} : { commercial }),
+    ...(suite === undefined ? {} : { suite }),
   } as SelectedSeat;
+}
+
+/** The suite a seat or a cart line names; undefined without an id and a name. */
+export function decodeSeatSuite(value: unknown): SeatSuite | undefined {
+  const object = asObject(value);
+  const id = asString(object?.id);
+  const name = asString(object?.name)?.trim();
+  if (!id || !name) return undefined;
+  return Object.freeze({ id, name, seats: Math.max(0, asInteger(object?.seats) ?? 0) });
 }
 
 function decodeSelectedSeatStrings(

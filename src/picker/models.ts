@@ -3,9 +3,11 @@ import type {
   CategoryTier,
   GAArea,
   ReadyInfo,
+  SeatSuite,
   SelectedSeat,
   SelectionValidity,
 } from '../types';
+import type { SeatLayerPickerSuite } from './suites';
 import type { SeatLayerWaitingLine } from './waitingLine';
 
 export const seatLayerPickerSnapshotSchema = 'seatlayer.picker.snapshot/1';
@@ -106,6 +108,14 @@ export interface SeatLayerPickerCartLine {
   readonly sectionLabel?: string;
   readonly rowLabel?: string;
   readonly seatNumber?: string;
+  /**
+   * The suite this line is one seat of (`whole-suites-v1`): `suite.id`. Print
+   * the lines of one suite as one, with the words and the price of its entry
+   * in `snapshot.suites`.
+   */
+  readonly suiteId?: string;
+  /** The suite's name and its number of seats, also on a handoff's lines. */
+  readonly suite?: Readonly<SeatSuite>;
 }
 
 export interface SeatLayerPickerCheckoutHandoff {
@@ -301,6 +311,13 @@ export interface SeatLayerPickerSnapshot {
   readonly cartLines: readonly SeatLayerPickerCartLine[];
   readonly cartTotal: number;
   readonly currency: string;
+  /**
+   * What the cart holds, in the page's words ("1 suite · 12 guests"), to print
+   * in the place of `ticketCount`. Absent where the count of tickets says it.
+   */
+  readonly cartCountText?: string;
+  /** Each suite in the selection or the cart (`whole-suites-v1`); absent without one. */
+  readonly suites?: readonly SeatLayerPickerSuite[];
   readonly hold: SeatLayerPickerHold;
   readonly accessConfigured: boolean;
   readonly accessStatus: string;

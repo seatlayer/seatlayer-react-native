@@ -31,6 +31,7 @@ export {
   type SeatLayerEventMap,
   type SeatLayerViewMode,
   type SelectedObjectUnavailableEvent,
+  type SeatSuite,
   type SelectedSeat,
   type SelectionValidator,
   type SelectionValidity,
@@ -165,7 +166,8 @@ export {
   type SeatLayerWaitingLineTurn,
 } from './picker/waitingLine';
 export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
-export { seatLayerWaitingLineCapability } from './bridge/protocol';
+export { seatLayerWaitingLineCapability, seatLayerWholeSuitesCapability } from './bridge/protocol';
+export type { SeatLayerPickerSuite } from './picker/suites';
 export {
   SeatLayerPickerLineNote,
   type SeatLayerPickerLineNoteProps,

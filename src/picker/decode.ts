@@ -1,5 +1,6 @@
 import {
   decodeGAArea,
+  decodeSeatSuite,
   decodeSelectedSeat,
   decodeSelectionValidity,
 } from '../decode';
@@ -37,6 +38,7 @@ import {
   type SeatLayerPickerZone,
   type SeatLayerSeatView,
 } from './models';
+import { decodeSeatLayerPickerSuite, type SeatLayerPickerSuite } from './suites';
 import { decodeSeatLayerWaitingLine } from './waitingLine';
 
 const freeze = <T>(value: T): T => {
@@ -246,6 +248,8 @@ function decodeCartLine(value: unknown): SeatLayerPickerCartLine | undefined {
   const label = asString(item?.label);
   if (!label) return undefined;
   const objectId = asString(item?.objectId) ?? label;
+  const suite = decodeSeatSuite(item?.suite);
+  const suiteId = asString(item?.suiteId) || suite?.id;
   return freeze({
     lineKey: asString(item?.lineKey) ?? asString(item?.key) ?? objectId,
     label,
@@ -264,6 +268,8 @@ function decodeCartLine(value: unknown): SeatLayerPickerCartLine | undefined {
       'rowLabel',
       'seatNumber',
     ]),
+    ...(suiteId === undefined ? {} : { suiteId }),
+    ...(suite === undefined ? {} : { suite }),
   });
 }
 
@@ -444,6 +450,11 @@ export function decodeSeatLayerPickerSnapshot(
   // so the cart is completed from it (Flutter 0.9.1, `cartCompletion.ts`).
   const completedCart = completeSeatLayerPickerCartLines(cartLines, seats);
   const line = decodeSeatLayerWaitingLine(root?.line);
+  const suites = asArray(root?.suites)
+    .map(decodeSeatLayerPickerSuite)
+    .filter((entry): entry is SeatLayerPickerSuite => entry !== undefined);
+  // The page's words count the lines it reported, not one added here.
+  const countText = completedCart.completed ? undefined : asString(cart?.countText)?.trim();
   const lineTotal = completedCart.lines.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0,
@@ -531,6 +542,8 @@ export function decodeSeatLayerPickerSnapshot(
     cartLines: completedCart.lines,
     cartTotal: completedCart.completed ? lineTotal : numberOr(cart?.total, lineTotal),
     currency: asString(cart?.currency) ?? asString(event?.currency) ?? 'USD',
+    ...(countText ? { cartCountText: countText } : {}),
+    ...(suites.length === 0 ? {} : { suites }),
     hold: {
       active: asBoolean(hold?.active) ?? false,
       ...(asFiniteNumber(hold?.expiresAt) === undefined
