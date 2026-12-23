@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { SeatLayerPickerThemeData } from './theme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { CartRemovalMarkCoordinator } from './cartRemovalUndoState';
 import { SeatLayerCartRowArrival, SeatLayerCartSwipeToRemove } from './cartRowMotion';
 import { SeatLayerCartCard, seatLayerCartCardSpokenLabel } from './cartCard';
+import { seatLayerCartCardName, seatLayerCartFacts, seatLayerCartFactText } from './cartFacts';
+import { seatLayerPickerFactSeparator, seatLayerPickerSeatSectionId } from './confirmCardIdentity';
 import { chartSeatLayerPickerColor } from './chartColor';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -98,7 +100,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   // The lines of a whole suite are one card, where the first of them stood.
   const lines = projectSeatLayerCartLines(scope.snapshot, seatLayerSuitesOnce(projection.confirmed.items));
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   // Arrivals are decided before the early return so a cart that empties and
   // fills again stages its next set rather than landing it all at once.
   const arrivals = lines.map(arrivalKey)
@@ -244,7 +246,7 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
   onRemove: (line: SeatLayerTicketLine<SeatLayerPickerCartLine>) => void;
   onShowSeat: (seatId: string) => void;
   slots: SeatLayerPickerStyles;
-  theme: ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
+  theme: SeatLayerPickerThemeData;
 }>): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
@@ -254,23 +256,12 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
   const total = suite === undefined ? line.total : suite.price;
   const currency = suite === undefined ? line.currency : suite.currency;
   const amount = total === null || !currency ? '' : scope.formatMoney(total, currency);
-  const name = suite?.name ?? line.section;
-  // Where the chart has no sections the ticket type names the card instead:
-  // `Row D · Seat 1` on its own names nothing a buyer can find in a venue.
-  const identityParts = (suite === undefined ? [
-    line.section,
-    ...(line.rowLabel ? [line.rowLabel] : []),
-    ...(line.seatLabel && line.section ? [line.seatLabel] : []),
-  ] : [
-    suite.name,
-    suite.guestsText || `${scope.strings.translate('guestsWord')} ${suite.guests}`,
-    suite.kindText,
-  ]).filter(Boolean);
-  // The type joins the grey line — and is read out — only when it is not
-  // already the name of the card.
-  const typeIsName = suite !== undefined || line.categoryLabel.toLowerCase() === line.section.toLowerCase();
-  const position = [...identityParts.slice(1), ...(typeIsName ? [] : [line.categoryLabel])]
-    .filter(Boolean).join(' · ');
+  const translate: typeof scope.strings.translate = (key, options) => scope.strings.translate(key, options);
+  const name = seatLayerCartCardName(line, suite, translate);
+  const facts = seatLayerCartFacts(line, suite, seatLayerPickerSeatSectionId(scope, { sectionLabel: line.section }), translate);
+  const number = facts.find((fact) => fact.value !== '' && fact.value === line.seatLabel)?.value;
+  // The type is read out only where it is not already the name of the card.
+  const typeIsName = suite !== undefined || line.categoryLabel.toLowerCase() === name.toLowerCase();
   const category = scope.snapshot?.categories.find((item) => item.key === line.categoryKey);
   const categoryColor = chartSeatLayerPickerColor(category?.color, theme.colors.accent);
   // A line without its selected seat (a hold's line for a seat the buyer has
@@ -283,11 +274,12 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
       accessibilityLabel={seatLayerCartCardSpokenLabel({
         amountText: amount,
         ...(typeIsName ? {} : { categoryLabel: line.categoryLabel }),
-        identity: [...identityParts, suite?.placeText].filter(Boolean).join(' · '),
+        identity: [name, ...facts.map(seatLayerCartFactText), suite?.placeText].filter(Boolean).join(seatLayerPickerFactSeparator),
         notes,
       })}
       amountText={amount}
       categoryColor={categoryColor}
+      facts={facts}
       held={line.held}
       name={name}
       notes={notes}
@@ -295,9 +287,9 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
       onPress={seatId ? () => onShowSeat(seatId) : undefined}
       onRemove={canRemove ? () => onRemove(line) : undefined}
       place={suite?.placeText ?? undefined}
-      position={position}
+      position={facts.map(seatLayerCartFactText).join(seatLayerPickerFactSeparator)}
       removeLabel={suite === undefined
-        ? `${scope.strings.translate('removeSeat')} ${line.section} ${line.seatLabel}`
+        ? [translate('removeSeat'), name, number].filter(Boolean).join(' ')
         : `${suite.removeText || scope.strings.translate('removeSeat')} ${suite.name}`}
       removing={removing}
       locateLabel={scope.strings.translate('viewFromHere')}

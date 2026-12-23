@@ -42,6 +42,8 @@ import {
   type SeatLayerPickerTableRemovalOperation,
 } from './decisionPrompts';
 import { seatLayerPickerBuyerError } from './errorWords';
+import { seatLayerPickerTierGuidance } from './tierGuidance';
+import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -276,17 +278,11 @@ function Quantity({
   </View>;
 }
 
-function tierGuidance(scope: SeatLayerPickerScopeValue, tier: Readonly<{ buyerMessage?: string; restriction?: string }>): string | undefined {
-  if (typeof tier.buyerMessage === 'string' && tier.buyerMessage) return tier.buyerMessage;
-  if (tier.restriction !== 'companion') return undefined;
-  const key = 'tierCompanionGuidance';
-  const resolved = scope.strings.translate(key);
-  return resolved === key ? undefined : resolved;
-}
-
 function TierChoices({
-  decision, value, onChange, disabled, scope, styles,
+  decision, value, onChange, disabled, inCard = false, scope, styles,
 }: Readonly<{
+  /** Whether the rows stand on the seat card rather than in a sheet. */
+  inCard?: boolean;
   decision: Extract<SeatLayerPickerDecision, { kind: 'ga' | 'tier' }>;
   value: string | null | undefined; onChange: (value: string) => void; disabled: boolean;
   scope: SeatLayerPickerScopeValue; styles: DecisionPromptStyles;
@@ -294,17 +290,11 @@ function TierChoices({
   const tiers = decision.kind === 'ga' ? decision.area.tiers ?? [] : decision.tiers;
   if (tiers.length === 0) return null;
   const currency = decision.kind === 'ga' ? decision.area.currency ?? scope.snapshot?.currency ?? 'USD' : decision.seat.currency ?? scope.snapshot?.currency ?? 'USD';
-  return <View accessibilityRole="radiogroup" style={stylesNative.tiers}>{tiers.map((tier) => {
-    const selected = tier.id === value; const guidance = tierGuidance(scope, tier);
-    const decisionText = [tier.name, scope.formatMoney(tier.price, tier.currency ?? currency), guidance].filter((part): part is string => typeof part === 'string' && part.length > 0).join(' · ');
-    return <Pressable key={tier.id} accessibilityRole="radio" accessibilityLabel={decisionText} accessibilityValue={{ text: decisionText }} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={() => onChange(tier.id)} style={stylesNative.tierHit}>
-      <View style={[stylesNative.tierPaint, { borderColor: selected ? scope.resolvedTheme.colors.accent : scope.resolvedTheme.colors.divider, borderRadius: seatLayerPickerTokens.radius.button }, styles.card]}>
-        <Text style={[stylesNative.tierName, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{tier.name}</Text>
-        {guidance ? <Text style={[stylesNative.guidance, { color: scope.resolvedTheme.colors.mutedText, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{guidance}</Text> : null}
-        <Text style={[stylesNative.tierPrice, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{scope.formatMoney(tier.price, tier.currency ?? currency)}</Text>
-      </View>
-    </Pressable>;
-  })}</View>;
+  return <View accessibilityRole="radiogroup" style={inCard ? stylesNative.cardTiers : stylesNative.tiers}>{tiers.map((tier) => <SeatLayerPickerTierRow
+    key={tier.id} compact={inCard} disabled={disabled} guidance={seatLayerPickerTierGuidance(scope, tier)} name={tier.name}
+    onPress={() => onChange(tier.id)} paintStyle={styles.card} price={scope.formatMoney(tier.price, tier.currency ?? currency)}
+    selected={tier.id === value} textStyle={styles.title} theme={scope.resolvedTheme}
+  />)}</View>;
 }
 
 function ModalPrompt({
@@ -450,10 +440,10 @@ export function SeatLayerPickerSeatTierSelector(props: SeatLayerPickerSeatTierSe
     try { void Promise.resolve(props.onValueChange?.(tierId)).catch(() => undefined); } catch { /* Tier observation never controls confirmation ownership. */ }
   };
   const styles = decisionStyles(scope, props.slots); const localStyle = sanitizeSeatLayerPickerStyle(props.style);
-  const singleGuidance = tiers.length === 1 ? tierGuidance(scope, tiers[0]!) : undefined;
+  const singleGuidance = tiers.length === 1 ? seatLayerPickerTierGuidance(scope, tiers[0]!) : undefined;
   if (tiers.length < 2) return singleGuidance ? <Text style={[stylesNative.guidance, { color: scope.resolvedTheme.colors.mutedText, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{singleGuidance}</Text> : null;
   return <View style={[stylesNative.inline, styles.card, localStyle]}>
-    <TierChoices decision={decision} value={value} onChange={change} disabled={scope.isBusy} scope={scope} styles={styles} />
+    <TierChoices decision={decision} value={value} onChange={change} disabled={scope.isBusy} inCard scope={scope} styles={styles} />
   </View>;
 }
 
@@ -465,6 +455,6 @@ const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   quantity: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, marginTop: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
   quantityValue: { minWidth: 70, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }, quantityText: { fontSize: 24, fontWeight: '700' },
   hit: { flex: 1, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' }, buttonPaint: { flexGrow: 1, minHeight: seatLayerPickerTokens.size.confirmActionHeight, justifyContent: 'center', alignItems: 'center', borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4 }, buttonText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
-  tierScroll: { maxHeight: seatLayerPickerTokens.size.confirmActionHeight * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, tierHit: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' }, tierPaint: { minHeight: seatLayerPickerTokens.size.confirmActionHeight, justifyContent: 'center', borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 }, tierName: { ...seatLayerPickerLineStart, fontSize: 14, fontWeight: '800' }, tierPrice: { ...seatLayerPickerLineStart, fontSize: 13, fontWeight: '800' }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
+  tierScroll: { maxHeight: seatLayerPickerTokens.size.confirmActionHeight * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14 }, error: { ...seatLayerPickerLineStart, marginTop: 10, fontSize: 13 }, inline: { gap: 8 },
 }));

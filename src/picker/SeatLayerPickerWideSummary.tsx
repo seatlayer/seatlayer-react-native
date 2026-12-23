@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerBold } from './boldText';
 import { useSeatLayerCartBarSummary } from './cartBarWords';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -15,7 +14,7 @@ export function SeatLayerPickerWideSummary(): React.ReactElement | null {
   const summary = useSeatLayerCartBarSummary();
   // A sale that is over is told by its own statement right above.
   if (summary.closed) return null;
-  const { colors, fontFamily } = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const { colors, fontFamily } = scope.resolvedTheme;
   const slot = resolveSeatLayerPickerStyles(scope.styles, undefined).peekSummaryText;
   const clamp = seatLayerPickerTypeScaleClamp('sheet');
   return <View

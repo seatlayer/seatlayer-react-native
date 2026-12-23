@@ -3,10 +3,10 @@ import { ScrollView, View } from 'react-native';
 
 import { ordered } from './adaptiveOrder';
 import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
+import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { SeatLayerPickerWideSummary } from './SeatLayerPickerWideSummary';
 
 export interface SeatLayerPickerWidePanelProps {
@@ -30,9 +30,10 @@ export interface SeatLayerPickerWidePanelProps {
  */
 export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
-  // Everything in the panel follows the 3D venue into the dark, so its ground
-  // does too.
-  const { colors } = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
+  const { colors } = theme;
+  // As far from the best-seats card as the tickets are from each other.
+  const ticketsTop = seatLayerPickerSheetLayout(theme).cartCardGap;
   return <View
     style={[styles.rail, { width: props.width, backgroundColor: colors.surface, borderStartColor: colors.divider }]}
     testID="seatlayer-wide-rail"
@@ -46,7 +47,7 @@ export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): 
       {ordered('sheet', <>
         <ScrollView contentContainerStyle={styles.wideCartContent} style={styles.wideCart} testID="seatlayer-wide-cart">
           {props.holdLapse}
-          <View style={styles.wideTickets}>{props.cartList}</View>
+          <View style={[styles.wideTickets, { paddingTop: ticketsTop }]}>{props.cartList}</View>
         </ScrollView>
         <View style={[styles.wideFoot, { borderTopColor: colors.divider }]} testID="seatlayer-wide-foot">
           {props.actionError}

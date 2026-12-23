@@ -17,7 +17,6 @@ import { chartSeatLayerPickerColor } from './chartColor';
 import { seatLayerDockCountCopy, type SeatLayerDockCountCopy } from './dockCount';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerTokens } from './tokens.g';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { focusedPickerSection, seatsLeftInPickerSection, usePickerSingleFlight } from './pickerNavigation';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
@@ -165,10 +164,7 @@ export function SeatLayerDockBar(props: SeatLayerDockBarProps): React.ReactEleme
     () => resolveSeatLayerPickerStyles(scope.styles, props.slots),
     [props.slots, scope.styles],
   );
-  const theme = useMemo(
-    () => resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, snapshot),
-    [scope.resolvedTheme, snapshot],
-  );
+  const theme = scope.resolvedTheme;
   const sectionIndex = section === undefined || snapshot === undefined
     ? -1
     : snapshot.sections.findIndex((item) => item.id === section.id);

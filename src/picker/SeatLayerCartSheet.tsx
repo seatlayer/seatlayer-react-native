@@ -50,7 +50,6 @@ import {
   type SeatLayerSheetDetent,
   type SeatLayerSheetDetents,
 } from './sheetDrag';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { resolveSeatLayerPickerMotion } from './motion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import {
@@ -123,10 +122,7 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
   const scope = useSeatLayerPickerScope();
   const window = useWindowDimensions();
   const reducedMotion = useSeatLayerPickerReducedMotion();
-  const theme = useMemo(
-    () => resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot),
-    [scope.resolvedTheme, scope.snapshot],
-  );
+  const theme = scope.resolvedTheme;
   const styles = useMemo(
     () => resolveSeatLayerPickerStyles(scope.styles, props.slots),
     [props.slots, scope.styles],

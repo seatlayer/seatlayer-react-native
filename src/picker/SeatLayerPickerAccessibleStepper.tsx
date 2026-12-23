@@ -10,11 +10,12 @@ import {
 } from "./accessibilityFocus";
 import { SeatLayerPickerAccessIcon } from "./accessibilityIcon";
 import { SeatLayerPickerBlockedRegion } from "./blockedRegionsContext";
+import { useSeatLayerPickerIncreasedContrast } from "./increasedContrast";
+import { seatLayerPickerMapPlate } from "./mapPlate";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
 import { sanitizeSeatLayerPickerStyle } from "./styles";
 import { seatLayerPickerTokens } from "./tokens.g";
 import { seatLayerPickerBoldStyles } from './boldText';
-import { seatLayerPickerLineWidth } from './lineWidth';
 
 const size = seatLayerPickerTokens.size;
 
@@ -61,6 +62,7 @@ export function SeatLayerPickerAccessibleStepper(
     scope.snapshot?.sections, activeTypes, countsReported,
   );
   const reconciled = store.observe(activeTypes);
+  const increasedContrast = useSeatLayerPickerIncreasedContrast();
   const press = useCallback(() => {
     const types = [...activeTypes];
     void scope.controller.focusNextAccessibleSection(types).then(
@@ -94,10 +96,7 @@ export function SeatLayerPickerAccessibleStepper(
     >
       <View
         accessible={false}
-        style={[styles.pill, {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.divider,
-        }]}
+        style={[styles.pill, seatLayerPickerMapPlate(theme, increasedContrast)]}
       >
         <SeatLayerPickerAccessIcon color={theme.colors.accent} size={14} variant="iso" />
         {figure
@@ -135,8 +134,6 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   pill: {
     height: size.accessStepHeight,
     paddingHorizontal: size.accessStepPaddingX,
-    borderRadius: seatLayerPickerTokens.radius.pill,
-    borderWidth: seatLayerPickerLineWidth,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,

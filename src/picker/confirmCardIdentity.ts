@@ -1,75 +1,65 @@
 import type { SelectedSeat } from "../types";
 import { parseSeatLayerPickerColor } from "./colors";
 import { normalizeSeatLayerPickerRowLabel } from "./format";
-import { seatLayerPickerTokens } from "./tokens.g";
 
 type Translator = (key: string, options?: { values?: Record<string, string> }) => string;
 
-/** The em dash a present cell prints when the chart named nothing (§3.8.3). */
+/** The em dash a present fact prints when the chart named nothing (§3.8.3). */
 export const seatLayerPickerConfirmMissingValue = "—";
 
-/** How much of the decision row the quiet answer takes; the web's `flex:0 0 34%`. */
-export const seatLayerPickerConfirmCancelShare = 0.34;
-
-/** The gap between the two answers, and between the 3D square and Cancel. */
+/** The gap between two buttons in the card's answer row. */
 export const seatLayerPickerConfirmAnswerGap = 8;
 
-/** What Cancel adds to its word: 8 either side and its 1-point border. */
-export const seatLayerPickerConfirmCancelChrome = 18;
-
-/** What the primary answer adds to its word: 8 either side, the 12-point mark and 6 before the word. */
-export const seatLayerPickerConfirmPrimaryChrome = 34;
+/** What the primary answer adds to its word: 12 either side, the 16-point mark and 7 before the word. */
+export const seatLayerPickerConfirmPrimaryChrome = 47;
 
 /** How far the primary answer's word may shrink before the answers stack. */
 export const seatLayerPickerConfirmPrimaryMinimumScale = 0.7;
 
-/** How the seat card lays out its two answers: stacked, or side by side with Cancel `cancelWidth` wide. */
+/** How the seat card lays out its answers: stacked or in one row, and whether the middle one keeps its words. */
 export interface SeatLayerPickerConfirmAnswerLayout {
   readonly stacked: boolean;
-  readonly cancelWidth: number;
+  readonly words: boolean;
 }
 
 /**
- * The answers in a row `available` wide. Cancel takes its 34%, or the width
- * its own word needs where that is more, so it never prints as "Can…". The
- * primary answer takes the rest, and its word may shrink to 70%. Where even
- * that does not fit, the answers stack: the primary answer on top, then Cancel
- * with the 3D square in front of it. Word widths are at the size the card
- * draws them.
+ * The answers in a row `available` wide. `squares` square buttons `side` wide
+ * come first; the primary answer takes what the others leave. The middle
+ * answer ("See it in 3D", `action` wide with its words) keeps them while the
+ * primary answer still draws at full size beside it; then it is its mark
+ * alone, and the primary answer's word may shrink to 70%. Where even that does
+ * not fit, the answers stack: the primary answer on top, the others under it.
+ * Widths are at the size the card draws them.
  */
 export function seatLayerPickerConfirmAnswerLayout(input: Readonly<{
   available: number;
-  reservedFor3d: number;
-  cancelLabel: number;
+  side: number;
+  squares: number;
+  action: number | undefined;
   primaryLabel: number;
 }>): SeatLayerPickerConfirmAnswerLayout {
-  const cancelWidth = Math.max(
-    input.available * seatLayerPickerConfirmCancelShare,
-    Math.ceil(input.cancelLabel) + seatLayerPickerConfirmCancelChrome,
-  );
-  const room = input.available - input.reservedFor3d - seatLayerPickerConfirmAnswerGap - cancelWidth;
-  const primary = Math.ceil(input.primaryLabel) * seatLayerPickerConfirmPrimaryMinimumScale + seatLayerPickerConfirmPrimaryChrome;
-  return { stacked: room < primary, cancelWidth };
+  const gap = seatLayerPickerConfirmAnswerGap;
+  const word = Math.ceil(input.primaryLabel);
+  const room = input.available - input.squares * (input.side + gap);
+  const least = word * seatLayerPickerConfirmPrimaryMinimumScale + seatLayerPickerConfirmPrimaryChrome;
+  if (input.action === undefined) return { stacked: room < least, words: false };
+  if (room - input.action - gap >= word + seatLayerPickerConfirmPrimaryChrome) return { stacked: false, words: true };
+  if (room - input.side - gap >= least) return { stacked: false, words: false };
+  return { stacked: true, words: room >= input.action };
 }
 
-/** The near-black a solid category band prints on where white cannot (§3.8.3). */
-export const seatLayerPickerConfirmBandDarkInk = "#0B0F19";
-
-/** One labelled cell of the identity grid: an eyebrow over one value. */
+/** One fact of a place: its word and its value, "Row" and "D". */
 export interface SeatLayerPickerConfirmIdentityCell {
   readonly key: string;
   readonly value: string;
-  /** Only a long section drops to the small wrapping type (§3.8.3). */
-  readonly long: boolean;
 }
 
 /**
- * The identity grid's cells, in reading order.
+ * The facts that name a place, in reading order.
  *
- * Section only where the chart named one — the grid is then two equal cells —
- * row only where there is a row, and the place cell always, so the buyer
- * always reads the same three (or two) places. A table booked as one has no
- * row or seat: its guests and its name take those two cells. `inCart` is for
+ * Section only where the chart named one, row only where there is a row, and
+ * the place itself always. A table booked as one has no
+ * row or seat: its guests and its name take their place. `inCart` is for
  * a line already in the cart (the remove card), whose party is the buyer's.
  */
 export function seatLayerPickerConfirmIdentityCells(
@@ -83,7 +73,7 @@ export function seatLayerPickerConfirmIdentityCells(
   const place = clean(seat.seatNumber) || clean(seat.displayLabel) || clean(seat.label);
   return Object.freeze([
     ...(section
-      ? [cell(translate("sectionWord"), section, section.length > seatLayerPickerTokens.size.confirmSectionShortMax)]
+      ? [cell(translate("sectionWord"), section)]
       : []),
     ...(tableCells(seat, translate, inCart) ?? [
       ...(row ? [cell(rowWord(seat, translate), row)] : []),
@@ -145,6 +135,53 @@ export function seatLayerPickerConfirmIdentity(
   return translate("seatIdentity", { values: { parts } });
 }
 
+/** Joins the facts of one place: "Stalls D \u00b7 Row D \u00b7 Seat 6". */
+export const seatLayerPickerFactSeparator = " \u00b7 ";
+
+/** A place in the two halves it is read in: the section, and where in it. */
+export interface SeatLayerPickerConfirmPlace {
+  readonly section: string;
+  readonly place: string;
+}
+
+/** Where a seat is, in words: "Stalls D" and "Row D \u00b7 Seat 6". */
+export function seatLayerPickerConfirmPlace(
+  seat: SelectedSeat,
+  sectionId: string | undefined,
+  translate: Translator,
+  inCart = false,
+): SeatLayerPickerConfirmPlace {
+  const section = clean(seat.sectionLabel);
+  const cells = seatLayerPickerConfirmIdentityCells(seat, sectionId, translate, inCart);
+  return Object.freeze({
+    section,
+    place: (section ? cells.slice(1) : cells)
+      .map((entry) => `${seatLayerPickerWordInSentence(entry.key)} ${entry.value}`)
+      .join(seatLayerPickerFactSeparator),
+  });
+}
+
+/** The id of the section a seat names, for a row label that repeats it. */
+export function seatLayerPickerSeatSectionId(
+  scope: { snapshot?: { sections: readonly { id: string; label: string; displayLabel?: string }[] } },
+  seat: { sectionLabel?: string },
+): string | undefined {
+  const label = seat.sectionLabel?.trim();
+  if (!label) return undefined;
+  const normalized = label.toLocaleLowerCase();
+  return scope.snapshot?.sections.find((section) =>
+    section.label.toLocaleLowerCase() === normalized ||
+    section.displayLabel?.toLocaleLowerCase() === normalized)?.id;
+}
+
+/**
+ * Some languages write the word for a place in capitals, for a heading. In a
+ * sentence it takes its normal case.
+ */
+export function seatLayerPickerWordInSentence(word: string): string {
+  return word === "PLACE" ? "Place" : word;
+}
+
 /**
  * The card's identity as ONE sentence, which is also the dialog's own name
  * (§3.8.6) — never six unlabelled cells read out in turn. The section reads
@@ -161,23 +198,10 @@ export function seatLayerPickerConfirmCardSentence(
   const section = clean(seat.sectionLabel);
   const cells = seatLayerPickerConfirmIdentityCells(seat, sectionId, translate, inCart);
   const parts = [
-    ...cells.map((entry) => section && entry.value === section ? entry.value : `${entry.key} ${entry.value}`),
+    ...cells.map((entry) => section && entry.value === section ? entry.value : `${seatLayerPickerWordInSentence(entry.key)} ${entry.value}`),
     ...extras.map((value) => clean(value)).filter(Boolean),
   ];
   return translate("seatIdentity", { values: { parts: parts.join(" \u00b7 ") } });
-}
-
-/**
- * The ink a full-bleed category band prints its two words in.
- *
- * White wherever white clears the 3:1 floor those bold 11-18 pt sizes are read
- * at, and the near-black otherwise, so a pale category keeps its name. The two
- * candidates are fixed: the band never manufactures a colour of its own.
- */
-export function seatLayerPickerConfirmBandInk(band: string): string {
-  return seatLayerPickerContrastRatio("#FFFFFF", band) >= 3
-    ? "#FFFFFF"
-    : seatLayerPickerConfirmBandDarkInk;
 }
 
 /**
@@ -211,8 +235,8 @@ export function seatLayerPickerContrastRatio(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function cell(key: string, value: string, long = false): SeatLayerPickerConfirmIdentityCell {
-  return Object.freeze({ key, value, long });
+function cell(key: string, value: string): SeatLayerPickerConfirmIdentityCell {
+  return Object.freeze({ key, value });
 }
 
 /** What the chart calls a row, where it called it anything. */

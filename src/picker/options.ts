@@ -20,9 +20,17 @@ export interface SeatLayerPickerPricing extends SeatLayerHostPrices {
 export interface SeatLayerPickerChromeOptions {
   readonly header?: boolean;
   readonly priceLegend?: boolean;
-  /** Wide-layout floor navigation ownership point. */
+  /**
+   * The level button in the map's lower corner, on a venue with levels. It
+   * names the level the map shows and opens the list of them. It is drawn only
+   * where the level strip is not.
+   */
   readonly floorSelector?: boolean;
-  /** Compact floor strip ownership point. */
+  /**
+   * The strip of levels. Auto: in the side panel of the wide layout, and not on
+   * a phone, which has the level button instead. `true` puts it across the top
+   * of the phone's map too; `false` draws it on neither.
+   */
   readonly floorStrip?: boolean;
   readonly mapControls?: boolean;
   /** Auto: wide only. */
@@ -313,11 +321,14 @@ export function resolveSeatLayerPickerChromeOptions(
   layout: SeatLayerPickerResolvedLayoutMode = 'phone',
 ): SeatLayerPickerResolvedChromeOptions {
   const phone = layout === 'phone';
+  const floorSelector = booleanOr(ownData(input, 'floorSelector'), true);
   return Object.freeze({
     header: booleanOr(ownData(input, 'header'), true),
     priceLegend: booleanOr(ownData(input, 'priceLegend'), true),
-    floorSelector: booleanOr(ownData(input, 'floorSelector'), true),
-    floorStrip: booleanOr(ownData(input, 'floorStrip'), true),
+    floorSelector,
+    // A phone without the level button keeps the strip: a venue with levels
+    // always has a way to change them.
+    floorStrip: booleanOr(ownData(input, 'floorStrip'), !phone || !floorSelector),
     mapControls: booleanOr(ownData(input, 'mapControls'), true),
     overview: autoBoolean(ownData(input, 'overview'), phone),
     zoom: autoBoolean(ownData(input, 'zoom'), phone),

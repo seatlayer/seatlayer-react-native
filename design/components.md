@@ -41,8 +41,7 @@ the best-seats selects and stepper.
   list and `Back to map`
 
 **`radius.button`:**  the seat card's `Cancel` and `✓ Add seat`, its
-`See it in 3D` action and its decision-row `3D` square, its 3D inspection
-chips and its tier rows; the sheet's `Hold seats & checkout`; the
+`See it in 3D` action, its 3D inspection chips and its tier rows; the sheet's `Hold seats & checkout`; the
 accessibility sheet's rows; `Try again`; the prompts'
 action pairs.
 
@@ -104,7 +103,7 @@ Header                                     size.headerHeight
 PriceLegend band                           size.topRailHeight
 ┌ map surface (WebView) ──────────────────────────────────┐
 │  TestModeBadge (top-left)   ViewModeControl (top-right) │
-│  FloorStrip (left rail)                                 │
+│  level button (bottom-start) · FloorStrip: opt-in only  │
 │  corner controls: accessibility ◦ zoom column           │
 │  toast (bottom centre) · extend prompt: opt-in only     │
 │  ConfirmCard / Venue3D chrome / status overlay          │
@@ -208,8 +207,7 @@ override** `style:`
 
 - **Inputs** `categories[]`, `map.categoryFilter`, `event.currency`.
 - **States** chip idle / selected / sold out; empty (the band is not drawn);
-  not drawn at all while the immersive scene is up. The band takes the map
-  chrome's palette, so it darkens with the scene.
+  drawn over the 3D scene as over the map, in the picker's own palette.
 - **Anatomy** a band of `size.topRailHeight` on `color.*.surface` with a
   hairline beneath, holding one horizontally scrolling row. Each chip:
   `size.legendChipHeight` of ink inside a `size.minimumHitTarget` reach, a dot
@@ -254,7 +252,7 @@ slots** none — the bands take the surface's own tone tokens · **Spec** §3.8.
   `color.*.premium` with `color.*.premiumText`. Each ink is measured against
   the tinted band, not the surface it is mixed from.
 - **A whole suite** has rows of words alone, without a glyph
-  of their own: where its seats are, then what comes with it. §3.13.17
+  (`seatLayerSuiteNotes`): where its seats are, then what comes with it. §3.13.17
 - **Callbacks** none. It is a statement, not a control.
 
 ## SeatIcons
@@ -294,7 +292,7 @@ substitutes an emoji or a platform icon. An unknown key draws nothing.
   wide composition drew it a second time in its side panel. On the phone it
   heads the column; on wide the Map | 3D control is above it.
 - **Phone column** exactly three, `size.zoomColumnGap` apart, top to bottom:
-  the ♿ control, `+` (`picker.zoomIn`) and a framed dot,
+  the ♿ control, `+` (`picker.zoomIn`) and the corners of a frame,
   `strings.fitWholeVenue`, that shows the whole venue from any depth via
   `picker.overview`. **There is no `−` on the phone**: its only
   rung of its own was among the seats, everywhere else the one step back is the
@@ -308,19 +306,18 @@ substitutes an emoji or a platform icon. An unknown key draws nothing.
   a pinch, which changes no state; dimming the escape hatch on a stale reading
   stranded buyers. At the venue already the press is a harmless no-op.
 - **Disabled** discs **dim in place** rather than appearing and disappearing
-  under the thumb: the glyph steps back to `color.*.mutedText` at 55 per cent,
-  the ring to the chrome hairline at 60 per cent, and the shadow is dropped.
-  The ground never changes and there is **no opacity wash** — one read as a grey
-  blot on the light map and vanished on the dark one.
+  under the thumb: the whole disc is drawn at `opacity.mapControlDisabled` and
+  the shadow is dropped.
 - **While a seat card is up on the phone** the whole column fades to opacity 0
   over `motion.duration.crossfade` and goes inert. It fades rather than
   unmounting, so nothing else on the map moves.
-- **Ground** `color.*.chrome` with a `color.*.chromeLine` hairline, from the
-  **map chrome's** side, never the panel's `surface`/`divider` — those vanish
-  into a dark map at 1.14:1. Light `chrome` is `#d6dce6` with the darker edge;
-  dark `chrome` is `#556278` with the pale one. Dark separates by the fill (2.96:1 against the
-  map), light by the edge (3.72:1 against the disc). Applies to every floating
-  control, the accessibility disc and the Map/3D track included.
+- **Plate** white on a light map and raised dark on a dark one
+  (`color.*.chrome`), an edge that is hardly there (`color.*.chromeLine`) and a
+  soft shadow (`color.*.chromeShadow`, `size.mapControlShadowBlur`,
+  `size.mapControlShadowDrop`), the same over the 3D scene, and never the
+  panel's `surface`/`divider`. Where the platform asks for more contrast the
+  edge is `color.*.text`. Applies to every floating control, the accessibility
+  disc, its stepper and the Map/3D track included.
 - **Wide column**, top to bottom: the way back to the venue
   (`SeatLayerPickerOverviewButton`, only while a section is framed, so it
   joins the top and moves nothing below it), the Map | 3D control, the 3D
@@ -382,7 +379,7 @@ override** `style:`
   `seatViewThumb`, `sightlineMetres` and `seatViewConfidence`. Plus `mode:`
   (`SeatLayerConfirmCardMode.add` | `.remove`), which chooses the question.
 - **States** with a photo (loading, arrived, never arrived), without one (no
-  strip at all, and the 3D square in the decision row), 3D-only, with a sight
+  strip at all, and the way into 3D in the answer row), 3D-only, with a sight
   line, with tiers, with seat notes; the confidence teaser or its passport chip
   inside 3D; committing; **removing** —
   the same card over a seat already in the cart, raised by a second tap on it
@@ -399,31 +396,26 @@ override** `style:`
   `{ seatId }` on open and `{ seatId: null }` on close, which is what makes the
   runtime ring the seat the card is asking about and pale its neighbours. Paint
   only: no busy state, safe read-only, and never raised as an error.
-- **Backdrop** the map goes behind glass: a black veil at
-  `opacity.confirmScrim` under a `size.confirmScrimBlur` blur, masked clear to
-  `size.confirmScrimClearRadius` around the tapped seat and reaching full
-  strength at `size.confirmScrimFeatherRadius`. A spotlight, not a curtain.
-  Only drawn when there is a seat point to centre on, never takes a pointer
-  event, and under reduced transparency drops the blur for
-  `opacity.confirmScrimFlat`.
+- **Backdrop** the map goes behind glass: a soft blur at
+  `size.confirmScrimBlur` under a light veil at `opacity.confirmScrim`, both
+  clear to `size.confirmScrimClearRadius` around the tapped seat and reaching
+  full strength at `size.confirmScrimFeatherRadius`. Where the platform cannot
+  blur around a round hole (iOS, over a platform view) the veil stands alone at
+  `opacity.confirmScrimFlat`. A spotlight, not a curtain.
+  Only drawn when there is a seat point to centre on, and never takes a
+  pointer event. Where the bundle advertises `seat-focus-point-v1`, the hole
+  is centred on the newest `picker.focusPoint` for the card's seat (event
+  `{ seatId, x, y }`, every camera frame), and only the glass redraws for it.
 - **Anatomy** `size.confirmCardMaxWidth`, capped at the map width less
   `2 × size.confirmCardGutter`, radius `radius.confirmCard`, elevation
   `elevation.confirmCard`.
-  1. Identity grid, `size.confirmIdentityHeight`: section, row and seat as
-     three EQUAL centred cells, hairline-divided, keys at
-     `size.confirmIdentityKeyFontSize` and values at
-     `size.confirmIdentityValueFontSize`. Only a section longer than
-     `size.confirmSectionShortMax` drops to
-     `size.confirmIdentityLongSectionFontSize` and wraps to two lines.
-  2. Category band, `size.confirmBandHeight`: the category colour itself, full
-     bleed, no dot and no rail, with its ink chosen per colour (white where
-     white clears 3:1, otherwise `#0B0F19`). The name at
-     `size.confirmBandNameFontSize` and the price at
-     `size.confirmBandPriceFontSize` — **and no remaining count**; the legend
-     keeps that. Padding `size.confirmBandPadTop` / `…PadTrailing` /
-     `…PadBottom` / `…PadLeading`, which is what keeps the price off the
-     card's edge. In 3D, `size.confirmImmersiveBandPadY` / `…PadX` and
-     `size.confirmImmersiveBandPriceFontSize`.
+  1. One line: the category's dot (`size.confirmDot`), the seat in one sentence
+     at `size.confirmNameFontSize`, the price at `size.confirmPriceFontSize` at
+     the end. A sentence that does not fit moves "Row D · Seat 6" whole to the
+     next line; nothing is cut. No price here where the ticket types each say
+     their own.
+  2. The category's name under it at `size.confirmMetaFontSize` in muted ink —
+     **and no remaining count**; the legend keeps that. No colour band.
   3. Photo strip, `size.confirmPhotoHeight`, only where the seat names an
      authored photograph, carrying the `View from here` and `3D` pills and, in
      its trailing top corner, the sight line (`strings.sightline`,
@@ -435,21 +427,22 @@ override** `style:`
      `size.confidenceTeaser*`, headline over `modeledTarget ?? reality`, with
      `strings.passport` in the readable accent at the trailing edge. Where a
      host can open the passport it is instead a chip on the inspection row.
-  3b. Inspection row, 3D card only: one line of
+  3b. Inspection row, 3D card with a passport to open only: one line of
      `size.confirmInspectChipHeight` chips —
      `strings.passport` (with an accent dot) and `strings.viewFromHere`
      (spoken as `strings.viewFromThisSeat`) — at
      `size.confirmInspectChipFontSize`.
   4. Seat notes, where the seat carries any, as full-bleed bands directly
-     under the category band and ABOVE the tier chooser — see SeatNotes below.
+     under the seat's name and ABOVE the tier chooser — see SeatNotes below.
      Then tiers (`size.confirmTierHeight`). The body owns no padding of its
      own; the tier chooser carries the gutter so the bands can reach both
      edges.
-  5. Actions, `size.confirmActionHeight`: with no photo strip a 44 × 44 ghost
-     square carrying a cube and `strings.venue3D` at
-     `size.confirm3dSquareFontSize` opens the row, then `Cancel` at 34 % of the
-     whole row and `✓ Add seat` at the rest, each in its own box at
-     `radius.button` inside the card's gutter.
+  5. Answers in one row, `size.confirmActionHeight`: a square that closes the card
+     (a cross, spoken as `strings.cancel`), `strings.seeItIn3D` with its words
+     where they fit and as a glyph where not (in the 3D scene
+     `strings.viewFromHere`), and `✓ Add seat` in what is left, each in its own
+     box at `radius.button` inside the card's gutter. Too little room for the
+     primary word at 70 % stacks them.
 - **Placement** one home, and the map moves instead: a fixed bottom sheet
   `size.confirmCardRestInset` above the map's foot, for every seat. Nothing
   about the tap is read. While it is up, the picker reports the sheet's band
@@ -584,7 +577,7 @@ map; see `picker-spec.md` §3.13.7, "Divergence from the web picker".
     clipped to a different height than the content it holds cuts the bottom off
     its own buttons.
   - **Cart region** the CartList in `size.cartTrayPadX` gutters, **height zero
-    while collapsed**; opened, it shows up to `size.cartPeekMaxHeight` (189) —
+    while collapsed**; opened, it shows up to `size.cartPeekMaxHeight` (207) —
     three cards and a sliver of the fourth — scrolling inside its own box, and
     also carries the closed-sales statement and, on an empty cart, the
     best-seats form. The extras stay laid out offstage while shut, so the sheet
@@ -621,18 +614,18 @@ map; see `picker-spec.md` §3.13.7, "Divergence from the web picker".
 
 - **Inputs** `cart.lines[]` joined to `selection[]`.
 - **Anatomy** one card per ticket — the SAME card on every width — separated by
-  `size.cartCardGap` (6). Each is at least `size.cartCardMinHeight` (52) on
+  `size.cartCardGap` (6). Each is at least `size.cartCardMinHeight` (58) on
   `color.*.surface`, hairline border, `size.cartCardRadius` (12), padded
-  `12 / 4 / 4 / 4` (leading / top / trailing / bottom; the trailing side is
-  tight because the action boxes carry their own touch floor): a category dot
-  (9 pt, with a hairline so a pale category is still findable), a 10 pt gap,
-  the name at 15 / w700 — the only part that ellipsizes — the position line
-  under it at 13 / w600 in `color.*.mutedText` with tabular figures, joining
-  row, seat and ticket type with ` · ` (`R · 6 · Lower Bowl`), then the amount
-  at 15 / w800 in `color.*.text`, then the two actions. Both actions are
-  18-point glyphs in `color.*.text` inside a TIGHT `size.minimumHitTarget`
-  box: Material pads an icon button to 48 of its own accord, and four points
-  per card is what puts the fourth card past the open cap.
+  `size.cartCardPadX` by `size.cartCardPadY`, in two lines. Line 1: a category
+  dot (9 pt, with a hairline so a pale category is still findable) and the
+  place's whole name at 15 / w700, which wraps and is never cut. Line 2 starts
+  under the name: `Row D · Seat 6`, the words at 13 / w500 in
+  `color.*.mutedText` and the values at 13 / w700 in `color.*.text`, then the
+  amount at 15 / w800 and the two actions at the end. A table, a suite and a
+  standing area take the same two lines (§3.10.2). Both actions are
+  `size.cartActionIconSize` glyphs in `color.*.mutedText` inside a TIGHT
+  `size.minimumHitTarget` box that stands in the card's bottom corner, over the
+  lines, so that it does not set the card's height.
 - **Actions** the eye opens the view from that seat — drawn only where the host
   allows it, the runtime advertises `seatView` and the seat carries an authored
   photograph — then the ×. Cards may also be **swiped** toward the leading edge
@@ -688,7 +681,7 @@ sheet merges `continueButtonStyle` over it) · **Instance override** `style:`
   a confirm card is up the button keeps the label it already had and is simply
   disabled** — never a sentence about the card — and offers no finder. Disabled is a designed state — a
   surface-toned ground, muted ink, an inset hairline — not Material's own
-  greys, which vanish on the dark scene sheet. The label ladder is in
+  greys, which vanish on a dark sheet. The label ladder is in
   `picker-spec.md` §3.10.3.
 - **Commands** `picker.checkout`, then `picker.rejectHandoff` if the host
   refuses the handoff, so a rejected hold is never stranded.
@@ -736,9 +729,8 @@ sheet merges `continueButtonStyle` over it) · **Instance override** `style:`
 - **Anatomy** a pill of `size.testChipHeight` at `radius.pill`, one recipe in
   both themes: warning ink on the warning colour at `opacity.warnPillWash` over
   the surface, a leading dot of `size.testChipDotSize`. Copy `strings.testMode`;
-  the accessible name keeps `strings.testModeLong`. A tap shows
-  `strings.testModeExplained` as the explainer toast (spec §3.12). Amber, never the accent — an
-  environment flag must not wear "buy" gold.
+  the accessible name keeps `strings.testModeLong`. A tap does nothing. Amber,
+  never the accent — an environment flag must not wear "buy" gold.
 - **Contrast** the ink is measured against the **wash**, never the bare surface,
   and must clear 4.5:1 on it: the hue if it already reads, else the hue walked
   toward `color.*.text` until it clears, else a neutral chosen by contrast.
@@ -753,7 +745,8 @@ specification. Names, slots and files:
 
 | Component | Slot | Spec |
 | --- | --- | --- |
-| `SeatLayerFloorStrip` | `floorStripStyle` | §3.7 |
+| `SeatLayerPickerFloorSelector` | `floorStripStyle` | §3.7.1 |
+| `SeatLayerFloorStrip` | `floorStripStyle` | §3.7.2 |
 | `SeatLayerBestSeatsForm` | — | §3.11 — lives ONLY in the open sheet (the empty cart's way in is the footer's own full-width `strings.findBestSeatsCta`). A one-line `✦ strings.findSeatsTogether` title, truncating rather than wrapping, with an **ⓘ immediately after the title** that toggles a one-line `strings.closestGroupChosenInstantly` under it (animated size, muted 12 pt, named `strings.aboutBestSeats`). **No premium chip** — the snapshot carries no chart-level premium fact; see §4.9 |
 | `SeatLayerPickerConnectionStatus` | — | §3.4.2 — `You’re offline`, `Updating…`, `Back online` on the map's top line after the test chip; only with the page's `connection-state-v1`; takes no touches |
 | `SeatLayerPickerToast` / `…ToastQueue` / `…ToastLayer` | — | §3.12; the page's message §3.13.15, the ticket limit §3.13.16 |

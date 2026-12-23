@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { seatLayerPickerAnnounce } from './a11y';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { SeatLayerPickerStatementCard } from './statementCard';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -31,7 +30,7 @@ export function SeatLayerPickerLineNote(props: SeatLayerPickerLineNoteProps): Re
       lines={[note.sentence]}
       style={props.style}
       testID="seatlayer-line-note"
-      theme={resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot)}
+      theme={scope.resolvedTheme}
       title={note.heading}
     />
   );

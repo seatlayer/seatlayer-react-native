@@ -45,8 +45,8 @@ filter — and clears it to the whole venue, not to the section the buyer is
 standing in — followed by one chip per category with its colour, its name and
 its price. Where the runtime counts a category, the chip says how many are
 left and strikes through when there are none; where it does not count, the chip
-says nothing rather than zero. The band takes the map chrome's palette and
-darkens with the 3D scene. `chrome.priceLegend` removes it.
+says nothing rather than zero. The band keeps the picker's light or dark look
+and stays over the 3D scene. `chrome.priceLegend` removes it.
 
 ## 4. The map
 
@@ -65,7 +65,10 @@ The chart itself owns pan and pinch. Around it:
   set — overview, a zoom pair, fit — instead.
 - **The accessibility control**, and beside it a `♿ 2 of 6 ›` stepper while an
   accessibility filter is on and the runtime offers the tour.
-- **The floor rail** where the venue has floors, as chips on their own rail.
+- **The level button** where the venue has levels, in the map's lower corner. It
+  says which level the map shows, and a press opens the list, `All levels` first.
+  The wide layout has the levels as a strip in its side panel. On a phone
+  `chrome.floorStrip` puts that strip across the top of the map instead.
 
 There is no section dock by default on any width: the pinch and the one corner
 control are the way back out to the venue. A host that wants it sets
@@ -91,18 +94,20 @@ the buyer moved it in between. Install a blur module with
 is the plain veil, which is a correct state. Reduced transparency drops the
 blur and deepens the veil by itself.
 
-The card is a fixed bottom sheet asking one question:
+The card asks one question. On a phone it stands at the foot of the map; on a
+tablet it stands beside its seat, never over it, and the map keeps its colours.
 
-- section, row and seat as three equal labelled cells;
-- a category band in the category's own colour, with its ink chosen for
-  contrast and the price kept clear of the card's trailing edge;
+- one line that names the place, "Stalls D · Row D · Seat 6", after a dot in the
+  category's own colour, with the price at the end and the category under it. A
+  long section wraps and the row and the seat keep a line of their own;
+- the ticket types, where the seat has them, each with its own price;
 - the seat's own photograph where the runtime names an authored view, with the
   distance to the stage riding it as a pill — or that distance as a muted
   caption where there is no photograph. The image is fetched over the buyer's
   own bearer, validated against the event first, cached for the session, and
   every failure collapses the strip into the plain rail rather than telling the
   buyer anything;
-- `See it in 3D`, then `Cancel` beside `Add seat`.
+- a cross that a screen reader calls `Cancel`, `See it in 3D`, and `Add seat`.
 
 `Add seat` invites once and breathes until the buyer touches the card; on the
 press it sweeps, ticks and says `Added`, and the seat counts on the press
@@ -119,12 +124,12 @@ teaser, which is a chip where the host takes `onSeatConfidence` and a static
 information row otherwise.
 
 A seat of a **whole suite** opens one card for all of it: the suite's name and
-its number of guests in two cells, `Whole suite` with the price of the whole
-suite, where its seats are, what comes with it, and `Add suite`.
+its number of guests, `Whole suite` with the price of the whole suite, where
+its seats are, what comes with it, and `Add suite`.
 
 ## 6. Tapping a carted seat again
 
-The same card comes up in its **Remove** state — failure colour, a cross rather
+The same card comes up in its **Remove** state — failure colour, a bin rather
 than a tick — over the seat that is still selected. Cancel, the tap outside,
 the downward drag and the platform's back gesture all keep the seat; only the
 button takes it, down the same path the cart row uses. The seat keeps its
@@ -142,9 +147,9 @@ tap and the swipe.
 Open, it is a real bottom sheet with peek, content and full detents that tracks
 the finger, rubber-bands and settles on a spring. Inside it:
 
-- dense rows on one plate, each named by its section — else by its ticket type
-  — with the held wash and a drawn lock on a held line, runs folded into one
-  row, and a `+N more` row where the list is longer than the sheet;
+- one card for each ticket in two lines: the section's name, and under it the row,
+  the seat, the price and the `×`, so the seat number is never cut. A held line
+  has the held wash and a drawn lock;
 - a swipe, or the row's `×`, to remove. The press is answered by the row in the
   same frame: it fades, its `×` goes inert, and the mark is dropped by the
   first snapshot that no longer carries the line. A failed removal restores the

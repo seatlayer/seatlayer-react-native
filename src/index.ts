@@ -442,6 +442,7 @@ export {
   SeatLayerCartCard,
   type SeatLayerCartCardProps,
 } from './picker/cartCard';
+export { type SeatLayerCartCardFact } from './picker/cartFacts';
 export {
   SeatLayerPickerToastCard,
   SeatLayerPickerToastLayer,

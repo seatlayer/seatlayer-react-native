@@ -1,8 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
+import {
+  seatLayerCartFactText, seatLayerCartLineHeight, SeatLayerCartFactsLine, type SeatLayerCartCardFact,
+} from './cartFacts';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
-import { seatLayerPickerColorAlpha, type resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
+import { seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
@@ -10,17 +13,22 @@ import { seatLayerPickerBold } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerSeatNoteSpoken, type SeatLayerPickerSeatNote } from './seatNotes';
 import { seatLayerPickerLineStart } from './drawnShape';
+import type { SeatLayerPickerThemeData } from './theme';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
 
 /**
  * ONE TICKET, ONE CARD — and the same card on every width (spec §3.10.2).
  *
- * A row, not a two-column grid: everything the card needs sits on one baseline,
- * so its trailing edge lands on the panel's own gutter with every other card's.
- * The organizer's notes are a footnote UNDER that line — the card is already a
- * bordered ticket, and a tinted band inside one reads as a card inside a card.
+ * Two lines. The name has the first to itself, so a long one wraps instead of
+ * being cut. The second starts under the name and ends in the price and the
+ * actions, so the seat's own number is whole too. The organizer's notes are a
+ * footnote UNDER those lines — the card is already a bordered ticket, and a
+ * tinted band inside one reads as a card inside a card.
  */
 
-type Theme = ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
+type Theme = SeatLayerPickerThemeData;
+
+const size = seatLayerPickerTokens.size;
 
 export interface SeatLayerCartCardSlots {
   readonly cartCardContainer?: StyleProp<ViewStyle>;
@@ -30,10 +38,15 @@ export interface SeatLayerCartCardSlots {
 }
 
 export interface SeatLayerCartCardProps {
-  /** The place name; the only part of the card that ellipsizes. */
+  /** The place name, on a line of its own. A long one wraps. */
   readonly name: string;
   /** Where the seat is and what kind it is, already joined for the grey line. */
   readonly position: string;
+  /**
+   * The same in parts, "Row" and "D": the values are drawn in the text colour.
+   * They take the place of `position`.
+   */
+  readonly facts?: readonly SeatLayerCartCardFact[];
   /** Where a whole suite's seats are, on a line of its own. */
   readonly place?: string;
   readonly amountText: string;
@@ -58,9 +71,11 @@ export interface SeatLayerCartCardProps {
 export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactElement {
   const { theme } = props;
   const slots = props.slots ?? {};
-  const surface = props.held
-    ? seatLayerPickerColorAlpha(theme.colors.accent, .07)
-    : theme.colors.surface;
+  const clamp = seatLayerPickerTypeScaleClamp('sheet');
+  const actions = (props.onLocate ? 1 : 0) + (props.onRemove ? 1 : 0);
+  const facts = props.facts ?? (props.position ? [{ value: '', word: props.position }] : []);
+  const markWidth = props.held ? lockSize : dotSize;
+  const removeInk = StyleSheet.flatten(slots.cartCardActionButtonText) as TextStyle | undefined;
   return (
     /* THE TICKET IS THE CONTAINER, NOT THE ELEMENT (§4.10). The card reads as
        ONE node — place, position, amount and the organizer's notes in one
@@ -73,141 +88,146 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
       accessible={false}
       testID={props.removing ? 'seatlayer-cart-card-removing' : 'seatlayer-cart-card'}
       style={[{
-        alignItems: 'center',
-        backgroundColor: props.held ? surface : theme.colors.surface,
+        backgroundColor: props.held
+          ? seatLayerPickerColorAlpha(theme.colors.accent, .07)
+          : theme.colors.surface,
         borderColor: props.held
           ? seatLayerPickerColorAlpha(theme.colors.accent, .45)
           : theme.colors.divider,
-        borderRadius: seatLayerPickerTokens.size.cartCardRadius,
+        borderRadius: size.cartCardRadius,
         borderWidth: seatLayerPickerLineWidth,
-        flexDirection: 'row',
+        // At least the minimum, with the lines in the middle of it.
+        justifyContent: 'center',
         // §4.10 — a card is `base × the sheet's clamped scale`.
-        minHeight: seatLayerPickerScaledExtent(
-          seatLayerPickerSheetLayout(theme).cartCardMinHeight,
-          seatLayerPickerTypeScaleClamp('sheet'),
-        ),
+        minHeight: seatLayerPickerScaledExtent(seatLayerPickerSheetLayout(theme).cartCardMinHeight, clamp),
         // The one beat that says the press landed. It is not a departure — the
         // card is still there — so it fades to a state rather than out.
         opacity: props.removing ? seatLayerPickerTokens.opacity.removing : 1,
-        paddingBottom: 4,
-        paddingEnd: 4,
-        paddingStart: 12,
-        paddingTop: 4,
       }, slots.cartCardContainer]}
     >
-      <Pressable
-        accessible
-        accessibilityRole={props.onPress ? 'button' : 'text'}
-        accessibilityLabel={props.accessibilityLabel}
-        disabled={props.onPress === undefined}
-        onPress={props.onPress}
-        testID="seatlayer-cart-card-face"
-        style={{ alignItems: 'center', flex: 1, flexDirection: 'row' }}
-      >
-        <CardMark held={props.held} color={props.categoryColor} theme={theme} />
-        <View style={{ width: 10 }} />
-        {/* A third line outgrows the card's own height, which is what keeps
-            two lines off its edges. */}
-        <View accessible={false} style={props.place ? { flex: 1, paddingVertical: 4 } : { flex: 1 }}>
-          <Text
-            accessible={false}
-            maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={[{
-              ...seatLayerPickerLineStart,
-              color: theme.colors.text,
-              fontFamily: theme.fontFamily,
-              fontSize: seatLayerPickerTokens.type.cartCardName.size,
-              fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardName.weight),
-            }, slots.cartCardText]}
-          >{props.name}</Text>
-          {props.position
-            ? (
-              <SeatLayerCartCellCrossFade token={props.position}>
-                <Text
-                  accessible={false}
-                  maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  style={[{
-                    ...seatLayerPickerLineStart,
-                    color: theme.colors.mutedText,
-                    fontFamily: theme.fontFamily,
-                    fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
-                    fontVariant: ['tabular-nums'],
-                    fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardPosition.weight),
-                  }, slots.cartCardText]}
-                >{props.position}</Text>
-              </SeatLayerCartCellCrossFade>
-            )
-            : null}
-          {props.place
-            ? (
-              <Text
-                accessible={false}
-                maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
-                style={[{
-                  ...seatLayerPickerLineStart,
-                  color: theme.colors.mutedText,
-                  fontFamily: theme.fontFamily,
-                  fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
-                  fontVariant: ['tabular-nums'],
-                  fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardPosition.weight),
-                }, slots.cartCardText]}
-                testID="seatlayer-cart-card-place"
-              >{props.place}</Text>
-            )
-            : null}
-          {props.notes.length > 0 ? <SeatLayerCartCardNotes notes={props.notes} theme={theme} /> : null}
-        </View>
-        <View style={{ width: 8 }} />
-        <SeatLayerCartCellCrossFade token={props.amountText}>
-          <Text
-            accessible={false}
-            maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
-            numberOfLines={1}
-            style={[{
-              color: theme.colors.text,
-              fontFamily: theme.fontFamily,
-              fontSize: seatLayerPickerTokens.type.cartCardAmount.size,
-              fontVariant: ['tabular-nums'],
-              fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardAmount.weight),
-            }, slots.cartCardText]}
-          >{props.amountText}</Text>
-        </SeatLayerCartCellCrossFade>
-      </Pressable>
-      {/* A HORIZONTAL PAIR, NOT A BORDERED COLUMN, and both boxes are the full
-          touch floor exactly — TIGHT, not a minimum: four points per card is
-          what puts the fourth card past the collapsed cap. */}
-      {props.onLocate
-        ? (
-          <CardAction
-            id="seatlayer-cart-card-locate"
-            label={props.locateLabel ?? ''}
-            onPress={props.onLocate}
-            slots={slots}
-            theme={theme}
-          ><EyeGlyph color={theme.colors.text} /></CardAction>
-        )
-        : null}
-      {props.onRemove
-        ? (
-          <CardAction
-            disabled={props.removing}
-            id="seatlayer-cart-card-remove"
-            label={props.removeLabel ?? ''}
-            onPress={props.onRemove}
-            slots={slots}
-            theme={theme}
-          >
+      <View>
+        <Pressable
+          accessible
+          accessibilityRole={props.onPress ? 'button' : 'text'}
+          accessibilityLabel={props.accessibilityLabel}
+          disabled={props.onPress === undefined}
+          onPress={props.onPress}
+          testID="seatlayer-cart-card-face"
+          style={{
+            flexDirection: 'row',
+            gap: size.cartCardMarkGap,
+            paddingStart: size.cartCardPadX,
+            paddingVertical: size.cartCardPadY,
+          }}
+        >
+          {/* In the middle of the name's first line, however many it takes. */}
+          <View style={{ height: seatLayerPickerScaledExtent(size.cartNameLineHeight, clamp), justifyContent: 'center' }}>
+            <CardMark held={props.held} color={props.categoryColor} theme={theme} />
+          </View>
+          <View accessible={false} style={{ flex: 1, gap: size.cartCardLineGap }}>
             <Text
               accessible={false}
-              maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
-              style={[{ color: theme.colors.text, fontFamily: theme.fontFamily, fontSize: 18 },
-                slots.cartCardActionButtonText]}
-            >×</Text>
-          </CardAction>
+              maxFontSizeMultiplier={clamp}
+              style={[{
+                ...seatLayerPickerLineStart,
+                color: theme.colors.text,
+                fontFamily: theme.fontFamily,
+                fontSize: seatLayerPickerTokens.type.cartCardName.size,
+                fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardName.weight),
+                marginEnd: size.cartCardPadX,
+                ...seatLayerCartLineHeight(size.cartNameLineHeight, slots.cartCardText),
+              }, slots.cartCardText]}
+            >{props.name}</Text>
+            <View style={{ alignItems: 'flex-end', flexDirection: 'row' }}>
+              <View style={{ flex: 1, marginEnd: 8 }}>
+                {facts.length > 0
+                  ? (
+                    <SeatLayerCartCellCrossFade token={facts.map(seatLayerCartFactText).join()}>
+                      <SeatLayerCartFactsLine
+                        facts={facts}
+                        nodeID="seatlayer-cart-card-facts"
+                        slot={slots.cartCardText}
+                        theme={theme}
+                      />
+                    </SeatLayerCartCellCrossFade>
+                  )
+                  : null}
+                {props.place
+                  ? (
+                    <SeatLayerCartFactsLine
+                      facts={[{ value: '', word: props.place }]}
+                      nodeID="seatlayer-cart-card-place"
+                      slot={slots.cartCardText}
+                      theme={theme}
+                    />
+                  )
+                  : null}
+              </View>
+              <SeatLayerCartCellCrossFade token={props.amountText}>
+                <Text
+                  accessible={false}
+                  maxFontSizeMultiplier={clamp}
+                  numberOfLines={1}
+                  style={[{
+                    color: theme.colors.text,
+                    fontFamily: theme.fontFamily,
+                    fontSize: seatLayerPickerTokens.type.cartCardAmount.size,
+                    fontVariant: ['tabular-nums'],
+                    fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardAmount.weight),
+                    ...seatLayerCartLineHeight(size.cartFactLineHeight, slots.cartCardText),
+                  }, slots.cartCardText]}
+                >{props.amountText}</Text>
+              </SeatLayerCartCellCrossFade>
+              <View style={{ width: actions === 0 ? size.cartCardPadX : actions * size.minimumHitTarget }} />
+            </View>
+          </View>
+        </Pressable>
+        {/* Over the lines, not between them: each is a whole touch target,
+            taller than a line, and in the row it would set the row's height. */}
+        <View pointerEvents="box-none" style={{ bottom: 0, end: 0, flexDirection: 'row', position: 'absolute' }}>
+          {props.onLocate
+            ? (
+              <CardAction
+                id="seatlayer-cart-card-locate"
+                label={props.locateLabel ?? ''}
+                onPress={props.onLocate}
+                slots={slots}
+              ><SeatLayerPickerUiGlyph color={theme.colors.mutedText} name="eye" size={size.cartActionIconSize} /></CardAction>
+            )
+            : null}
+          {props.onRemove
+            ? (
+              <CardAction
+                disabled={props.removing}
+                id="seatlayer-cart-card-remove"
+                label={props.removeLabel ?? ''}
+                onPress={props.onRemove}
+                slots={slots}
+              >
+                <SeatLayerPickerUiGlyph
+                  color={typeof removeInk?.color === 'string' ? removeInk.color : theme.colors.mutedText}
+                  name="close"
+                  size={removeInk?.fontSize ?? size.cartActionIconSize}
+                />
+              </CardAction>
+            )
+            : null}
+        </View>
+      </View>
+      {props.notes.length > 0
+        ? (
+          <Pressable
+            accessible={false}
+            disabled={props.onPress === undefined}
+            onPress={props.onPress}
+            style={{
+              paddingBottom: size.cartCardPadY,
+              paddingEnd: size.cartCardPadX,
+              paddingStart: size.cartCardPadX + markWidth + size.cartCardMarkGap,
+            }}
+          >
+            <SeatLayerCartCardNotes notes={props.notes} theme={theme} />
+          </Pressable>
         )
         : null}
     </View>
@@ -237,7 +257,6 @@ export function SeatLayerCartCardNotes({ notes, theme }: Readonly<{
         alignSelf: 'flex-start',
         borderTopColor: seatLayerPickerColorAlpha(theme.colors.divider, .72),
         borderTopWidth: seatLayerPickerLineWidth,
-        marginTop: seatLayerPickerTokens.size.cartNotePadTop,
         paddingTop: seatLayerPickerTokens.size.cartNotePadTop,
       }}
     >
@@ -284,8 +303,13 @@ export function seatLayerCartCardSpokenLabel(parts: Readonly<{
   ].filter((part): part is string => typeof part === 'string' && part.length > 0).join(', ');
 }
 
-/** One of the card's two actions: the glyph stays small, the target does not. */
-function CardAction({ children, disabled, id, label, onPress, slots, theme }: Readonly<{
+/**
+ * One of the card's two actions: the glyph stays small, the target does not.
+ *
+ * The target ends at the card's own edge, and the glyph stands in it on the
+ * middle of the card's last line.
+ */
+function CardAction({ children, disabled, id, label, onPress, slots }: Readonly<{
   children: React.ReactNode;
   disabled?: boolean;
   /** Not named `testID`: a composite carrying one is found before its host. */
@@ -293,8 +317,11 @@ function CardAction({ children, disabled, id, label, onPress, slots, theme }: Re
   label: string;
   onPress: () => void;
   slots: SeatLayerCartCardSlots;
-  theme: Theme;
 }>): React.ReactElement {
+  const target = size.minimumHitTarget;
+  // The middle of the last line, from the bottom of the target.
+  const middle = size.cartCardPadY +
+    seatLayerPickerScaledExtent(size.cartFactLineHeight, seatLayerPickerTypeScaleClamp('sheet')) / 2;
   return (
     <Pressable
       accessibilityRole="button"
@@ -303,40 +330,26 @@ function CardAction({ children, disabled, id, label, onPress, slots, theme }: Re
       disabled={disabled === true}
       onPress={onPress}
       testID={id}
-      style={{
-        alignItems: 'center',
-        height: seatLayerPickerTokens.size.minimumHitTarget,
-        justifyContent: 'center',
-        width: seatLayerPickerTokens.size.minimumHitTarget,
-      }}
+      style={{ height: target, width: target }}
     >
       <View
         accessible={false}
         style={[{
           alignItems: 'center',
           borderRadius: 8,
-          height: seatLayerPickerTokens.size.minimumHitTarget,
+          height: target,
           justifyContent: 'center',
-          width: seatLayerPickerTokens.size.minimumHitTarget,
+          paddingTop: Math.max(0, target - 2 * middle),
+          width: target,
         }, slots.cartCardActionButton]}
       >{children}</View>
     </Pressable>
   );
 }
 
-function EyeGlyph({ color }: Readonly<{ color: string }>): React.ReactElement {
-  return (
-    <View
-      accessible={false}
-      style={{
-        alignItems: 'center', borderColor: color, borderRadius: 9, borderWidth: 1.5,
-        height: 11, justifyContent: 'center', width: 18,
-      }}
-    >
-      <View style={{ backgroundColor: color, borderRadius: 2.2, height: 4.4, width: 4.4 }} />
-    </View>
-  );
-}
+/** How wide the two marks at the head of a card are drawn. */
+const dotSize = 9;
+const lockSize = 17;
 
 /**
  * What stands at the head of a card: the category colour, or the lock of a seat
@@ -355,10 +368,10 @@ function CardMark({ held, color, theme }: Readonly<{
       <View accessible={false} testID="seatlayer-cart-held-lock" style={{
         alignItems: 'center',
         backgroundColor: seatLayerPickerColorAlpha(theme.colors.accent, .18),
-        borderRadius: 8.5,
-        height: 17,
+        borderRadius: lockSize / 2,
+        height: lockSize,
         justifyContent: 'center',
-        width: 17,
+        width: lockSize,
       }}>
         {/* DRAWN, never an emoji: the platform paints U+1F512 in its own
             colours, so the one state with consequences arrived as a green and
@@ -385,10 +398,10 @@ function CardMark({ held, color, theme }: Readonly<{
     <View accessible={false} testID="seatlayer-cart-card-dot" style={{
       backgroundColor: color,
       borderColor: seatLayerPickerColorAlpha(theme.colors.text, .22),
-      borderRadius: 4.5,
+      borderRadius: dotSize / 2,
       borderWidth: seatLayerPickerLineWidth,
-      height: 9,
-      width: 9,
+      height: dotSize,
+      width: dotSize,
     }} />
   );
 }

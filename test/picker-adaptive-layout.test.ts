@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({ width: 320, height: undefined as number | unde
 
 vi.mock('react-native', () => ({
   I18nManager: { isRTL: false },
-  View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ width: state.width, height: state.height }),
+  View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, flatten: (value: unknown) => Object.assign({}, ...[value].flat(9).filter(Boolean)), hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ width: state.width, height: state.height }),
   StatusBar: 'StatusBar', Text: 'Text',
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }) },
 }));
@@ -151,23 +151,35 @@ describe('adaptive picker composition', () => {
     state.height = undefined;
   });
 
-  it('stands the status bar on the ground its ink is chosen for', async () => {
+  it('stands the status bar on the header’s own ground, over the 3D venue too', async () => {
     state.width = 320;
-    const ground = async (buyerView: string) => {
-      state.scope = scope({ snapshot: {
+    const ground = async (buyerView: string, change: Record<string, unknown> = {}, props: Record<string, unknown> = {}) => {
+      const base = scope({ snapshot: {
         categories: [], capabilities: ['venue3d'], event: { mode: 'live' }, sections: [],
         map: { floors: [], buyerView, rung: 'sections' },
       } });
+      state.scope = { ...base, ...change, resolvedTheme: {
+        ...base.resolvedTheme, colors: { ...base.resolvedTheme.colors, background: '#fdfdfd', surface: '#eeeeee' },
+        ...(change.resolvedTheme as object | undefined),
+      } };
       let tree!: TestRenderer.ReactTestRenderer;
       await act(async () => {
-        tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout }));
+        tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
+          onCheckout: checkout, safeAreaInsets: { bottom: 0, left: 0, right: 0, top: 20 }, ...props,
+        }));
       });
-      const style = [tree.root.findByProps({ testID: 'seatlayer-adaptive-safe-content' }).props.style].flat();
+      const strip = tree.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatlayer-status-bar-ground')[0];
+      const drawn = strip === undefined ? undefined : Object.assign({}, ...[strip.props.style].flat());
       await act(async () => { tree.unmount(); });
-      return style.find((entry) => entry?.backgroundColor !== undefined).backgroundColor;
+      return drawn;
     };
-    expect(await ground('map')).toBe('#fff');
-    expect(await ground('venue3d')).toBe(seatLayerPickerTokens.color.dark.surface);
+    expect(await ground('map')).toMatchObject({ backgroundColor: '#fdfdfd', height: 20, position: 'absolute', top: 0 });
+    expect(await ground('venue3d')).toMatchObject({ backgroundColor: '#fdfdfd' });
+    // A host that paints the header paints this strip with it.
+    expect(await ground('map', { styles: { headerContainer: { backgroundColor: '#123456' } } }))
+      .toMatchObject({ backgroundColor: '#123456' });
+    // With no header there is nothing to match, and the strip is not drawn.
+    expect(await ground('map', {}, { options: { chrome: { header: false } } })).toBeUndefined();
   });
 
   it('resolves generated phone/wide breakpoints and status interaction precedence', () => {
@@ -238,7 +250,7 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('keeps the map its line of controls while the foot says why an action was refused', async () => {
+  it('keeps the map its line of controls under the open list, with and without a refused action', async () => {
     state.width = 320;
     const snapshot = { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map', rung: 'seats', focusedSectionId: 's1' }, sections: [{ id: 's1', label: 'One' }] };
     const mapMinHeight = async (error: unknown) => {
@@ -254,7 +266,7 @@ describe('adaptive picker composition', () => {
     };
     // The open list gives way first: the map keeps the line its controls stand on.
     expect(await mapMinHeight(new Error('refused'))).toBe(60);
-    expect(await mapMinHeight(undefined)).toBeUndefined();
+    expect(await mapMinHeight(undefined)).toBe(60);
   });
 
   it('keeps one chart instance across a theme rebuild, uses the phone band, and collapses a pending sheet', async () => {
@@ -692,10 +704,10 @@ describe('adaptive picker composition', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { chrome: { floorStrip: false } } })); });
     const floor = tree.root.findByType('floor-selector' as any);
-    const floorStyle = floor.parent?.props.style[1] as { bottom: number };
-    // 0.9.1: the accessibility disc has moved into the map's control column, so
-    // the bottom-left corner is the floor selector's alone and it sits at the
-    // plain edge inset rather than stacked above a disc that is no longer there.
+    const floorStyle = floor.parent?.props.style[0][1] as { bottom: number };
+    // The accessibility disc is in the map's control column, so the corner is the
+    // level button's alone. Its target is as much lower than the button opposite
+    // as it is taller, so that the two are in line.
     expect(tree.root.findAllByType('accessibility' as any)).toHaveLength(0);
     expect(floorStyle.bottom).toBe(10);
     // The dock's 52 px is gone from the phone band: no dock, no lift (§3.6).
@@ -995,14 +1007,16 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('draws the level chips, and the list only where an app turns them off or draws its own', async () => {
+  it('draws the level button on a phone and the strip in the wide panel, unless an app says otherwise', async () => {
     state.width = 320;
     state.scope = scope({
       snapshot: { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [{ id: 'ground' }, { id: 'upper' }], buyerView: 'map' } },
     });
     const count = async (props: object) => {
       let tree!: TestRenderer.ReactTestRenderer;
-      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, ...props })); });
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
+          onCheckout: checkout, safeAreaInsets: { bottom: 0, left: 0, right: 0, top: 20 }, ...props,
+        })); });
       const drawn = () => [tree.root.findAllByType('floors' as any).length, tree.root.findAllByType('floor-selector' as any).length];
       const phone = drawn();
       await act(async () => { measure(tree, 900); });
@@ -1011,10 +1025,26 @@ describe('adaptive picker composition', () => {
       state.width = 320;
       return { phone, wide };
     };
-    expect(await count({})).toEqual({ phone: [1, 0], wide: [1, 0] });
+    expect(await count({})).toEqual({ phone: [0, 1], wide: [1, 0] });
+    expect(await count({ options: { chrome: { floorStrip: true } } })).toEqual({ phone: [1, 0], wide: [1, 0] });
     expect(await count({ options: { chrome: { floorStrip: false } } })).toEqual({ phone: [0, 1], wide: [0, 1] });
     expect(await count({ options: { chrome: { floorSelector: false } } })).toEqual({ phone: [1, 0], wide: [1, 0] });
     expect(await count({ builders: { floorStrip: () => null } })).toEqual({ phone: [0, 1], wide: [0, 0] });
+  });
+
+  it('takes the level button off the map while a card asks about a seat', async () => {
+    state.width = 320;
+    const levels = { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [{ id: 'ground' }, { id: 'upper' }], buyerView: 'map' } };
+    const corner = async (over: object) => {
+      state.scope = scope({ snapshot: levels, ...over });
+      let tree!: TestRenderer.ReactTestRenderer;
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+      const { pointerEvents, importantForAccessibility, style } = tree.root.findByType('floor-selector' as any).parent!.props;
+      await act(async () => { tree.unmount(); });
+      return [pointerEvents, importantForAccessibility, Object.assign({}, ...[style].flat(3)).opacity];
+    };
+    expect(await corner({})).toEqual(['box-none', 'auto', undefined]);
+    expect(await corner({ pendingSeat: { id: 'seat-1', label: 'A-1' } })).toEqual(['none', 'no-hide-descendants', 0]);
   });
 
   it('uses normalized parent-safe geometry for the breakpoint and all modal surfaces', async () => {
@@ -1096,6 +1126,21 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('keeps the prices over the 3D venue, on the phone and in the panel', async () => {
+    for (const width of [320, 1024]) {
+      state.width = width;
+      state.scope = scope({ snapshot: {
+        categories: [{ notForSale: false }], capabilities: ['venue3d'], event: { mode: 'live' }, sections: [],
+        map: { floors: [], buyerView: 'venue3d' },
+      } });
+      let tree!: TestRenderer.ReactTestRenderer;
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+      expect(tree.root.findAllByType('legend' as any)).toHaveLength(1);
+      await act(async () => { tree.unmount(); });
+    }
+    state.width = 320;
+  });
+
   it('reserves a same-row top-left overview target before the price rail', async () => {
     const current = scope({
       snapshot: {
@@ -1107,7 +1152,7 @@ describe('adaptive picker composition', () => {
     state.scope = current;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
-      onCheckout: checkout, options: { chrome: { overview: true } },
+      onCheckout: checkout, options: { chrome: { floorStrip: true, overview: true } },
     })); });
     const badgeRail = tree.root.findByType('test-badge' as any).parent!;
     await act(async () => { badgeRail.props.onLayout({ nativeEvent: { layout: { width: 72 } } }); });
@@ -1134,7 +1179,7 @@ describe('adaptive picker composition', () => {
     state.scope = current;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
-      onCheckout: checkout, options: { chrome: { overview: true } },
+      onCheckout: checkout, options: { chrome: { floorStrip: true, overview: true } },
     })); });
     const controls = tree.root.findByType('controls' as any);
     expect(tree.root.findAllByType('legend' as any)).toHaveLength(1);
@@ -1420,7 +1465,9 @@ describe('the wide layout’s side panel', () => {
       snapshot: { sessionId: 'runtime', revision: 1, categories: [], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView } },
     });
     let tree!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, ...props })); });
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
+          onCheckout: checkout, safeAreaInsets: { bottom: 0, left: 0, right: 0, top: 20 }, ...props,
+        })); });
     await act(async () => { measure(tree, 920); });
     return tree;
   }
@@ -1446,7 +1493,7 @@ describe('the wide layout’s side panel', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('is dark beside the 3D venue, as everything standing in it is', async () => {
+  it('keeps the picker’s own look beside the 3D venue', async () => {
     const ground = async (view: string) => {
       const tree = await panel(view);
       const style = flat(tree.root.findByProps({ testID: 'seatlayer-wide-rail' }).props.style);
@@ -1454,7 +1501,7 @@ describe('the wide layout’s side panel', () => {
       return style.backgroundColor;
     };
     expect(await ground('map')).toBe('#ffffff');
-    expect(await ground('venue3d')).toBe(seatLayerPickerTokens.color.dark.surface);
+    expect(await ground('venue3d')).toBe('#ffffff');
   });
 
   it('keeps an app’s own parts in it', async () => {

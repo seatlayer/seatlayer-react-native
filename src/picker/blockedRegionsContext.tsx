@@ -162,6 +162,8 @@ export interface SeatLayerPickerBlockedRegionProps extends PropsWithChildren {
   readonly enabled?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly pointerEvents?: ViewStyle['pointerEvents'];
+  /** Keeps the place, and takes what is in it from the eye, the hand and the screen reader. */
+  readonly hidden?: boolean;
 }
 
 /**
@@ -177,9 +179,12 @@ export function SeatLayerPickerBlockedRegion(
     <View
       collapsable={false}
       onLayout={binding.onLayout}
-      pointerEvents={props.pointerEvents ?? 'box-none'}
+      pointerEvents={props.hidden ? 'none' : props.pointerEvents ?? 'box-none'}
       ref={binding.ref as never}
-      style={props.style}
+      style={props.hidden ? [props.style, { opacity: 0 }] : props.style}
+      {...(props.hidden
+        ? { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const }
+        : null)}
     >
       {props.children}
     </View>

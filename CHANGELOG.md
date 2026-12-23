@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+**A calmer look**
+
+- **One compact seat card:** "Stalls D · Row D · Seat 6" after a dot in the
+  category's colour, the price at the end, the category small under it, and one
+  row with a cross, `See it in 3D` and `Add seat`. The three labelled cells and
+  the band in the category's colour are gone. The cross is still called Cancel
+  for a screen reader. A long section name wraps, and the row and the seat stay
+  together on a line of their own. Each ticket type says its own price, so the
+  first line leaves the price to them. The Remove card shows a bin on its
+  button.
+- **A tablet's seat card stands beside its seat** and never covers it. It stood
+  in the middle of the map. The map keeps its colours behind it.
+- **Cart lines that say the whole place.** The first line is the section's name
+  after the category's dot, and it wraps where it is long. Under it stand
+  "Row D · Seat 6", the price and the `×`, so the seat number is never cut. A
+  table, a whole suite and a standing area take the same two lines. A ticket
+  type the buyer chose ends the line. A screen reader hears the same words.
+- **The open cart list on a phone held sideways** leaves the map its top line, so
+  the `Map | 3D` switch stays in reach, and the list scrolls in the room left.
+- **For a cart of your own:** `SeatLayerCartCard` takes `facts`, a list of
+  `SeatLayerCartCardFact` with a `word` and a `value`, for its second line.
+  `position` works as before.
+- **Lighter buttons on the map.** The round buttons and the `Map | 3D` switch
+  are white, or raised dark on a dark map, with a soft shadow and no dark
+  outline. The buttons are 40 across (they were 36), and a button with nothing
+  to do is faded as a whole. Where the device asks for more contrast, the
+  outline is there in the text colour. The button for the whole venue shows the
+  corners of a frame.
+- **One small level button on a phone.** A venue with levels has a button in the
+  map's lower corner with the name of the level, for example "All levels", and a
+  press opens the list. Android's Back button and a tap beside the list close
+  it. The wide strip across the top of the map is gone, so the venue has that
+  room. `chrome: { floorStrip: true }` puts the strip back. A tablet keeps the
+  strip in its side panel, and your own `floorStrip` builder is drawn as before.
+  The button takes the styles `floorStripContainer`, `floorChip` and
+  `floorChipText`. `SeatLayerPickerFloorSelector` in a layout of your own is
+  this button too.
+- **The picker keeps your light or dark look in 3D.** The header, the prices, the
+  cart with its button, the tablet's side panel, the `Map | 3D` switch and the
+  device's status bar turned dark in the 3D venue. They now stay as they are over
+  the map, and the prices stay in view. Only the scene's own controls are dark
+  glass.
+- **The status bar stands on the header's colour,** also where your theme or
+  `headerContainer` sets it.
+- **"All levels"** names the view of all levels at once, in every language of the
+  picker. It read "All floors".
+
 **Events with a waiting line**
 
 These need a map that offers the waiting line (`waiting-line-v1`). With an older
@@ -72,6 +119,8 @@ These need a map that offers whole suites (`whole-suites-v1`).
 
 - **A tap beside the seat card gives the seat back,** on the map and in the 3D
   venue. Beside the Remove card, the tap keeps the seat in the cart.
+- **A swipe down closes a phone's seat card** as its Cancel does. The card follows
+  the finger and goes back to its place after a short pull.
 - **Android's Back button closes the Remove card** and keeps the seat. Before, it
   zoomed the map out behind the card.
 - **Tablets have the Remove card.** Before, a second tap on a seat in the cart
@@ -84,7 +133,6 @@ These need a map that offers whole suites (`whole-suites-v1`).
   scroll above it. Before, it stood edge to edge right under the last ticket,
   and there was no total. `peekSummaryText` styles the number of tickets here
   too.
-- **The panel is dark beside the 3D venue,** like the parts inside it.
 - **The `Map | 3D` switch keeps its own width** next to a longer button.
 
 ## 0.7.1

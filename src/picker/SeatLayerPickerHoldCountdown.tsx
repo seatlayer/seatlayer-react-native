@@ -7,7 +7,7 @@ import {
   seatLayerHoldExpiring,
   seatLayerHoldPillDrawn,
 } from './holdCountdownAnnounce';
-import { resolveSeatLayerPickerMapChromeTheme, seatLayerPickerColorAlpha } from './mapChromeTheme';
+import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import {
   resolveSeatLayerPickerStyles,
@@ -207,7 +207,7 @@ export function SeatLayerPickerHoldCountdown(
   props: SeatLayerPickerHoldCountdownProps,
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   const lineDown = useSeatLayerPickerLineDown(scope.controller);
   const { turn, ...counted } = useSeatLayerPickerHeaderClock(scope);
   return <SeatLayerPickerHoldCountdownView

@@ -30,7 +30,7 @@ describe('ready-made picker options and part builders', () => {
     expect(phone.layout).toBe('adaptive');
     expect(phone.resolvedLayout).toBe('phone');
     expect(phone.chrome).toEqual({
-      header: true, priceLegend: true, floorSelector: true, floorStrip: true, mapControls: true,
+      header: true, priceLegend: true, floorSelector: true, floorStrip: false, mapControls: true,
       overview: false, zoom: false, colorblind: false, fit: true, map3D: true,
       accessibility: true, cartSheet: true, showDockBar: false, dock: false, confirmCard: true,
       showExtendHoldPrompt: false,
@@ -40,7 +40,7 @@ describe('ready-made picker options and part builders', () => {
     // §3.6: the dock bar is now off by default on EVERY width, so unlike the
     // extend prompt it does not come back on wide.
     expect(wide.chrome).toMatchObject({
-      header: true, overview: true, zoom: true, colorblind: true,
+      header: true, overview: true, zoom: true, colorblind: true, floorStrip: true,
       showDockBar: false, dock: false, showExtendHoldPrompt: true,
     });
     expect(resolveSeatLayerPickerChromeOptions({ showDockBar: true }, 'phone'))
@@ -143,6 +143,14 @@ describe('ready-made picker options and part builders', () => {
     const chrome = resolveSeatLayerPickerChromeOptions({ floorSelector: false, floorStrip: true });
     expect(chrome).toMatchObject({ floorSelector: false, floorStrip: true });
     expect(chrome).not.toHaveProperty('floors');
+  });
+
+  it('gives a phone the level strip only where the app asks for it, or has no level button', () => {
+    const strip = (input: object, layout: 'phone' | 'wide') => resolveSeatLayerPickerChromeOptions(input, layout).floorStrip;
+    expect([strip({}, 'phone'), strip({}, 'wide')]).toEqual([false, true]);
+    expect([strip({ floorStrip: true }, 'phone'), strip({ floorStrip: true }, 'wide')]).toEqual([true, true]);
+    expect([strip({ floorStrip: false }, 'phone'), strip({ floorStrip: false }, 'wide')]).toEqual([false, false]);
+    expect(strip({ floorSelector: false }, 'phone')).toBe(true);
   });
 
   it('ignores hostile, inherited, array and invalid option values and freezes resolved layers', () => {

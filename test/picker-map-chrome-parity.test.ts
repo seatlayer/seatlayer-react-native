@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('react-native', () => ({
-  I18nManager: { isRTL: false }, Pressable: 'Pressable', Text: 'Text', View: 'View',
+  I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', Text: 'Text', View: 'View',
   StyleSheet: { create: <T,>(value: T) => value, flatten: (value: unknown) => value, hairlineWidth: 1 },
 }));
 let accessAvailable = false;
@@ -36,7 +36,7 @@ import {
   SeatLayerPickerBlockedRegionProvider,
 } from '../src/picker/blockedRegionsContext';
 import { SeatLayerPickerBlockedRegionRegistry } from '../src/picker/blockedRegions';
-import { seatLayerPickerMapChromeGround } from '../src/picker/mapChromeTheme';
+import { seatLayerPickerMapPlate } from '../src/picker/mapPlate';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 const layout = {
@@ -93,6 +93,12 @@ async function render(props: object = {}): Promise<ReactTestRenderer> {
   return renderer;
 }
 
+/** The plate a map button is drawn on. */
+function paintOf(renderer: ReactTestRenderer, label: string): Record<string, any> {
+  const button = renderer.root.findByProps({ accessibilityLabel: label });
+  return Object.assign({}, ...button.findAllByType('View' as never)[0]!.props.style.flat(4));
+}
+
 describe('how many discs one column has room for', () => {
   const discs = (mapHeight: number | undefined, viewControl = true, bottom = 12) =>
     seatLayerMapDiscsPerColumn({ mapHeight, bottom, viewControl, discSize: 36 });
@@ -126,20 +132,32 @@ describe('3.5 map corner controls', () => {
     expect(seatLayerPickerTokens.size.mapAnchorGap).toBe(12);
   });
 
-  it('gives a disc its own ground, never the panel plate it is drawn beside', async () => {
+  it('draws a button on a plate of the map, never on the panel plate beside it', async () => {
     setup('light');
     const light = await render();
-    const disc = light.root.findByProps({ accessibilityLabel: 'fitWholeVenue' });
-    const paint = disc.findAllByType('View' as never)[0]!;
-    expect(paint.props.style[0]).toMatchObject({
+    const paint = paintOf(light, 'fitWholeVenue');
+    expect(paint).toMatchObject({
       backgroundColor: seatLayerPickerTokens.color.light.chrome,
       borderColor: seatLayerPickerTokens.color.light.chromeLine,
-      height: seatLayerPickerTokens.size.mapControlSize,
+      height: 40,
+      width: 40,
+      shadowOffset: { height: seatLayerPickerTokens.size.mapControlShadowDrop, width: 0 },
+      shadowRadius: seatLayerPickerTokens.size.mapControlShadowBlur / 2,
     });
-    expect(seatLayerPickerMapChromeGround({ themeMode: 'dark' } as never)).toEqual({
-      ground: seatLayerPickerTokens.color.dark.chrome,
-      line: seatLayerPickerTokens.color.dark.chromeLine,
+    expect(seatLayerPickerMapPlate({ themeMode: 'dark', colors: {} } as never, false)).toMatchObject({
+      backgroundColor: seatLayerPickerTokens.color.dark.chrome,
+      borderColor: seatLayerPickerTokens.color.dark.chromeLine,
     });
+  });
+
+  it('draws the edge in the text colour where more contrast is asked for', () => {
+    const theme = { themeMode: 'light', colors: { accent: '#0066FF', text: '#111111' } } as never;
+    expect(seatLayerPickerMapPlate(theme, true).borderColor).toBe('#111111');
+    expect(seatLayerPickerMapPlate(theme, true, { active: true }).borderColor).toBe('#111111');
+    // A button whose choice is on is tinted with the accent.
+    const active = seatLayerPickerMapPlate(theme, false, { active: true });
+    expect(active.backgroundColor).not.toBe(seatLayerPickerTokens.color.light.chrome);
+    expect(active.borderColor).toBe('rgba(0, 102, 255, 0.52)');
   });
 
   it('holds the two halves inside the track, each a stadium of its own', async () => {
@@ -227,22 +245,40 @@ describe('3.5 map corner controls', () => {
       .toBeGreaterThan(0);
   });
 
-  it('dims a disc in place: its ground stays, the ink and ring step back, the shadow goes', async () => {
+  it('fades a disabled button as a whole, in its place, and lays it flat', async () => {
     setup('light', { focusedSectionId: undefined, atVenueFit: true });
     const renderer = await render({ compact: false, showZoomControls: true });
     const back = renderer.root.findByProps({ accessibilityLabel: 'zoomOut' });
     expect(back.props.accessibilityState.disabled).toBe(true);
-    const paint = back.findAllByType('View' as never)[0]!.props.style[0];
-    // The GROUND is untouched — a wash over the whole disc read as a grey blot
-    // on the light map and vanished on the dark one.
-    expect(paint.backgroundColor).toBe(seatLayerPickerTokens.color.light.chrome);
-    expect(paint.shadowOpacity).toBe(0);
-    expect(paint.elevation).toBe(0);
-    expect(paint.borderColor).not.toBe(seatLayerPickerTokens.color.light.chromeLine);
-    const ink = back.findAllByType('View' as never)[1]!.props.style;
-    expect(ink.opacity).toBe(seatLayerPickerTokens.opacity.mapControlDisabled);
-    // Never a press-time wash: the disc says it cannot be pressed by itself.
-    expect(back.props.style({ pressed: false }).opacity).toBe(1);
+    expect(back.props.style({ pressed: false }).opacity)
+      .toBe(seatLayerPickerTokens.opacity.mapControlDisabled);
+    const paint = paintOf(renderer, 'zoomOut');
+    expect(paint).toMatchObject({
+      backgroundColor: seatLayerPickerTokens.color.light.chrome, elevation: 0, shadowOpacity: 0,
+    });
+    // Its neighbour can be pressed, so it stands at full strength.
+    expect(renderer.root.findByProps({ accessibilityLabel: 'zoomIn' })
+      .props.style({ pressed: false }).opacity).toBe(1);
+    expect(paintOf(renderer, 'zoomIn').shadowOpacity).toBeGreaterThan(0);
+  });
+
+  it('keeps a button at full strength for the moment the picker is at work', async () => {
+    setup();
+    scope.isBusy = true;
+    const renderer = await render();
+    const home = renderer.root.findByProps({ accessibilityLabel: 'fitWholeVenue' });
+    expect(home.props.disabled).toBe(true);
+    expect(home.props.style({ pressed: false }).opacity).toBe(1);
+  });
+
+  it('hides the wide column while a card asks, and keeps its place', async () => {
+    setup();
+    const asking = await render({ cardAsking: true, compact: false, showZoomControls: true });
+    const column = asking.root.findAllByType('View' as never)[0]!;
+    expect(column.props.pointerEvents).toBe('none');
+    expect(column.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(Object.assign({}, ...column.props.style.flat(4))).toMatchObject({ opacity: 0 });
+    expect(asking.root.findAllByProps({ accessibilityLabel: 'zoomIn' }).length).toBeGreaterThan(0);
   });
 
   it('draws no \u2212 on the phone, and keeps the whole-venue disc live at the fit pose', async () => {
@@ -325,7 +361,7 @@ describe('3.5 map corner controls', () => {
       expect(row.props.style).toMatchObject({
         flexDirection: 'row',
         // The disc's bed is part of the gap: it stands in the middle of 44.
-        gap: seatLayerPickerTokens.size.accessStepGap - 4,
+        gap: seatLayerPickerTokens.size.accessStepGap - seatLayerPickerMapControlsDiscBed,
       });
     }
   });

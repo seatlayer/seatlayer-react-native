@@ -9,7 +9,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
@@ -116,8 +115,7 @@ function SectionNavigatorCurrent({
       }
     });
   };
-  // The panel it stands in is dark beside the 3D venue, and so are its buttons.
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   const target = seatLayerPickerTokens.size.minimumHitTarget;
   const actionBusy = scope.isBusy || busy;
   const active = scope.snapshot?.map.focusedSectionId;

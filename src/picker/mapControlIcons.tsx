@@ -1,7 +1,8 @@
 import React from 'react';
-import { I18nManager, View, type ViewStyle } from 'react-native';
+import { I18nManager, View } from 'react-native';
 
 import { seatLayerPickerDrawnShape } from './drawnShape';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
 
 /**
  * The zoom glyphs, measured off the reference frame rather than drawn to a
@@ -69,39 +70,7 @@ export function SeatLayerPickerBackIcon({ color }: { readonly color: string }): 
   );
 }
 
+/** The four corners of a frame: the venue, whole. */
 export function SeatLayerPickerFocusCornersIcon({ color }: { readonly color: string }): React.ReactElement {
-  const corner = (position: ViewStyle, rotate: string) => (
-    <View
-      key={rotate}
-      style={[
-        {
-          borderColor: color,
-          borderLeftWidth: 2,
-          borderTopWidth: 2,
-          height: 7,
-          position: 'absolute',
-          transform: [{ rotate }],
-          width: 7,
-        },
-        position,
-      ]}
-    />
-  );
-  return (
-    <View style={[seatLayerPickerDrawnShape, { height: 16, width: 16 }]}>
-      {corner({ left: 0, top: 0 }, '0deg')}
-      {corner({ right: 0, top: 0 }, '90deg')}
-      {corner({ bottom: 0, right: 0 }, '180deg')}
-      {corner({ bottom: 0, left: 0 }, '270deg')}
-      <View style={{
-        backgroundColor: color,
-        borderRadius: 2,
-        height: 4,
-        left: 6,
-        position: 'absolute',
-        top: 6,
-        width: 4,
-      }} />
-    </View>
-  );
+  return <SeatLayerPickerUiGlyph color={color} name="frame" size={20} />;
 }

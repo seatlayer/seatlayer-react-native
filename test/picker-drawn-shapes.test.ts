@@ -25,7 +25,6 @@ vi.mock('react-native', () => ({
 
 import { I18nManager } from 'react-native';
 import { SeatLayerPickerAccessIcon } from '../src/picker/accessibilityIcon';
-import { ConfirmAnswerMark, ConfirmCubeGlyph } from '../src/picker/confirmCardParts';
 import { seatLayerPickerDrawnShape, seatLayerPickerJoinedLetters, seatLayerPickerScreenSides } from '../src/picker/drawnShape';
 import { SeatLayerPickerBackIcon, SeatLayerPickerFocusCornersIcon } from '../src/picker/mapControlIcons';
 import { SeatLayerVenue3DChromeView } from '../src/picker/SeatLayerVenue3DChrome';
@@ -63,9 +62,6 @@ const venue = (targeted: boolean) => React.createElement(SeatLayerVenue3DChromeV
 describe('drawn shapes in a right-to-left interface', () => {
   const shapes: ReadonlyArray<readonly [string, () => React.ReactElement, number]> = [
     ['the back arrow', () => React.createElement(SeatLayerPickerBackIcon, { color }), 1],
-    ['the four corners of the fit button', () => React.createElement(SeatLayerPickerFocusCornersIcon, { color }), 4],
-    ['the tick on the seat card', () => React.createElement(ConfirmAnswerMark, { color, mode: 'add' }), 1],
-    ['the cube on the seat card', () => React.createElement(ConfirmCubeGlyph, { color, label: '3D' }), 2],
     ['the 3D bar with a seat', () => venue(true), 6],
     ['the 3D bar without one', () => venue(false), 4],
   ];
@@ -83,6 +79,21 @@ describe('drawn shapes in a right-to-left interface', () => {
   ])('%s is the same mark either way', (_name, shape) => {
     const first = render(shape).findAll((node) => typeof node.type === 'string' && (node.type as string) !== 'Root')[0]!;
     expect(style(first).direction).toBe('ltr');
+  });
+
+  it('the four corners of the fit button are one mark, so they open inwards either way', () => {
+    for (const way of [false, true]) {
+      rtl(way);
+      const mark = render(React.createElement(SeatLayerPickerFocusCornersIcon, { color }));
+      expect(mark.findAll((node) => (node.type as unknown) === 'View')).toHaveLength(0);
+      expect(style(mark.findAll((node) => (node.type as unknown) === 'Image')[0]!)).toMatchObject({ height: 20, tintColor: color, width: 20 });
+    }
+  });
+
+  it('the leaning wheelchair is one mark, not a figure put together from boxes', () => {
+    const mark = render(React.createElement(SeatLayerPickerAccessIcon, { color, size: 20, variant: 'forward' } as any));
+    expect(mark.findAll((node) => (node.type as unknown) === 'View')).toHaveLength(1);
+    expect(style(mark.findAll((node) => (node.type as unknown) === 'Image')[0]!)).toMatchObject({ height: 20, tintColor: color, width: 20 });
   });
 
   it('only the back arrow is turned round with the reading direction', () => {
@@ -104,7 +115,7 @@ describe('drawn shapes in a right-to-left interface', () => {
 
   it('every other shape, and what stands at a point of the map, keeps its sides', () => {
     const folder = fileURLToPath(new URL('../src/picker/', import.meta.url));
-    for (const name of ['SeatLayerDockBar.tsx', 'SeatLayerBestSeatsForm.tsx', 'SeatLayerPickerFloorSelector.tsx',
+    for (const name of ['SeatLayerDockBar.tsx', 'SeatLayerBestSeatsForm.tsx',
       'SpotlightGlass.tsx', 'SeatLayerSelectionFlight.tsx']) {
       const source = readFileSync(folder + name, 'utf8');
       expect(source.match(/seatLayerPickerDrawnShape\b(?!,? ?.*from)/g)).toHaveLength(1);

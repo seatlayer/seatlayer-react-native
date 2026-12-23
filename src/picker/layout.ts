@@ -7,7 +7,17 @@ export type SeatLayerPickerLayout = Readonly<{
   [Key in keyof SeatLayerPickerGeneratedSize]: number;
 }>;
 
-export type SeatLayerPickerLayoutOverrides = Partial<SeatLayerPickerLayout>;
+/** Sizes of parts the seat card no longer has. They are still accepted, and size nothing. */
+type SeatLayerPickerRetiredLayoutKey =
+  | 'confirm3dSquareFontSize' | 'confirmBandNameFontSize' | 'confirmBandPadBottom' | 'confirmBandPadLeading'
+  | 'confirmBandPadTop' | 'confirmBandPadTrailing' | 'confirmBandPriceFontSize' | 'confirmIdentityKeyFontSize'
+  | 'confirmIdentityLongSectionFontSize' | 'confirmIdentityValueFontSize' | 'confirmImmersiveBandPadX'
+  | 'confirmImmersiveBandPadY' | 'confirmImmersiveBandPriceFontSize' | 'confirmImmersiveCellBottom'
+  | 'confirmImmersiveCellSide' | 'confirmImmersiveCellTop' | 'confirmImmersiveSectionFontSize'
+  | 'confirmImmersiveValueFontSize' | 'confirmSectionShortMax';
+
+export type SeatLayerPickerLayoutOverrides =
+  Partial<SeatLayerPickerLayout> & Partial<Readonly<Record<SeatLayerPickerRetiredLayoutKey, number>>>;
 
 export const seatLayerPickerDefaultLayout: SeatLayerPickerLayout = Object.freeze({
   ...seatLayerPickerTokens.size,

@@ -1,7 +1,6 @@
 import React, { useMemo, useRef, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { focusedPickerSection, usePickerSingleFlight } from './pickerNavigation';
 import {
   seatLayerPickerMapCanStepOut,
@@ -153,7 +152,7 @@ function StandaloneButton({
     [componentSlots, scope.styles],
   );
   if (!actionAvailable(scope, action)) return null;
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   // Absent is never "no": only a reading the engine actually reported dims a
   // disc, and the whole-venue control is never dimmed at all.
   const stateDisabled = action === 'zoomIn' && scope.snapshot?.map.canZoomIn === false ||
@@ -164,7 +163,8 @@ function StandaloneButton({
     action === 'navigation';
   return <SeatLayerMapControlButtonView
     active={active}
-    enabled={!scope.isBusy && !busy && !stateDisabled}
+    busy={scope.isBusy || busy}
+    enabled={!stateDisabled}
     label={actionLabel(scope, action, label)}
     onPress={() => {
       request.current = Object.freeze({ controller: scope.controller, sessionId: scope.sessionId });
@@ -175,7 +175,7 @@ function StandaloneButton({
     selected={action === 'colorblind' || action === 'toggleView' ? active : undefined}
     target={scope.resolvedTheme.layout.minimumHitTarget}
     theme={theme}
-  >{actionIcon(scope, action, theme.colors.text)}</SeatLayerMapControlButtonView>;
+  >{actionIcon(scope, action, active ? theme.colors.accent : theme.colors.text)}</SeatLayerMapControlButtonView>;
 }
 
 /** Map / real venue-3D segmented control for custom compositions. */
@@ -214,7 +214,7 @@ export function SeatLayerPickerViewModeControl(
     strings={scope.strings}
     style={props.style}
     target={scope.resolvedTheme.layout.minimumHitTarget}
-    theme={resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot)}
+    theme={scope.resolvedTheme}
   />;
 }
 
