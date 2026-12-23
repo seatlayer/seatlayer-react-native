@@ -7,9 +7,10 @@ import { openCell, stopClock } from './open';
 
 /**
  * The seat card's two answers in every language the picker speaks, on the
- * narrowest phones, at the largest text: Cancel prints whole, and the primary
- * answer fits at the smallest size it may shrink to. A browser does not shrink
- * text to fit, so that answer is checked at its full width.
+ * narrowest phones, at the largest text: `See it in 3D` prints whole, and the
+ * primary answer fits at the smallest size it may shrink to. A browser does not
+ * shrink text to fit, so that answer is checked at its full width. Cancel is a
+ * cross in a square that is never narrower than a finger.
  */
 const rightToLeft = new Set(['ar', 'fa', 'he']);
 const phones = upright.filter((screen) => screen.name === '320' || screen.name === '390');
@@ -38,20 +39,22 @@ function readAnswers({ rtl, shrink }: { rtl: boolean; shrink: number }): { cut: 
   const cut: string[] = [];
   const answer = (id: string) => document.querySelector(`[data-testid=${id}]`);
   const words = (id: string) => answer(id)?.querySelector('[dir=auto]');
-  const cancel = words('seatLayerConfirmCancel');
+  const cancel = answer('seatLayerConfirmCancel');
+  const look = words('seatLayerConfirm3dSquare');
   const primary = words('seatLayerConfirmPrimary');
   if (!cancel || !primary) return { cut: ['no seat card'], stacked: false };
-  if (cancel.scrollWidth > cancel.clientWidth + 1) cut.push(`Cancel ${cancel.scrollWidth} in ${cancel.clientWidth}`);
+  if (look && look.scrollWidth > look.clientWidth + 1) cut.push(`See it in 3D ${look.scrollWidth} in ${look.clientWidth}`);
   if (primary.scrollWidth * shrink > primary.clientWidth + 1) {
     cut.push(`the primary answer ${primary.scrollWidth} at ${shrink} in ${primary.clientWidth}`);
   }
-  const cancelBox = answer('seatLayerConfirmCancel')!.getBoundingClientRect();
+  const cancelBox = cancel.getBoundingClientRect();
+  if (cancelBox.width < 44 || cancelBox.height < 44) cut.push(`Cancel ${cancelBox.width} by ${cancelBox.height}`);
   const primaryBox = answer('seatLayerConfirmPrimary')!.getBoundingClientRect();
   const stacked = primaryBox.bottom <= cancelBox.top + 1;
   const square = answer('seatLayerConfirm3dSquare')?.getBoundingClientRect();
-  // The square leads Cancel in the reading direction, stacked or not.
-  if (square && (rtl ? square.left < cancelBox.right - 1 : square.right > cancelBox.left + 1)) {
-    cut.push('the 3D square after Cancel');
+  // Cancel leads the row in the reading direction, stacked or not.
+  if (square && (rtl ? square.right > cancelBox.left + 1 : square.left < cancelBox.right - 1)) {
+    cut.push('the 3D button before Cancel');
   }
   return { cut, stacked };
 }
