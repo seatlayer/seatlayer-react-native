@@ -24,8 +24,8 @@ import {
   isSeatLayerCartActionCurrent,
   projectSeatLayerCartSheet,
 } from './cartSheetUi';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { supportsSeatLayerPickerSurface } from './surfaces';
+import type { SeatLayerPickerThemeData } from './theme';
 import {
   resolveSeatLayerPickerStyles,
   sanitizeSeatLayerPickerStyle,
@@ -148,7 +148,7 @@ export function SeatLayerBestSeatsForm(props: SeatLayerBestSeatsFormProps): Reac
   const count = Math.min(Math.max(1, quantity), maximum);
   const allowed = !submitting && bestAvailableAllowed(scope);
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, snapshot);
+  const theme = scope.resolvedTheme;
 
   const closeChoice = () => {
     choice?.handle?.dismiss();
@@ -382,7 +382,7 @@ function BestSeatsStepper({ allowed, count, maximum, onDecrease, onIncrease, sco
   onDecrease: () => void;
   onIncrease: () => void;
   scope: Scope;
-  theme: ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
+  theme: SeatLayerPickerThemeData;
 }>): React.ReactElement {
   const decreaseDisabled = !allowed || count <= 1;
   const increaseDisabled = !allowed || count >= maximum;
@@ -399,7 +399,7 @@ function BestSeatsStepper({ allowed, count, maximum, onDecrease, onIncrease, sco
  * over a third, and sets the glyph at fourteen — a thumb finds the key without
  * looking, and the pair reads as a control rather than as two characters.
  */
-function StepperButton({ label, disabled, onPress, children, theme }: Readonly<{ label: string; disabled: boolean; onPress: () => void; children: string; theme: ReturnType<typeof resolveSeatLayerPickerMapChromeTheme> }>): React.ReactElement {
+function StepperButton({ label, disabled, onPress, children, theme }: Readonly<{ label: string; disabled: boolean; onPress: () => void; children: string; theme: SeatLayerPickerThemeData }>): React.ReactElement {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} hitSlop={stepKeyReach} style={{ alignItems: 'center', justifyContent: 'center', minHeight: stepKeySize, width: stepKeySize }}>
     <View pointerEvents="none" style={{ alignItems: 'center', backgroundColor: seatLayerPickerColorAlpha(theme.colors.divider, stepKeyWash), borderRadius: stepKeyRadius, height: stepKeySize, justifyContent: 'center', position: 'absolute', width: stepKeySize }} />
     <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} style={{ color: disabled ? seatLayerPickerColorAlpha(theme.colors.mutedText, .4) : theme.colors.text, fontFamily: theme.fontFamily, fontSize: 14, fontWeight: seatLayerPickerBold(800) }}>{children}</Text>

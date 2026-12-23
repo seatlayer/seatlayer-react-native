@@ -4,7 +4,6 @@ import { Animated, Pressable, View, type GestureResponderHandlers } from 'react-
 import { SeatLayerCartBarProvider, useSeatLayerCartBarUnder } from './cartBarButton';
 import { seatLayerCartBarSize as bar } from './cartBarRule';
 import { SeatLayerCartBarWords, useSeatLayerCartBarSummary } from './cartBarWords';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { SeatLayerPickerLineNote } from './SeatLayerPickerLineNote';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { SeatLayerSheetHandle } from './sheetHandle';
@@ -36,7 +35,7 @@ export interface SeatLayerSheetFootProps {
 
 export function SeatLayerSheetFoot(props: SeatLayerSheetFootProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   const [width, setWidth] = useState(props.width);
   const [besideButton, setBesideButton] = useState<number | undefined>(undefined);
   // They say nothing most of the time, and then take no room.

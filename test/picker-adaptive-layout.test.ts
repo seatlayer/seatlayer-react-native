@@ -151,7 +151,7 @@ describe('adaptive picker composition', () => {
     state.height = undefined;
   });
 
-  it('stands the status bar on the ground its ink is chosen for', async () => {
+  it('stands the status bar on the header’s own ground, over the 3D venue too', async () => {
     state.width = 320;
     const ground = async (buyerView: string) => {
       state.scope = scope({ snapshot: {
@@ -167,7 +167,7 @@ describe('adaptive picker composition', () => {
       return style.find((entry) => entry?.backgroundColor !== undefined).backgroundColor;
     };
     expect(await ground('map')).toBe('#fff');
-    expect(await ground('venue3d')).toBe(seatLayerPickerTokens.color.dark.surface);
+    expect(await ground('venue3d')).toBe('#fff');
   });
 
   it('resolves generated phone/wide breakpoints and status interaction precedence', () => {
@@ -1096,6 +1096,21 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('keeps the prices over the 3D venue, on the phone and in the panel', async () => {
+    for (const width of [320, 1024]) {
+      state.width = width;
+      state.scope = scope({ snapshot: {
+        categories: [{ notForSale: false }], capabilities: ['venue3d'], event: { mode: 'live' }, sections: [],
+        map: { floors: [], buyerView: 'venue3d' },
+      } });
+      let tree!: TestRenderer.ReactTestRenderer;
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+      expect(tree.root.findAllByType('legend' as any)).toHaveLength(1);
+      await act(async () => { tree.unmount(); });
+    }
+    state.width = 320;
+  });
+
   it('reserves a same-row top-left overview target before the price rail', async () => {
     const current = scope({
       snapshot: {
@@ -1446,7 +1461,7 @@ describe('the wide layout’s side panel', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('is dark beside the 3D venue, as everything standing in it is', async () => {
+  it('keeps the picker’s own look beside the 3D venue', async () => {
     const ground = async (view: string) => {
       const tree = await panel(view);
       const style = flat(tree.root.findByProps({ testID: 'seatlayer-wide-rail' }).props.style);
@@ -1454,7 +1469,7 @@ describe('the wide layout’s side panel', () => {
       return style.backgroundColor;
     };
     expect(await ground('map')).toBe('#ffffff');
-    expect(await ground('venue3d')).toBe(seatLayerPickerTokens.color.dark.surface);
+    expect(await ground('venue3d')).toBe('#ffffff');
   });
 
   it('keeps an app’s own parts in it', async () => {

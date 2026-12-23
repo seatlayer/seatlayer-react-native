@@ -2,12 +2,16 @@ import React from 'react';
 import { StatusBar } from 'react-native';
 
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 
-/** Scope-driven system bar adapter; it owns no viewport space or navigation. */
+/**
+ * Scope-driven system bar adapter; it owns no viewport space or navigation.
+ *
+ * The bars stand over the header and under the cart, which keep the picker's
+ * own look over the 3D venue, so the bars keep it too.
+ */
 export function SeatLayerPickerSystemStatusBar(): React.ReactElement {
   const scope = useSeatLayerPickerScope();
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   return (
     <StatusBar
       backgroundColor={theme.colors.background}

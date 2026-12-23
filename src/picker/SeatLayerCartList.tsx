@@ -1,12 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { SeatLayerPickerThemeData } from './theme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { CartRemovalMarkCoordinator } from './cartRemovalUndoState';
 import { SeatLayerCartRowArrival, SeatLayerCartSwipeToRemove } from './cartRowMotion';
 import { SeatLayerCartCard, seatLayerCartCardSpokenLabel } from './cartCard';
 import { chartSeatLayerPickerColor } from './chartColor';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -98,7 +98,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   // The lines of a whole suite are one card, where the first of them stood.
   const lines = projectSeatLayerCartLines(scope.snapshot, seatLayerSuitesOnce(projection.confirmed.items));
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   // Arrivals are decided before the early return so a cart that empties and
   // fills again stages its next set rather than landing it all at once.
   const arrivals = lines.map(arrivalKey)
@@ -244,7 +244,7 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
   onRemove: (line: SeatLayerTicketLine<SeatLayerPickerCartLine>) => void;
   onShowSeat: (seatId: string) => void;
   slots: SeatLayerPickerStyles;
-  theme: ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
+  theme: SeatLayerPickerThemeData;
 }>): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;

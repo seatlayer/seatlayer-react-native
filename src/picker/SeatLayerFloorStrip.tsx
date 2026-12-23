@@ -13,7 +13,6 @@ import {
 
 import { seatLayerAllFloors, type SeatLayerPickerFloorInfo } from './models';
 import { seatLayerPickerColorAlpha } from './colors';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
@@ -167,7 +166,7 @@ function FloorStripCurrent({ scope, snapshotSession, floors, props }: Readonly<{
   const pill = paint + seatLayerPickerTokens.size.floorRailPadding * 2;
   const actionBusy = scope.isBusy || busy;
   const disabled = actionBusy || !supportsSetFloor;
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   const chip = { busy: actionBusy, compact, paint, styles, theme };
   return <View
     pointerEvents="box-none"

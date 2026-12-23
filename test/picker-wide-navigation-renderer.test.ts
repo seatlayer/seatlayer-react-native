@@ -84,7 +84,7 @@ describe('wide section and floor navigation', () => {
     expect(renderer.toJSON()).toBeNull();
   });
 
-  it('is dark beside the 3D venue, as the panel it stands in', async () => {
+  it('keeps the panel’s own look beside the 3D venue', async () => {
     const ink = async (buyerView: string) => {
       setup(snapshot({ buyerView } as never)); scope.resolvedTheme.roles = {}; let renderer!: ReactTestRenderer;
       await act(async () => { renderer = create(React.createElement(SeatLayerPickerSectionNavigator)); });
@@ -92,7 +92,7 @@ describe('wide section and floor navigation', () => {
       return Object.assign({}, ...[label.props.style].flat(3)).color;
     };
     expect(await ink('map')).toBe('#111');
-    expect(await ink('venue3d')).toBe(seatLayerPickerTokens.color.dark.text);
+    expect(await ink('venue3d')).toBe('#111');
   });
 
   it('focuses an exact section once with selected, long-label and 44/40/9 geometry', async () => {

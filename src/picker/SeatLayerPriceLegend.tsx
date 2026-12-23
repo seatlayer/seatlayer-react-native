@@ -15,7 +15,6 @@ import {
 
 import { formatSeatLayerPickerMoney, type SeatLayerPickerMoneyFormatter } from './format';
 import { chartSeatLayerPickerColor } from './chartColor';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { blendSeatLayerPickerColor, usePickerSingleFlight } from './pickerNavigation';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
@@ -275,7 +274,7 @@ export function SeatLayerPriceLegend(props: SeatLayerPriceLegendProps): React.Re
       moneyFormatter={moneyFormatter}
       onFormatterError={scope.reportError}
       slots={styles}
-      theme={resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, snapshot)}
+      theme={scope.resolvedTheme}
       onHeight={(event, token) => {
         if (bandTokenRef.current !== token) return;
         const height = event.nativeEvent.layout.height;

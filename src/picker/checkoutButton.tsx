@@ -12,7 +12,6 @@ import {
 import { seatLayerCheckoutCtaState, type SeatLayerCheckoutCtaState } from './checkoutCta';
 import { isSeatLayerPickerSoldOut } from './emptyState';
 import { seatLayerPickerLineWidth } from './lineWidth';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { useSeatLayerSheetFinder } from './sheetFinder';
@@ -214,7 +213,7 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
     flight.busy === 'holding',
   );
   const row = useSeatLayerCartBarRow();
-  const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const theme = scope.resolvedTheme;
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
   const disabled = !cta.enabled;
   const joinLine = useSeatLayerWaitingLineJoin(scope);

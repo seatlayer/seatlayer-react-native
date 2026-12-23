@@ -77,7 +77,6 @@ import { chartSeatLayerPickerColor } from './chartColor';
 import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
 import { seatLayerPickerAdaptiveStyles as styles, seatLayerPickerMapTopLine } from './adaptiveStyles';
 import { seatLayerVenue3DCornerTaken } from './immersiveChrome';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { resolveSeatLayerPickerAdaptiveChromeEligibility } from './adaptiveChromeEligibility';
 import { seatLayerPickerScreenSides } from './drawnShape';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
@@ -264,12 +263,11 @@ export function SeatLayerPickerAdaptiveLayout({
   // A band between the header and the map cannot collide with the Map / 3D
   // control, so it no longer waits for that control to be measured: the wait
   // was what kept the rail off the phone entirely when the measurement never
-  // arrived. It is simply not drawn while an immersive scene is up (§3.2).
-  const legendVisible = !panoramaUp && !venueMode && priceRailAvailable;
-  // The 3D scene owns its own top-left corner. Price categories can still be
-  // available while their rail is absent from that corner, so using the
-  // legend height here pushed “Back to venue” into the middle of the scene.
-  // Keep it on the same top edge as the Map / 3D control instead.
+  // arrived. It stays over the 3D venue too; only the view from a seat, which
+  // takes the whole surface, has none.
+  const legendVisible = !panoramaUp && priceRailAvailable;
+  // The scene's way back stands on the map, not under the prices: the band is a
+  // row above the map, so its height never counts here.
   const immersiveTopInset = seatLayerPickerMapControlsEdgeInset;
   const backPillDrawn = venueMode && venueVisible;
   const badgeCleared = backPillDrawn && seatLayerVenue3DCornerTaken(snapshot, scope.bridgeConfig);
@@ -682,9 +680,8 @@ export function SeatLayerPickerAdaptiveLayout({
       {presentationActive && plan.options.haptics && hapticAdapter ? <SeatLayerPickerHaptics adapter={hapticAdapter} /> : null}
       {presentationActive ? <SeatLayerPickerScopeBackHandler /> : null}
       <View style={[styles.safeAreaContent, {
-        // The status bar stands on this, so it follows the 3D venue as the bar's
-        // own ink does; on the panel's colour the clock was light on light.
-        backgroundColor: resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, snapshot).colors.surface,
+        // The status bar stands on this, in the same colour as the header.
+        backgroundColor: scope.resolvedTheme.colors.surface,
         paddingBottom: wide ? safeLayout.insets.bottom : 0,
         ...seatLayerPickerScreenSides(safeLayout.insets),
         paddingTop: safeLayout.insets.top,

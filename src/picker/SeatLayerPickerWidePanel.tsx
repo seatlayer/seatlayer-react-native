@@ -3,7 +3,6 @@ import { ScrollView, View } from 'react-native';
 
 import { ordered } from './adaptiveOrder';
 import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
@@ -30,9 +29,7 @@ export interface SeatLayerPickerWidePanelProps {
  */
 export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
-  // Everything in the panel follows the 3D venue into the dark, so its ground
-  // does too.
-  const { colors } = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
+  const { colors } = scope.resolvedTheme;
   return <View
     style={[styles.rail, { width: props.width, backgroundColor: colors.surface, borderStartColor: colors.divider }]}
     testID="seatlayer-wide-rail"

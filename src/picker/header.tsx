@@ -21,7 +21,6 @@ import {
   seatLayerHoldPillDrawn,
 } from "./holdCountdownAnnounce";
 import {
-  resolveSeatLayerPickerMapChromeTheme,
   seatLayerPickerColorAlpha,
 } from "./mapChromeTheme";
 import { resolveSeatLayerPickerMotion } from "./motion";
@@ -588,10 +587,7 @@ export function SeatLayerPickerHeader(
   const { turn, ...counted } = useSeatLayerPickerHeaderClock(scope);
   const showsTurn = turn && props.holdCountdown === undefined &&
     props.showHoldPill !== false && props.options?.showHoldPill !== false;
-  const mapTheme = resolveSeatLayerPickerMapChromeTheme(
-    scope.resolvedTheme,
-    scope.snapshot,
-  );
+  const theme = scope.resolvedTheme;
   const headerLease = useMemo(
     () => props.reserveInset ? scope.claimViewportInsetBand("header") : undefined,
     [props.reserveInset, scope.claimViewportInsetBand, scope.sessionId],
@@ -609,14 +605,14 @@ export function SeatLayerPickerHeader(
       brandName={scope.snapshot?.branding.brandName}
       closeLabel={scope.strings.translate("close")}
       lineDown={lineDown}
-      logoSource={mapTheme.logoSource}
+      logoSource={theme.logoSource}
       removeInset={removeInset}
       reportError={scope.reportError}
       reportInset={reportInset}
       salesClosed={scope.snapshot?.event.salesClosed === true && !lineSpeaks}
       salesClosedLabel={scope.strings.translate("salesClosedPill")}
       sessionId={scope.sessionId}
-      theme={mapTheme}
+      theme={theme}
       themeStyles={scope.styles}
       title={scope.snapshot?.event.name ?? props.options?.eventName?.trim() ??
         scope.strings.translate("chooseSeats")}

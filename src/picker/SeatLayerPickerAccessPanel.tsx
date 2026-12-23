@@ -5,7 +5,6 @@ import {
 
 import { seatLayerPickerAccessPanel } from "./buyerStates";
 import { seatLayerPickerColorAlpha } from "./colors";
-import { resolveSeatLayerPickerMapChromeTheme } from "./mapChromeTheme";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
 import { seatLayerPickerStateScaleClamp } from "./SeatLayerPickerStateOverlays";
 import { SeatLayerPickerStatementCard } from "./statementCard";
@@ -161,7 +160,7 @@ export function SeatLayerPickerSalesClosedStatement(
         seatLayerPickerEventDateLine(scope.snapshot, scope.strings.locale),
       ]}
       style={props.style}
-      theme={resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot)}
+      theme={scope.resolvedTheme}
       title={scope.strings.translate("salesClosed")}
     />
   );
