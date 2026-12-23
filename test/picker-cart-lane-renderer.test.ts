@@ -209,7 +209,7 @@ describe('§3.10.2 cart cards', () => {
     sectionLabel: '103', rowLabel: 'A', seatNumber: '9', ...over,
   });
 
-  it('draws a bordered card at the generated height, with the name as the only ellipsis', async () => {
+  it('draws a bordered card at the generated height, in two lines that are never cut', async () => {
     const runtime = setupScope();
     runtime.snapshot.cartLines = [line()];
     const renderer = await render(React.createElement(SeatLayerCartList));
@@ -225,15 +225,19 @@ describe('§3.10.2 cart cards', () => {
     });
     const texts = card.findAllByType('Text' as never);
     const name = texts.find((node) => node.props.children === '103')!;
-    expect(name.props.numberOfLines).toBe(1);
+    expect(name.props.numberOfLines).toBeUndefined();
     expect((name.props.style as any[])[0]).toMatchObject({
       fontSize: seatLayerPickerTokens.type.cartCardName.size,
+      lineHeight: seatLayerPickerTokens.size.cartNameLineHeight,
     });
-    // Under it, the position at its own smaller size in the muted ink.
-    const position = texts.find((node) => node.props.children === 'A · 9')!;
-    expect((position.props.style as any[])[0]).toMatchObject({
+    // Under it where the seat is: the words quiet, the values in the ink.
+    const facts = renderer.root.findByProps({ testID: 'seatlayer-cart-card-facts' });
+    expect(facts.props.numberOfLines).toBeUndefined();
+    expect((facts.props.style as any[])[0]).toMatchObject({
       color: '#5a5a63', fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
     });
+    expect(facts.findAllByType('Text' as never).slice(1).map((node) => [node.props.children, node.props.style.color]))
+      .toEqual([['A', '#111114'], ['9', '#111114']]);
     // The amount is the third of the three card types, and the heaviest.
     const amount = texts.find((node) => node.props.children === '€25')!;
     expect((amount.props.style as any[])[0]).toMatchObject({
@@ -244,7 +248,7 @@ describe('§3.10.2 cart cards', () => {
     // own buttons.
     const face = renderer.root.findByProps({ testID: 'seatlayer-cart-card-face' });
     expect(face.props.accessible).toBe(true);
-    expect(face.props.accessibilityLabel).toContain('103 · A · 9');
+    expect(face.props.accessibilityLabel).toContain('103 · rowWord A · seatWord 9');
     expect(card.props.accessible).toBe(false);
   });
 

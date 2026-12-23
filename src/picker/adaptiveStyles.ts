@@ -33,10 +33,10 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   wideControlsRail: { position: 'absolute', top: seatLayerPickerTokens.size.mapAnchorInset, right: seatLayerPickerTokens.size.mapAnchorInset },
   wideFloorSelectorRail: { position: 'absolute', left: seatLayerPickerTokens.size.mapAnchorInset, bottom: seatLayerPickerTokens.size.mapAnchorInset },
   wideFloors: { paddingTop: 8 },
-  wideAssist: { gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 0 },
+  wideAssist: { gap: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingTop: 8, paddingBottom: 0 },
   wideCart: { flex: 1 },
   wideCartContent: { flexGrow: 1 },
-  wideTickets: { paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingVertical: 8 },
+  wideTickets: { paddingBottom: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX },
   wideFoot: {
     borderTopWidth: seatLayerPickerLineWidth,
     gap: seatLayerPickerTokens.size.footTotalGap,

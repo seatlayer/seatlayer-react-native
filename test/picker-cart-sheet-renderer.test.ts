@@ -503,7 +503,7 @@ describe('cart checkout renderer', () => {
     // The type is not repeated where it is already the name of the card: on a
     // chart whose section and category read the same, hearing both is a
     // spoken stutter.
-    expect(renderer.root.findByProps({ accessibilityLabel: 'Guest Tables · T22 · 1, $20' })).toBeTruthy();
+    expect(renderer.root.findByProps({ accessibilityLabel: 'Guest Tables · rowWord T22 · seatWord 1, $20' })).toBeTruthy();
     const output = JSON.stringify(renderer.toJSON());
     expect(output).not.toContain('Guest tables · Guest Tables');
   });

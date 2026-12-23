@@ -74,7 +74,8 @@ function draw(element: React.ReactElement): ReactTestRenderer {
 }
 
 const native = (tree: ReactTestRenderer, type: string): ReactTestInstance[] => tree.root.findAll((node) => (node.type as unknown) === type);
-const texts = (tree: ReactTestRenderer): string[] => native(tree, 'Text').map((node) => [node.props.children].flat(3).join('')).filter(Boolean);
+const words = (node: ReactTestInstance | string): string => typeof node === 'string' ? node : node.children.map(words).join('');
+const texts = (tree: ReactTestRenderer): string[] => native(tree, 'Text').map(words).filter(Boolean);
 const button = (tree: ReactTestRenderer, label: string): ReactTestInstance =>
   native(tree, 'Pressable').find((node) => node.props.accessibilityLabel === label)!;
 
@@ -182,10 +183,10 @@ describe('a whole suite on screen', () => {
     const tree = draw(h(SeatLayerCartList));
     const faces = tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatlayer-cart-card-face');
     expect(faces.map((face) => face.props.accessibilityLabel)).toEqual([
-      'Stalls, Arena A · A · 7, EUR 70',
+      'Stalls, Arena A · rowWord A · seatWord 7, EUR 70',
       'Stalls D · 8 guests · Whole suite · Rows D–E, seats 1–4, EUR 600',
     ]);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D', '8 guests · Whole suite', 'Rows D–E, seats 1–4', 'EUR 600']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D', '8 guests\u00a0· Whole suite', 'Rows D–E, seats 1–4', 'EUR 600']));
     act(() => faces[1]!.props.onPress());
     expect(sent[0]?.slice(0, 2)).toEqual(['frameSeat', 'r3:0']);
   });
