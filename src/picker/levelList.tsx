@@ -98,7 +98,6 @@ export function SeatLayerPickerLevelList(props: Readonly<{
               <View accessible={false} style={[nativeStyles.rowPaint, styles.floorChip]}>
                 <Text
                   maxFontSizeMultiplier={seatLayerPickerLevelTextClamp}
-                  numberOfLines={1}
                   style={[nativeStyles.name, { color: ink, fontFamily: theme.fontFamily }, styles.floorChipText]}
                 >{level.name}</Text>
                 <View style={nativeStyles.mark}>
@@ -125,7 +124,7 @@ const nativeStyles = seatLayerPickerBoldStyles(StyleSheet.create({
   rows: { paddingVertical: 8 },
   row: { minHeight: size.minimumHitTarget },
   pressed: { opacity: 0.6 },
-  rowPaint: { alignItems: 'center', flexDirection: 'row', flexGrow: 1, gap: 12, paddingHorizontal: 14 },
+  rowPaint: { alignItems: 'center', flexDirection: 'row', flexGrow: 1, gap: 12, paddingHorizontal: 14, paddingVertical: 8 },
   name: { ...seatLayerPickerLineStart, flex: 1, fontSize: size.levelButtonFontSize + 1, fontWeight: '600' },
   mark: { width: 18 },
 }));
