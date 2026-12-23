@@ -19,6 +19,7 @@ import {
   seatLayerPickerConfirmAcceptsPress, seatLayerPickerConfirmMotionInitial,
   seatLayerPickerConfirmMotionPlan, seatLayerPickerConfirmMotionReduce,
 } from './confirmCardMotion';
+import { seatLayerConfirmSuiteWords } from './confirmCardSuite';
 import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import {
@@ -127,16 +128,18 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   }, [plan]);
 
   const theme = cardTheme(scope);
-  // The remove card asks about a line in the cart: a party table names its party.
-  const identityCells = seatLayerPickerConfirmIdentityCells(seat, sectionId(scope, seat), scope.strings.translate, mode === 'remove');
-  const selectedPrice = seatLayerPickerConfirmationPrice(seat, tierId);
-  const price = selectedPrice
-    ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
-    : undefined;
   const category = scope.snapshot?.categories.find((item) => item.key === seat.categoryKey);
   const categoryColor = chartSeatLayerPickerColor(category?.color, theme.accent);
   const categoryName = category?.label?.trim() ?? '';
-  const sentence = seatLayerPickerConfirmCardSentence(
+  // A seat of a whole suite stands for all of it.
+  const suite = seatLayerConfirmSuiteWords(scope, seat, categoryName);
+  // The remove card asks about a line in the cart: a party table names its party.
+  const identityCells = suite?.cells ?? seatLayerPickerConfirmIdentityCells(seat, sectionId(scope, seat), scope.strings.translate, mode === 'remove');
+  const selectedPrice = seatLayerPickerConfirmationPrice(seat, tierId);
+  const price = suite !== undefined ? suite.price : selectedPrice
+    ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
+    : undefined;
+  const sentence = suite?.sentence ?? seatLayerPickerConfirmCardSentence(
     seat, sectionId(scope, seat), scope.strings.translate, [categoryName, price], mode === 'remove',
   );
 
@@ -250,8 +253,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   // laid out for the wider of the two, so the row keeps its shape under the
   // press.
   const questionLabel = remove
-    ? scope.strings.translate('removeSeat')
-    : scope.strings.translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
+    ? suite?.removeLabel ?? scope.strings.translate('removeSeat')
+    : suite?.addLabel ?? scope.strings.translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
   const receiptLabel = scope.strings.translate('added');
   const primaryLabel = motion.answered && !remove ? receiptLabel : questionLabel;
   const cancelLabel = scope.strings.translate('cancel');
@@ -271,7 +274,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   const squareOnRow = !hasPhoto && venue3D !== undefined;
   // §3.8.9 — every attribute the seat carries, from the one row model, in the
   // one fixed order. Never the card's own subset.
-  const notes = seatLayerPickerSeatNotes(seat, scope.strings);
+  const notes = suite?.notes ?? seatLayerPickerSeatNotes(seat, scope.strings);
   const notePalette = seatLayerPickerSeatNotePalette(scope.resolvedTheme.colors, scope.resolvedTheme.themeMode);
   // Whether anything stands between the band and the two answers. The
   // reference gives the action row 8 points of headroom over a bare card
@@ -422,7 +425,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     }, styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style), { maxWidth, width: '100%' }]}
     testID="seatLayerConfirmCardSurface">
       <ConfirmIdentityGrid cells={identityCells} theme={theme} />
-      <ConfirmCategoryBand color={categoryColor} name={categoryName} price={price} theme={theme} />
+      <ConfirmCategoryBand color={categoryColor} name={suite?.bandName ?? categoryName} price={price} theme={theme} />
       {hasPhoto ? <ConfirmPhotoStrip
         disabled={busy}
         photo={photo}

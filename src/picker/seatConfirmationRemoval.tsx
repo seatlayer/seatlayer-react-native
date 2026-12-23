@@ -181,7 +181,10 @@ export function useSeatLayerPickerConfirmCardRemoval(
     if (action === 'confirm') {
       if (busy) return;
       setBusy(true);
-      void scope.controller.removeCartLine(seat.label)
+      // One of its seats gives back a whole suite.
+      void (seat.suite === undefined
+        ? scope.controller.removeCartLine(seat.label)
+        : scope.controller.deselectObjects([seat.label]))
         .then(() => { dismiss(); observe(); })
         .catch((error: unknown) => { try { scope.reportError(error); } catch { /* contained */ } })
         .finally(() => setBusy(false));
