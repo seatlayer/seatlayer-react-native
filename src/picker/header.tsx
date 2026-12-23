@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { seatLayerPickerHeaderGround } from "./headerGround";
 import { seatLayerHeaderInitial } from "./headerIdentity";
 import {
   seatLayerHoldAnnouncementFor,
@@ -41,6 +42,7 @@ import { seatLayerPickerTokens } from "./tokens.g";
 import { seatLayerPickerBold, seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerLineStart } from './drawnShape';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
 
 type HeaderSlots = Pick<
   SeatLayerPickerStyles,
@@ -158,25 +160,6 @@ function LetterMark({ background, foreground, fontFamily, letter, size, style }:
       >
         {letter}
       </Text>
-    </View>
-  );
-}
-
-function ClosePaint({ color }: { readonly color: string }): React.ReactElement {
-  return (
-    <View accessible={false} style={styles.closeIcon}>
-      <View
-        style={[styles.closeStroke, {
-          backgroundColor: color,
-          transform: [{ rotate: "45deg" }],
-        }]}
-      />
-      <View
-        style={[styles.closeStroke, {
-          backgroundColor: color,
-          transform: [{ rotate: "-45deg" }],
-        }]}
-      />
     </View>
   );
 }
@@ -399,7 +382,7 @@ export function SeatLayerPickerHeaderView(
   // the ink on it must be resolved as a PAIR, or a host that darkened
   // `color.*.background` for the map leaves the event name unreadable.
   const ground = {
-    background: theme.roles?.header?.background ?? theme.colors.background,
+    background: seatLayerPickerHeaderGround(theme),
     foreground: theme.roles?.header?.foreground ?? theme.colors.text,
     border: theme.roles?.header?.border ?? theme.colors.divider,
   };
@@ -539,7 +522,7 @@ export function SeatLayerPickerHeaderView(
                   },
                 ]}
               >
-                <ClosePaint color={theme.colors.mutedText} />
+                <SeatLayerPickerUiGlyph color={theme.colors.mutedText} name="close" size={closeGlyphSize} />
               </View>
             </Pressable>
           )
@@ -621,13 +604,8 @@ export function SeatLayerPickerHeader(
   );
 }
 
-/**
- * The cross the ring holds, measured corner to corner rather than by the em box
- * a glyph would sit in: two strokes rotated 45 degrees span their own length
- * times root two, so a 12 pt stroke draws a cross half again as wide as the
- * reference's, which measures six points across.
- */
-const closeGlyphSpan = 6;
+/** The cross fills a little under half of its box: about seven points across. */
+const closeGlyphSize = 14;
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   root: {
@@ -682,17 +660,5 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     borderWidth: seatLayerPickerLineWidth,
     alignItems: "center",
     justifyContent: "center",
-  },
-  closeIcon: {
-    width: closeGlyphSpan,
-    height: closeGlyphSpan,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeStroke: {
-    position: "absolute",
-    width: closeGlyphSpan * Math.SQRT2,
-    height: 1.5,
-    borderRadius: 1,
   },
 }));

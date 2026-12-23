@@ -49,6 +49,7 @@ import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayer
 import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
 import { isSeatLayerPickerSnapshotEmpty, isSeatLayerPickerSoldOut } from './emptyState';
 import { SeatLayerPickerHeader } from './header';
+import { SeatLayerPickerStatusBarGround } from './headerGround';
 import { SeatLayerPickerHoldCountdown } from './SeatLayerPickerHoldCountdown';
 import { SeatLayerPickerHaptics } from './SeatLayerPickerHaptics';
 import type { SeatLayerPickerHapticAdapter } from './hapticPlayer';
@@ -683,12 +684,12 @@ export function SeatLayerPickerAdaptiveLayout({
       {presentationActive && plan.options.haptics && hapticAdapter ? <SeatLayerPickerHaptics adapter={hapticAdapter} /> : null}
       {presentationActive ? <SeatLayerPickerScopeBackHandler /> : null}
       <View style={[styles.safeAreaContent, {
-        // The status bar stands on this, in the same colour as the header.
         backgroundColor: scope.resolvedTheme.colors.surface,
         paddingBottom: wide ? safeLayout.insets.bottom : 0,
         ...seatLayerPickerScreenSides(safeLayout.insets),
         paddingTop: safeLayout.insets.top,
       }]} testID="seatlayer-adaptive-safe-content">
+        {header === null ? null : <SeatLayerPickerStatusBarGround height={safeLayout.insets.top} styles={scope.styles} theme={scope.resolvedTheme} />}
         {ordered('header', header, { hidden: decisionUp })}
         {wide || legend === null ? null : <View style={[styles.legendBand, {
           backgroundColor: scope.resolvedTheme.colors.surface,
