@@ -27,6 +27,7 @@ vi.mock('react-native', () => ({
 vi.mock('../src/picker/reducedMotion', () => ({ useSeatLayerPickerReducedMotion: () => reduced }));
 
 import { SeatLayerPickerPromptTransition } from '../src/picker/SeatLayerPickerPromptTransition';
+import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 function prompt(label: string): React.ReactElement { return React.createElement('Text', undefined, label); }
 function transition(promptNode: React.ReactNode | null, promptKey: string | null, sessionId = 'one'): React.ReactElement {
@@ -105,5 +106,18 @@ describe('picker prompt transition', () => {
     expect(active.stop).toHaveBeenCalledTimes(1);
     expect(timings).toHaveLength(1);
     expect(renderer.root.findAllByType('Text' as any).map((node) => node.children.join(''))).toEqual(['A']);
+  });
+
+  it('rests a card at its own height over the foot', async () => {
+    reduced = true;
+    const rest = async (restInset?: number) => {
+      let renderer!: ReactTestRenderer;
+      await act(async () => { renderer = create(React.createElement(SeatLayerPickerPromptTransition, {
+        anchor: 'foot', bottomInset: 20, prompt: prompt('A'), promptKey: 'a', restInset, scrimColor: 'transparent', sessionId: 'one',
+      })); });
+      return Object.assign({}, ...[renderer.root.findByType('AnimatedView' as any).props.style].flat(3)).paddingBottom;
+    };
+    expect(await rest()).toBe(20 + seatLayerPickerTokens.size.confirmCardRestInset);
+    expect(await rest(10)).toBe(30);
   });
 });

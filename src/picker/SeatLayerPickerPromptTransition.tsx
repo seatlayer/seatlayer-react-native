@@ -20,6 +20,8 @@ export interface SeatLayerPickerPromptTransitionProps {
   readonly anchor?: 'centre' | 'foot';
   /** The chrome band the foot-anchored card rests above. */
   readonly bottomInset?: number;
+  /** How far over that band it rests; the 3D venue's card has its own (§3.8.8). */
+  readonly restInset?: number;
 }
 
 type TransitionState = Readonly<{ current: ReactNode | null; currentKey: string | number | null; outgoing: ReactNode | null }>;
@@ -33,6 +35,7 @@ export function SeatLayerPickerPromptTransition({
   bottomInset = 0,
   prompt,
   promptKey,
+  restInset = seatLayerPickerTokens.size.confirmCardRestInset,
   scrimColor,
   sessionId,
 }: SeatLayerPickerPromptTransitionProps): React.ReactElement {
@@ -99,7 +102,7 @@ export function SeatLayerPickerPromptTransition({
   const interactive = prompt !== null;
   const surfaceStyle = anchor === 'foot'
     ? [styles.surface, styles.footSurface, {
-      paddingBottom: seatLayerPickerTokens.size.confirmCardRestInset + Math.max(0, bottomInset),
+      paddingBottom: restInset + Math.max(0, bottomInset),
     }]
     : styles.surface;
   return (

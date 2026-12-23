@@ -75,6 +75,9 @@ export function SeatLayerPickerScopedContent(props: SeatLayerPickerScopedContent
   const seatView = useCallback((value: Parameters<NonNullable<SeatLayerPickerCallbacks['onSeatViewOpened']>>[0]) => {
     notify(callbacksRef.current?.onSeatViewOpened, value);
   }, [notify]);
+  const confidence = useCallback((value: Parameters<NonNullable<SeatLayerPickerCallbacks['onSeatConfidence']>>[0]) => {
+    notify(callbacksRef.current?.onSeatConfidence, value);
+  }, [notify]);
   const focused = useCallback((value: Parameters<NonNullable<SeatLayerPickerCallbacks['onSectionFocused']>>[0]) => {
     notify(callbacksRef.current?.onSectionFocused, value);
   }, [notify]);
@@ -90,6 +93,8 @@ export function SeatLayerPickerScopedContent(props: SeatLayerPickerScopedContent
       onCheckout={onCheckout}
       onClose={props.onClose}
       onReady={ready}
+      // Whether it is here at all decides what the card draws.
+      onSeatConfidence={props.callbacks?.onSeatConfidence === undefined ? undefined : confidence}
       onSeatSelected={selected}
       onSeatRemoved={removed}
       onSeatViewOpened={seatView}
