@@ -42,6 +42,9 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   wideControlsRail: { bottom: size.mapAnchorInset, end: size.mapAnchorInset, position: 'absolute' },
   // The 3D scene has a row of its own at the foot.
   wideControlsOverDeck: { bottom: size.mapAnchorInset + size.minimumHitTarget + size.mapAnchorGap },
+  // Its small plan of the venue is always at the left, where the controls are
+  // when the interface reads from right to left: 104 high and 12 from the foot.
+  wideControlsOverPlan: { bottom: 12 + 104 + size.mapAnchorGap },
   wideFloorSelectorRail: { bottom: size.mapAnchorInset, position: 'absolute', start: size.mapAnchorInset },
   wideFloors: { paddingTop: 8 },
   wideAssist: { gap: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingTop: 8, paddingBottom: 0 },

@@ -1579,6 +1579,24 @@ describe('the wide layout’s side panel', () => {
     expect(await inList(1.4)).toEqual(['price-list', 'cart-list']);
   });
 
+  it('raises the way back to the map over the scene’s own row, and over its plan at the left', async () => {
+    const native = await import('react-native');
+    const foot = async (view: string, rtl = false) => {
+      (native.I18nManager as { isRTL: boolean }).isRTL = rtl;
+      try {
+        const tree = await panel(view, {}, { capabilities: ['venue3d'] });
+        const { bottom } = flat(tree.root.findByType('controls' as any).parent!.props.style);
+        await act(async () => { tree.unmount(); });
+        return bottom as number;
+      } finally { (native.I18nManager as { isRTL: boolean }).isRTL = false; }
+    };
+    const row = seatLayerPickerTokens.size.minimumHitTarget;
+    expect(await foot('map')).toBeLessThan(row);
+    expect(await foot('map', true)).toBeLessThan(row);
+    expect(await foot('venue3d')).toBeGreaterThanOrEqual(row + seatLayerPickerTokens.size.mapAnchorInset);
+    expect(await foot('venue3d', true)).toBeGreaterThan(12 + 104);
+  });
+
   it('keeps the picker’s own look beside the 3D venue', async () => {
     const ground = async (view: string) => {
       const tree = await panel(view);
