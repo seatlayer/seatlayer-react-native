@@ -34,6 +34,9 @@ live hold exists, whoever owns it — the collapsed cart carries no second one.
 `showHoldPill` turns it off for a host drawing its own; `chrome.header` removes
 the header entirely.
 
+The wide layout has a larger mark and, under the name, a second line with the
+event's date and its venue.
+
 While the sale is closed, or a hold is running, the header states it in a pill
 rather than in a message the buyer has to dismiss.
 
@@ -48,6 +51,13 @@ left and strikes through when there are none; where it does not count, the chip
 says nothing rather than zero. The band keeps the picker's light or dark look
 and stays over the 3D scene. `chrome.priceLegend` removes it.
 
+The wide layout has no such band. Its side panel lists the prices under the
+heading `Ticket prices`, one row for each category with its colour, its name and
+its price, and a row filters the map as a chip does. Under it come the levels,
+the heading `Your seats`, the best-seats card and the tickets, and at the foot
+always the total and the checkout button. `chrome.sectionNavigator` adds a list
+of the venue's sections, which is there without it while a screen reader is on.
+
 ## 4. The map
 
 The chart itself owns pan and pinch. Around it:
@@ -61,8 +71,9 @@ The chart itself owns pan and pinch. Around it:
   return pill is drawn.
 - **One corner disc** in the bottom right, carrying both camera directions in a
   single slot: `+` at the whole venue, `−` once a section is framed. It is
-  never dimmed, never moved and never withdrawn. The wide layout gets the full
-  set — overview, a zoom pair, fit — instead.
+  never dimmed, never moved and never withdrawn. The wide layout gets one column
+  in that corner instead: the way back, `Map | 3D`, the accessibility control
+  and a zoom pair.
 - **The accessibility control**, and beside it a `♿ 2 of 6 ›` stepper while an
   accessibility filter is on and the runtime offers the tour.
 - **The level button** where the venue has levels, in the map's lower corner. It
@@ -96,6 +107,8 @@ blur and deepens the veil by itself.
 
 The card asks one question. On a phone it stands at the foot of the map; on a
 tablet it stands beside its seat, never over it, and the map keeps its colours.
+Where it is short of room its notes and ticket types scroll between the seat's
+name and the answers.
 
 - one line that names the place, "Stalls D · Row D · Seat 6", after a dot in the
   category's own colour, with the price at the end and the category under it. A

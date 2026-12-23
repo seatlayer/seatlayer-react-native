@@ -12,8 +12,16 @@
   together on a line of their own. Each ticket type says its own price, so the
   first line leaves the price to them. The Remove card shows a bin on its
   button.
-- **A tablet's seat card stands beside its seat** and never covers it. It stood
-  in the middle of the map. The map keeps its colours behind it.
+- **The way out and the answers stay in reach on a tall seat card.** Only the
+  notes and the ticket types scroll. The list fades at its foot while more
+  follows, and the first line then says the price of the chosen type.
+- **A tablet's seat card stands beside its seat** and never covers it, also where
+  large text makes it tall. It stood in the middle of the map. The map keeps its
+  colours behind it. The Remove card stands beside its seat too; it stood at the
+  foot of the map.
+- **The `Map | 3D` switch rests under the dark veil** with the rest of the map
+  while a phone's seat card is up. It could not be pressed there before either,
+  but it looked as if it could.
 - **Cart lines that say the whole place.** The first line is the section's name
   after the category's dot, and it wraps where it is long. Under it stand
   "Row D · Seat 6", the price and the `×`, so the seat number is never cut. A
@@ -46,6 +54,17 @@
   glass.
 - **The status bar stands on the header's colour,** also where your theme or
   `headerContainer` sets it.
+- **Your brand colour stays in sight.** Where a pale or a very dark brand colour
+  is hard to see, the edge of the chosen ticket type and the mark on a map button
+  that is on are drawn nearer to the text colour. The word on the Remove card's
+  button is white or dark, whichever is easy to read on the theme's error colour.
+- **Nothing is cut at a large text size.** The name of a level, the seat in the
+  3D view's caption and the best-seats button take another line. The two buttons
+  of the question about standing tickets and tables stand one over the other
+  where a word does not fit. The words on the 3D view's buttons grow up to 1.3
+  times, so every button stays on the screen.
+- **A screen reader reads the seat, then its price, then its category,** and says
+  a ticket type once.
 - **"All levels"** names the view of all levels at once, in every language of the
   picker. It read "All floors".
 
@@ -128,11 +147,30 @@ These need a map that offers whole suites (`whole-suites-v1`).
 
 **The tablet's side panel**
 
-- **The checkout button stands at the foot of the panel,** as wide as the rest of
-  the panel, with the number of tickets and their total over it. The tickets
-  scroll above it. Before, it stood edge to edge right under the last ticket,
-  and there was no total. `peekSummaryText` styles the number of tickets here
-  too.
+- **The prices are a list:** the heading "Ticket prices", then one row for each
+  ticket type with its colour, its name and its price. A press on a row shows
+  only those seats, as a chip does on a phone, and a second press shows all of
+  them again. The chips stood in the panel before. Your own `legend` builder is
+  drawn as before, `chrome: { priceLegend: false }` leaves the list out, and
+  `legendContainer`, `legendChipContainer` and `legendChipText` style it.
+- **The heading "Your seats"** stands over the best-seats card and the tickets.
+- **The panel's foot is always there,** as wide as the rest of the panel: the
+  number of tickets and their total, or "No seats selected", and the checkout
+  button under it. With an empty cart the button is off and says "Find best
+  seats" or "Select seats". The tickets scroll above it. Before, the button stood
+  edge to edge right under the last ticket, and there was no total.
+  `peekSummaryText` styles the number of tickets here too.
+- **The list of sections is an option now:** `chrome: { sectionNavigator: true }`
+  draws it, and your own `sectionNavigator` builder is drawn as before. Without
+  either it is there only while a screen reader is on, where it is the way to
+  reach a section.
+- **While the page loads** the panel shows its shape in grey bars.
+- **The header says the date and the venue** under the event's name.
+- **The map's buttons stand at the foot of the map:** the way back, `Map | 3D`,
+  the accessibility filter, and the zoom.
+- **Above a text size of 1.3** the prices, the best-seats card and the tickets
+  scroll as one list over the panel's foot.
+- **A screen reader reads the map and its buttons first,** then the whole panel.
 - **The `Map | 3D` switch keeps its own width** next to a longer button.
 
 ## 0.7.1
