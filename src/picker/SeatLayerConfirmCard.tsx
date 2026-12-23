@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View,
-  findNodeHandle, useWindowDimensions, type StyleProp, type ViewStyle,
+  findNodeHandle, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle,
 } from 'react-native';
 
 import type { SelectedSeat } from '../types';
@@ -10,6 +10,7 @@ import { chartSeatLayerPickerColor } from './chartColor';
 import {
   ConfirmCardAnswers, ConfirmPrimaryAnswer, ConfirmPrimaryFill, type ConfirmCardLook,
 } from './confirmCardAnswers';
+import { useSeatLayerPickerCardDrag } from './confirmCardDrag';
 import { ConfirmCardHead, ConfirmCardSurface } from './confirmCardFace';
 import {
   ConfirmPhotoStrip, ConfirmSeatNotes, seatLayerPickerConfirmCardTheme, useSeatLayerPickerSeatPhoto,
@@ -180,6 +181,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   useSeatLayerPickerSelectionFocus(scope.controller, seat.id);
 
   useSeatLayerPickerOutsideAnswer(() => { if (!busy) run('cancel'); });
+  const drag = useSeatLayerPickerCardDrag({ busy, onClose: () => run('cancel'), settleMs: plan.enterMs });
 
   // The focus lands on the answer the card exists to collect, not on Cancel.
   React.useEffect(() => {
@@ -331,7 +333,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       if (event.nativeEvent.actionName === 'activate') answer();
       if (event.nativeEvent.actionName === 'cancel') run('cancel');
     }}
-    onStartShouldSetResponderCapture={() => { dispatch('engaged'); return false; }}
+    onStartShouldSetResponderCapture={(event: GestureResponderEvent) => { dispatch('engaged'); drag.begin(event); return false; }}
+    {...drag.responder}
     ref={cardRef as never}
     onLayout={(event: { nativeEvent: { layout: { height: number } } }) => props.onBandChange?.(
       event.nativeEvent.layout.height + (immersive
@@ -341,6 +344,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       marginEnd: safe.right, marginStart: safe.left, maxWidth,
       opacity: enter,
       transform: [
+        { translateY: drag.offset },
         { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
         { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
       ],

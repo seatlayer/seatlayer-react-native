@@ -150,6 +150,82 @@ const findAll = (tree: ReactTestRenderer, testID: string) => tree.root.findAllBy
 const flatten = (style: unknown) => Object.assign({}, ...[style].flat(4)) as Record<string, unknown>;
 const texts = (tree: ReactTestRenderer) => tree.root.findAllByType('Text' as never).map((node) => node.props.children);
 
+describe('§3.8.5 pulling the card down', () => {
+  const touch = (pageY: number, timestamp: number, pageX = 100, fingers = 1) =>
+    ({ nativeEvent: { pageX, pageY, timestamp, touches: Array.from({ length: fingers }, () => ({})) } });
+  const card = (tree: ReactTestRenderer) => find(tree, 'seatLayerConfirmCard');
+  const offset = (tree: ReactTestRenderer) => flatten(card(tree).props.style).transform as { translateY?: { value: number } }[];
+  /** One finger from `from` through `path`, let go `rest` milliseconds after its last move. */
+  const pull = async (tree: ReactTestRenderer, path: readonly (readonly [number, number])[], rest = 10) => {
+    const from = path[0]!;
+    const last = path[path.length - 1]!;
+    await act(async () => {
+      const view = card(tree).props;
+      expect(view.onStartShouldSetResponderCapture(touch(from[0], from[1]))).toBe(false);
+      expect(view.onMoveShouldSetResponder(touch(path[1]![0], path[1]![1]))).toBe(true);
+      for (const [y, time] of path.slice(1)) view.onResponderMove(touch(y, time));
+      view.onResponderRelease(touch(last[0], last[1] + rest));
+    });
+  };
+
+  it('gives the seat back past a comfortable distance, once', async () => {
+    const env = setup();
+    const actions: string[] = [];
+    const tree = await mount({ onAction: (event: { action: string }) => actions.push(event.action) });
+    await pull(tree, [[600, 0], [630, 200], [680, 500]], 300);
+    expect(env.counts()).toEqual({ confirmed: 0, cancelled: 1 });
+    expect(actions).toEqual(['cancel']);
+  });
+
+  it('gives the seat back for a quick flick, however short', async () => {
+    const env = setup();
+    await pull(await mount(), [[600, 0], [612, 12], [630, 28]]);
+    expect(env.counts().cancelled).toBe(1);
+  });
+
+  it('goes back to its place after a short, slow pull, or a finger that rested', async () => {
+    const env = setup();
+    const tree = await mount();
+    await act(async () => {
+      card(tree).props.onStartShouldSetResponderCapture(touch(600, 0));
+      card(tree).props.onResponderMove(touch(640, 300));
+    });
+    expect(offset(tree)[0]!.translateY!.value).toBe(40);
+    await act(async () => { card(tree).props.onResponderRelease(touch(640, 320)); });
+    await pull(tree, [[600, 0], [640, 30]], 400);
+    expect(offset(tree)[0]!.translateY!.value).toBe(0);
+    expect(env.counts().cancelled).toBe(0);
+  });
+
+  it('leaves a sideways move, an upward one, a small one and a second finger alone', async () => {
+    setup();
+    const { props } = card(await mount());
+    props.onStartShouldSetResponderCapture(touch(600, 0));
+    expect([touch(620, 10, 140), touch(560, 10), touch(605, 10), touch(640, 10, 100, 2)].map((move) => props.onMoveShouldSetResponder(move)))
+      .toEqual([false, false, false, false]);
+  });
+
+  it('goes back to its place when the Cancel is refused', async () => {
+    const env = setup();
+    const tree = await mount();
+    scope.cancelPending = async () => false;
+    await pull(tree, [[600, 0], [690, 400]]);
+    expect(env.counts().cancelled).toBe(0);
+    expect(offset(tree)[0]!.translateY!.value).toBe(0);
+  });
+
+  it('keeps the seat in the cart where the card asks to remove it', async () => {
+    const env = setup();
+    env.setPending(null);
+    const tree = await mount();
+    await act(async () => { env.retap(env.controller.getSnapshot().selection[0]); });
+    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
+    await pull(tree, [[600, 0], [690, 400]]);
+    expect(tree.toJSON()).toBeNull();
+    expect(env.commands.filter(([name]) => name === 'removeCartLine')).toEqual([]);
+  });
+});
+
 describe('§3.8.3 the card’s anatomy', () => {
   const flat = (node: ReactTestInstance) => Object.assign({}, ...[node.props.style].flat(4)) as Record<string, unknown>;
 

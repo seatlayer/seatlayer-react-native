@@ -119,6 +119,8 @@ These need a map that offers whole suites (`whole-suites-v1`).
 
 - **A tap beside the seat card gives the seat back,** on the map and in the 3D
   venue. Beside the Remove card, the tap keeps the seat in the cart.
+- **A swipe down closes a phone's seat card** as its Cancel does. The card follows
+  the finger and goes back to its place after a short pull.
 - **Android's Back button closes the Remove card** and keeps the seat. Before, it
   zoomed the map out behind the card.
 - **Tablets have the Remove card.** Before, a second tap on a seat in the cart
