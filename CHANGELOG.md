@@ -46,6 +46,13 @@ These need a map that offers whole suites (`whole-suites-v1`).
 - **Messages of the map**, such as the start of the buyer's turn or an event
   that is busy, show as a toast.
 
+**The chosen ticket type reaches your app**
+
+- **`onSeatSelected` gets the seat in the type the buyer chose,** with that
+  type's price. After another type was chosen on the seat card it got the first
+  type and its price. The same goes for the `seat` in `onAction` of
+  `SeatLayerConfirmCard` and `SeatLayerPickerSeatConfirmation`.
+
 ## 0.7.1
 
 **The map: 1.2.0 to 1.2.1**
