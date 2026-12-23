@@ -47,6 +47,38 @@ the command table is the whole gate. Each resolves with nothing on a renderer
 that does not list it: a capability the renderer does not advertise is a
 feature the host does not offer, never a failure.
 
+### The waiting line: `waiting-line-v1`
+
+An event with a waiting line lets buyers hold seats only in their turn. The
+page runs the line; the app draws what it says. All words arrive ready to
+print, in the page's language.
+
+- `snapshot.line` is `null` on every other event. On one with a line it holds
+  `button` (`{ words, fill, joins }`), `note` (`{ heading, sentence }`) and
+  `turn` (`{ words, endsAt }`), each of them possibly `null`.
+- `evt picker.line` carries `{ line }`, the same object, whenever it changes:
+  once a second during a countdown. No snapshot is sent for it. The last of the
+  two received is the truth.
+- `evt picker.notice` carries `{ message, tone }`, a message to show for a
+  moment. `tone` is `neutral`, `success` or `warning`.
+- `cmd picker.joinLine` joins the line where `button.joins` is true, and answers
+  `{ joined }`.
+- A hold asked for outside the turn is refused with `line_waiting`. The seats
+  are still free and the cart stays.
+
+### Whole suites: `whole-suites-v1`
+
+An event can sell a section as one: all of its seats go to one buyer.
+
+- `snapshot.suites` describes each suite that is chosen or held: its name, its
+  guests, the words to print, `price`, `currency`, and the `labels` and
+  `seatIds` of its seats.
+- A seat in the selection, the seat of `seat.retap`, and a handoff's line each
+  carry `suite` (`{ id, name, seats }`). A cart line carries `suiteId`.
+- `cart.countText` ("1 suite · 12 guests") takes the place of the ticket count.
+- `picker.removeCartLine` with one label of a suite, or
+  `picker.deselectObjects` with one of its seats, gives back all of it.
+
 ## Transport
 
 Web to React Native uses:
@@ -67,3 +99,7 @@ therefore data, never executable source.
 - Event ordering is tracked independently for each `t`.
 - A sequence lower than the latest applied sequence for that event is dropped.
 - Unknown kinds/events remain observable without crashing the chart.
+- A command that holds seats is sent once. A timeout or a refusal never sends it
+  again.
+- An `err` can carry `details.buyerMessage`: one sentence for the buyer, in the
+  page's language. The picker says it before any words of its own for the `code`.

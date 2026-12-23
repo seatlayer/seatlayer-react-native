@@ -509,7 +509,8 @@ or scoped actions.
 The same scope also supports standalone confirmation and seat-view actions,
 best seats, section navigation, floor selection, GA/table prompts, dense cart
 lists, hold-lapse recovery, loading/error/empty states, venue 3D,
-and panorama chrome. Custom ticket trays can reuse the exported
+panorama chrome, and the waiting line's note (`SeatLayerPickerLineNote`, which
+`SeatLayerCartSheet` already draws). Custom ticket trays can reuse the exported
 `resolveSeatLayerTicketLines` helper instead of reimplementing the ticket-line
 rules: it turns cart items into lines with their section, row, seat, category,
 price and quantity.
@@ -528,6 +529,9 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `focusAccessibilityFilter()` | Flies to the matches of the filter already on, leaving the filter alone. |
 | `focusNextAccessibleSection(types?)` | Steps to the next section holding a free matching space, in chart order, wrapping. `null` (nothing matches) is an answer; `undefined` means the runtime does not offer the tour. |
 | `subscribeSeatRetap(listener)` | A seat already in the selection tapped again. Subscribing never replays an earlier event. |
+| `getLine()` / `subscribeLine(listener)` | What the event's [waiting line](#events-with-a-waiting-line) says now, and when it changes. |
+| `joinLine()` | Joins the line where its button offers to. Answers whether the buyer is in it now. |
+| `subscribeNotice(listener)` | A message of the page to show for a moment: `{ message, tone }`. |
 | `subscribeBooked(listener)` | Fires once per sale, with the handoff that became it. |
 | `getCheckoutHandoff()` / `getBookedHandoff()` | The handoff this picker made, and the one the page said is booked. |
 | `releaseHandoffAndChangeSeats()` | Gives a handed-off hold back so the seats go on sale again and the buyer picks afresh. Answers `false` where there is no handoff or the runtime does not offer the reject. |
@@ -538,7 +542,8 @@ Each command is gated on what the loaded runtime advertises, and the matching
 getter says so before you call: `supportsSelectionFocus`,
 `supportsBlockedRegions`, `supportsFrameSeat`, `supportsAccessibilityFocus`,
 `supportsAccessibleSectionTour`, `supportsHandoffReject`,
-`supportsAvailabilityRefresh`, `supportsHoldSelection`. A command the runtime
+`supportsAvailabilityRefresh`, `supportsHoldSelection`, `supportsJoinLine`. A
+command the runtime
 does not offer resolves with nothing rather than rejecting: a capability the
 runtime does not advertise is a feature this host does not offer, never a
 failure.
@@ -547,6 +552,44 @@ failure.
 `useSeatLayerPickerBlockedRegionCover` measure and report those rectangles for
 you when you compose your own chrome, including the 600 ms a rectangle keeps
 guarding after its control has gone.
+
+### Events with a waiting line
+
+A big on-sale can let buyers hold seats only in their turn. The map runs the
+line, and the ready-made picker shows it with no code of yours: the checkout
+button counts down to the opening and then says how many buyers are ahead, a
+note stands above the cart, and the header shows how long the buyer's turn
+lasts. A hold asked for before the turn is refused with the code
+`line_waiting`. The seats are still free, and the cart stays.
+
+In a layout of your own, `SeatLayerCartSheet` and `SeatLayerPickerHeader` do the
+same. For your own button or note, read the line with
+`useSeatLayerWaitingLine()` inside the scope. It is `null` on an event without a
+line, and its words are ready to print:
+
+| Field | What it is |
+| --- | --- |
+| `button` | `words` in the place of the checkout button's own, `fill` (0 to 100, or `null`) for how far the buyer has come, and `joins`. The button is disabled unless `joins` is true; a press then calls `controller.joinLine()`. `null`: the button is the buyer's. |
+| `note` | `heading` and `sentence` for the box above the cart, or `null`. |
+| `turn` | `words` and `endsAt` (epoch milliseconds): the time the buyer has to hold seats, or `null`. |
+
+The line changes once a second during a countdown, so read it in the component
+that prints it. `snapshot.line` is the line as of the latest snapshot.
+
+### Whole suites
+
+An event can sell a section as one suite: a tap takes all of its seats, and the
+buyer pays one price. The ready-made picker shows it as one seat card and one
+card in the cart. In a cart of your own:
+
+- draw the lines with the same `suiteId` as one, with the words and the `price`
+  of its entry in `snapshot.suites`. Do not add up the lines;
+- print `snapshot.cartCountText` ("1 suite · 12 guests") where it is set, in the
+  place of the ticket count;
+- to remove a suite, remove any one of its lines: the others go with it.
+
+The checkout handoff keeps one line per seat, each with its part of the price
+and `suite` (`{ id, name, seats }`).
 
 ## Optional blur behind the seat card
 
@@ -659,7 +702,9 @@ time and is dropped under memory pressure.
 `getFloors` · `setFloor` · `setColorblindSafe` · `setViewMode` ·
 `getViewMode` · `zoomIn` · `zoomOut` · `zoomToFit` · `destroy`
 
-Every command returns a promise. Failures reject with `SeatLayerError`.
+Every command returns a promise. Failures reject with `SeatLayerError`. Where
+`error.details?.buyerMessage` is set, it is one sentence for the buyer in the
+map's language: say it as it is, before any words of yours for the code.
 Inventory outcomes such as `sold_out`, `not_enough_together`, expired holds, and
 hold conflicts remain distinct codes suitable for buyer-facing recovery.
 
@@ -686,6 +731,9 @@ Events: `ready` · `selectionChanged` · `holdChanged` · `holdRestored` ·
 `selectionInvalid` · `selectionLimit` · `accessExpired` · `accessUnavailable` ·
 `selectedObjectsUnavailable` · `error` · `hint` · `gaClick` · `seatHover` ·
 `deckTap` · `checkout` · `unknownEvent`
+
+`selectionLimit` tells a tap past the ticket limit. The ready-made picker says
+the limit in a toast.
 
 Unknown future events remain observable through `unknownEvent`, so a new map
 event never crashes an older app.

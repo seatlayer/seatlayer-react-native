@@ -114,6 +114,10 @@ Inside the 3D venue the same card appears, with `View from this seat`; a seat
 carrying confidence evidence gets a teaser, which is a chip where the host
 takes `onSeatConfidence` and a static information row otherwise.
 
+A seat of a **whole suite** opens one card for all of it: the suite's name and
+its number of guests in two cells, `Whole suite` with the price of the whole
+suite, where its seats are, what comes with it, and `Add suite`.
+
 ## 6. Tapping a carted seat again
 
 The same card comes up in its **Remove** state — failure colour, a cross rather
@@ -144,6 +148,8 @@ the finger, rubber-bands and settles on a spring. Inside it:
   total has moved, and re-picking the seat is the same gesture that chose it;
 - the best-seats form as one track: a stepper and a ticket type, a zone row
   only where the venue has zones, and a full-width button;
+- a whole suite as one card, with its price and one `×` for all of its seats.
+  The bar counts it in the map's words ("1 suite · 12 guests");
 - the checkout button, which says why it is waiting rather than only greying
   out — sales closed, a seat still to confirm or cancel, seats being secured,
   checkout opening, or what would fix a rejected selection;
@@ -151,11 +157,20 @@ the finger, rubber-bands and settles on a spring. Inside it:
   rounded corner cannot clip it. Server branding is authoritative: a
   white-label entitlement hides it with no host-side switch.
 
+On an event with a **waiting line** the button speaks for the line until it is
+the buyer's turn: the time to the opening, then how many buyers are ahead, with
+a fill behind the words for how far the buyer has come. A note above the cart
+says when the sale opens. In the buyer's turn the header shows how long it
+lasts, and the button is the usual one. The buyer can choose seats at any time.
+If a turn ends unused, the button offers to join the line again.
+
 ## 8. Notices and states
 
 The picker carries its own toast layer rather than borrowing the host app's, so
 a seat taken, a hold expired or lapsed, and a closed sale dismiss on the
-picker's own dwell on every host, each with a fixed 44-point action.
+picker's own dwell on every host, each with a fixed 44-point action. A tap past
+the ticket limit says the limit there, and so do the page's own messages, such
+as the start of the buyer's turn.
 
 The designed full states are:
 
