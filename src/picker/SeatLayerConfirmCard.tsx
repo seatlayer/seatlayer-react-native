@@ -181,7 +181,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   useSeatLayerPickerSelectionFocus(scope.controller, seat.id);
 
   useSeatLayerPickerOutsideAnswer(() => { if (!busy) run('cancel'); });
-  const drag = useSeatLayerPickerCardDrag({ busy, onClose: () => run('cancel'), settleMs: plan.enterMs });
+  const drag = useSeatLayerPickerCardDrag({ busy, onClose: () => run('cancel'), reducedMotion });
 
   // The focus lands on the answer the card exists to collect, not on Cancel.
   React.useEffect(() => {

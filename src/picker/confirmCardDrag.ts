@@ -42,19 +42,22 @@ export interface SeatLayerPickerCardDrag {
  * goes back to its place. A drag that begins on a button takes the touch from
  * the button, so nothing is pressed by it.
  */
-export function useSeatLayerPickerCardDrag({ busy, onClose, settleMs }: Readonly<{
+export function useSeatLayerPickerCardDrag({ busy, onClose, reducedMotion }: Readonly<{
   busy: boolean;
   onClose: () => void;
-  /** How long the way back takes; 0 under reduced motion. */
-  settleMs: number;
+  /** The card still follows the finger, and is back in its place at once. */
+  reducedMotion: boolean;
 }>): SeatLayerPickerCardDrag {
   const offset = React.useRef(new Animated.Value(0)).current;
-  const live = React.useRef({ busy, onClose, settleMs });
-  live.current = { busy, onClose, settleMs };
+  const live = React.useRef({ busy, onClose, reducedMotion });
+  live.current = { busy, onClose, reducedMotion };
   const start = React.useRef<Touch | undefined>(undefined);
   const last = React.useRef<Touch & { velocity: number } | undefined>(undefined);
   const settle = React.useCallback(() => {
-    Animated.timing(offset, { duration: live.current.settleMs, toValue: 0, useNativeDriver: true }).start();
+    if (live.current.reducedMotion) { offset.setValue(0); return; }
+    Animated.timing(offset, {
+      duration: seatLayerPickerTokens.motion.duration.cardEnter, toValue: 0, useNativeDriver: true,
+    }).start();
   }, [offset]);
 
   // A Cancel that is refused leaves the card up: it goes back to its place.
