@@ -300,6 +300,8 @@ export interface BridgeErrorDetails {
   retryable?: boolean;
   conflicts?: HoldConflict[];
   meta?: JsonObject;
+  /** One sentence the page wrote for the buyer, in the page's language. */
+  buyerMessage?: string;
 }
 
 export interface UnknownEvent {

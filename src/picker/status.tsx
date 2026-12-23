@@ -36,7 +36,11 @@ export {
   type SeatLayerPickerTestModeIndicatorViewProps,
 } from "./testModeIndicator";
 import { seatLayerPickerBoldStyles } from './boldText';
-import { seatLayerPickerErrorWords, seatLayerPickerOwnBuyerMessage } from './errorWords';
+import {
+  seatLayerPickerErrorWords,
+  seatLayerPickerOwnBuyerMessage,
+  seatLayerPickerPageBuyerMessage,
+} from './errorWords';
 import { seatLayerPickerFailureKind, seatLayerPickerServerRefused } from './connectionMessages';
 import { SeatLayerPickerConnectionSign } from './connectionSign';
 import { useSeatLayerPickerOfflineRetries } from './offlineRetry';
@@ -275,7 +279,7 @@ export function SeatLayerPickerErrorStatus({
   useSeatLayerPickerOfflineRetries(retryOwner, offline && retry !== undefined, runRetry);
   const title = strings.translate(offline ? "offline" : "mapDidNotLoad");
   // A server that said no is told why, never to check the connection.
-  const refused = seatLayerPickerServerRefused(error)
+  const refused = seatLayerPickerServerRefused(error) || seatLayerPickerPageBuyerMessage(error) !== undefined
     ? seatLayerPickerErrorWords(error, strings).message
     : undefined;
   // What the app says itself stands under the title, unless it is the title.
