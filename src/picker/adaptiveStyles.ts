@@ -7,6 +7,8 @@ const absoluteFillObject = (StyleSheet as typeof StyleSheet & Readonly<{
   absoluteFillObject?: ViewStyle;
 }>).absoluteFillObject ?? StyleSheet.absoluteFill;
 
+const size = seatLayerPickerTokens.size;
+
 export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   root: { flex: 1 },
   safeAreaContent: { flex: 1 },
@@ -26,7 +28,12 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   controlsOverlay: absoluteFillObject,
   floorRail: { position: 'absolute', left: 0, right: 0 },
   testRail: { position: 'absolute', left: seatLayerPickerTokens.size.mapAnchorInset },
-  floorSelectorRail: { position: 'absolute', left: seatLayerPickerTokens.size.mapAnchorInset },
+  floorSelectorRail: {
+    // Clear of the column of buttons in the corner opposite.
+    end: size.mapAnchorInset + size.mapControlSize + size.mapAnchorGap,
+    position: 'absolute',
+    start: size.mapAnchorInset,
+  },
   dockRail: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   wideMapOverlays: absoluteFillObject,
   wideTestRail: { position: 'absolute', top: seatLayerPickerTokens.size.mapAnchorInset, left: seatLayerPickerTokens.size.mapAnchorInset },

@@ -504,6 +504,7 @@ export const seatLayerPickerTokens = {
     "fitVenue": "Fit venue",
     "fitWholeVenue": "Show whole venue",
     "flat2dMap": "Flat 2D map",
+    "floorWord": "Floor",
     "fromPrice": "From {price}",
     "generalAdmission": "General admission",
     "guestChoiceClosed": "Seat choice isn’t open right now.",

@@ -692,10 +692,10 @@ describe('adaptive picker composition', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { chrome: { floorStrip: false } } })); });
     const floor = tree.root.findByType('floor-selector' as any);
-    const floorStyle = floor.parent?.props.style[1] as { bottom: number };
-    // 0.9.1: the accessibility disc has moved into the map's control column, so
-    // the bottom-left corner is the floor selector's alone and it sits at the
-    // plain edge inset rather than stacked above a disc that is no longer there.
+    const floorStyle = floor.parent?.props.style[0][1] as { bottom: number };
+    // The accessibility disc is in the map's control column, so the corner is the
+    // level button's alone. Its target is as much lower than the button opposite
+    // as it is taller, so that the two are in line.
     expect(tree.root.findAllByType('accessibility' as any)).toHaveLength(0);
     expect(floorStyle.bottom).toBe(10);
     // The dock's 52 px is gone from the phone band: no dock, no lift (§3.6).
@@ -995,7 +995,7 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('draws the level chips, and the list only where an app turns them off or draws its own', async () => {
+  it('draws the level button on a phone and the strip in the wide panel, unless an app says otherwise', async () => {
     state.width = 320;
     state.scope = scope({
       snapshot: { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [{ id: 'ground' }, { id: 'upper' }], buyerView: 'map' } },
@@ -1011,10 +1011,26 @@ describe('adaptive picker composition', () => {
       state.width = 320;
       return { phone, wide };
     };
-    expect(await count({})).toEqual({ phone: [1, 0], wide: [1, 0] });
+    expect(await count({})).toEqual({ phone: [0, 1], wide: [1, 0] });
+    expect(await count({ options: { chrome: { floorStrip: true } } })).toEqual({ phone: [1, 0], wide: [1, 0] });
     expect(await count({ options: { chrome: { floorStrip: false } } })).toEqual({ phone: [0, 1], wide: [0, 1] });
     expect(await count({ options: { chrome: { floorSelector: false } } })).toEqual({ phone: [1, 0], wide: [1, 0] });
     expect(await count({ builders: { floorStrip: () => null } })).toEqual({ phone: [0, 1], wide: [0, 0] });
+  });
+
+  it('takes the level button off the map while a card asks about a seat', async () => {
+    state.width = 320;
+    const levels = { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [{ id: 'ground' }, { id: 'upper' }], buyerView: 'map' } };
+    const corner = async (over: object) => {
+      state.scope = scope({ snapshot: levels, ...over });
+      let tree!: TestRenderer.ReactTestRenderer;
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+      const { pointerEvents, importantForAccessibility, style } = tree.root.findByType('floor-selector' as any).parent!.props;
+      await act(async () => { tree.unmount(); });
+      return [pointerEvents, importantForAccessibility, Object.assign({}, ...[style].flat(3)).opacity];
+    };
+    expect(await corner({})).toEqual(['box-none', 'auto', undefined]);
+    expect(await corner({ pendingSeat: { id: 'seat-1', label: 'A-1' } })).toEqual(['none', 'no-hide-descendants', 0]);
   });
 
   it('uses normalized parent-safe geometry for the breakpoint and all modal surfaces', async () => {
@@ -1122,7 +1138,7 @@ describe('adaptive picker composition', () => {
     state.scope = current;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
-      onCheckout: checkout, options: { chrome: { overview: true } },
+      onCheckout: checkout, options: { chrome: { floorStrip: true, overview: true } },
     })); });
     const badgeRail = tree.root.findByType('test-badge' as any).parent!;
     await act(async () => { badgeRail.props.onLayout({ nativeEvent: { layout: { width: 72 } } }); });
@@ -1149,7 +1165,7 @@ describe('adaptive picker composition', () => {
     state.scope = current;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
-      onCheckout: checkout, options: { chrome: { overview: true } },
+      onCheckout: checkout, options: { chrome: { floorStrip: true, overview: true } },
     })); });
     const controls = tree.root.findByType('controls' as any);
     expect(tree.root.findAllByType('legend' as any)).toHaveLength(1);
