@@ -15,6 +15,7 @@ import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { seatLayerPickerEventDateLine } from './SeatLayerPickerAccessPanel';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import type { SeatLayerPickerStyles } from './styles';
+import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 
 type Theme = ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
 
@@ -38,11 +39,12 @@ export interface SeatLayerCartBarSummary {
 export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
   const scope = useSeatLayerPickerScope();
   const { snapshot } = scope;
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
   const projection = useMemo(
     () => projectSeatLayerCartSheet(snapshot, scope.pendingSeat),
     [scope.pendingSeat, snapshot],
   );
-  const closed = snapshot?.event.salesClosed === true && snapshot.hold.active !== true;
+  const closed = snapshot?.event.salesClosed === true && snapshot.hold.active !== true && !lineSpeaks;
   const count = projection.totals.quantity;
   const currency = projection.totals.currency;
   const total = closed || count === 0 || currency === null

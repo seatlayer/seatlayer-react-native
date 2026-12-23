@@ -28,7 +28,9 @@ import { resolveSeatLayerPickerMotion } from "./motion";
 import { useSeatLayerPickerReducedMotion } from "./reducedMotion";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
 import { useSeatLayerPickerLineDown } from "./connectionHooks";
+import { SeatLayerPickerHoldCountdown } from "./SeatLayerPickerHoldCountdown";
 import { supportsSeatLayerPickerNativeChrome } from "./surfaces";
+import { useSeatLayerPickerHeaderClock, useSeatLayerWaitingLineSpeaks } from "./waitingLineHooks";
 import {
   resolveSeatLayerPickerStyles,
   sanitizeSeatLayerPickerStyle,
@@ -582,6 +584,10 @@ export function SeatLayerPickerHeader(
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
   const lineDown = useSeatLayerPickerLineDown(scope.controller);
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
+  const { turn, ...counted } = useSeatLayerPickerHeaderClock(scope);
+  const showsTurn = turn && props.holdCountdown === undefined &&
+    props.showHoldPill !== false && props.options?.showHoldPill !== false;
   const mapTheme = resolveSeatLayerPickerMapChromeTheme(
     scope.resolvedTheme,
     scope.snapshot,
@@ -596,20 +602,18 @@ export function SeatLayerPickerHeader(
   return (
     <SeatLayerPickerHeaderView
       {...props}
-      announceHold={(key, count) =>
-        scope.strings.translate(key, { count, values: { count } })}
+      {...counted}
+      {...(showsTurn
+        ? { holdCountdown: <SeatLayerPickerHoldCountdown clock={props.clock} slots={props.slots} /> }
+        : {})}
       brandName={scope.snapshot?.branding.brandName}
       closeLabel={scope.strings.translate("close")}
-      heldFor={(clock) =>
-        scope.strings.translate("heldFor", { values: { clock } })}
-      hold={scope.snapshot?.hold}
-      holdLapsed={scope.holdLapsed}
       lineDown={lineDown}
       logoSource={mapTheme.logoSource}
       removeInset={removeInset}
       reportError={scope.reportError}
       reportInset={reportInset}
-      salesClosed={scope.snapshot?.event.salesClosed === true}
+      salesClosed={scope.snapshot?.event.salesClosed === true && !lineSpeaks}
       salesClosedLabel={scope.strings.translate("salesClosedPill")}
       sessionId={scope.sessionId}
       theme={mapTheme}
