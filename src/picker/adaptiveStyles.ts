@@ -12,6 +12,7 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   safeAreaContent: { flex: 1 },
   phone: { flex: 1 },
   shrinks: { flexShrink: 1 },
+  fills: { flex: 1 },
   wide: { flex: 1, flexDirection: 'row' },
   map: { flex: 1, overflow: 'hidden', position: 'relative' },
   chartOwner: { flex: 1 },
@@ -35,6 +36,14 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   wideAssist: { gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 0 },
   wideCart: { flex: 1 },
   wideCartContent: { flexGrow: 1 },
+  wideTickets: { paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingVertical: 8 },
+  wideFoot: {
+    borderTopWidth: seatLayerPickerLineWidth,
+    gap: seatLayerPickerTokens.size.footTotalGap,
+    paddingBottom: 12,
+    paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX,
+    paddingTop: 8,
+  },
   owner: { ...absoluteFillObject, justifyContent: 'center' },
   phoneFooter: { alignSelf: 'stretch', width: '100%' },
 });

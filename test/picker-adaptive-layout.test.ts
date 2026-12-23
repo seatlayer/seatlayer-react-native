@@ -18,6 +18,7 @@ vi.mock('../src/picker/header', () => ({ SeatLayerPickerHeader: 'header' }));
 vi.mock('../src/picker/SeatLayerPriceLegend', () => ({ SeatLayerPriceLegend: 'legend' }));
 vi.mock('../src/picker/SeatLayerFloorStrip', () => ({ SeatLayerMeasuredFloorStrip: 'floors' }));
 vi.mock('../src/picker/SeatLayerPickerFloorSelector', () => ({ SeatLayerPickerFloorSelector: 'floor-selector' }));
+vi.mock('../src/picker/SeatLayerPickerWideSummary', () => ({ SeatLayerPickerWideSummary: 'wide-summary' }));
 vi.mock('../src/picker/SeatLayerPickerSectionNavigator', () => ({ SeatLayerPickerSectionNavigator: 'section-navigator' }));
 vi.mock('../src/picker/SeatLayerMapControls', () => ({ SeatLayerMapControls: 'controls', seatLayerPickerMapControlsEdgeInset: 10, seatLayerPickerMapControlsRailTop: 8 }));
 vi.mock('../src/picker/accessibility', () => ({
@@ -1229,6 +1230,65 @@ describe('adaptive picker composition', () => {
     })); });
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(62);
     expect(current.lease.set).not.toHaveBeenCalled();
+    await act(async () => { tree.unmount(); });
+  });
+});
+
+describe('the wide layout’s side panel', () => {
+  async function panel(buyerView: string, props: object = {}) {
+    state.width = 920;
+    state.scope = scope({
+      resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', divider: '#dddddd', text: '#111111' }, roles: {} },
+      snapshot: { sessionId: 'runtime', revision: 1, categories: [], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView } },
+    });
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, ...props })); });
+    await act(async () => { measure(tree, 920); });
+    return tree;
+  }
+  const flat = (style: unknown) => Object.assign({}, ...[style].flat(4)) as Record<string, unknown>;
+
+  it('scrolls the tickets in the room that is left, and keeps the checkout at the foot inside the panel’s sides', async () => {
+    const tree = await panel('map');
+    const list = tree.root.findByProps({ testID: 'seatlayer-wide-cart' });
+    expect(list.type).toBe('ScrollView');
+    expect(list.findAllByType('cart-list' as any)).toHaveLength(1);
+    expect(list.findAllByType('checkout' as any)).toHaveLength(0);
+    // Both the list and the box it stands in fill, so the foot is pushed down.
+    expect(flat(list.props.style).flex).toBe(1);
+    const box = list.parent!;
+    expect(flat(box.props.style).flex).toBe(1);
+    const foot = tree.root.findByProps({ testID: 'seatlayer-wide-foot' });
+    expect(foot.children.map((child) => typeof child === 'string' ? child : child.type)).toEqual(
+      ['hold-ownership', 'action-error', 'sales-closed', 'wide-summary', 'checkout'],
+    );
+    const inset = seatLayerPickerTokens.size.widePanelPadX;
+    expect(flat(foot.props.style)).toMatchObject({ paddingHorizontal: inset, gap: seatLayerPickerTokens.size.footTotalGap });
+    expect(flat(tree.root.findByType('cart-list' as any).parent!.props.style).paddingHorizontal).toBe(inset);
+    await act(async () => { tree.unmount(); });
+  });
+
+  it('is dark beside the 3D venue, as everything standing in it is', async () => {
+    const ground = async (view: string) => {
+      const tree = await panel(view);
+      const style = flat(tree.root.findByProps({ testID: 'seatlayer-wide-rail' }).props.style);
+      await act(async () => { tree.unmount(); });
+      return style.backgroundColor;
+    };
+    expect(await ground('map')).toBe('#ffffff');
+    expect(await ground('venue3d')).toBe(seatLayerPickerTokens.color.dark.surface);
+  });
+
+  it('keeps an app’s own parts in it', async () => {
+    const own = (name: string) => () => React.createElement(name);
+    const tree = await panel('map', { builders: {
+      actionError: own('own-error'), bestAvailable: own('own-best'), cartList: own('own-list'), checkoutBar: own('own-checkout'),
+    } });
+    const foot = tree.root.findByProps({ testID: 'seatlayer-wide-foot' });
+    expect(foot.findAllByType('own-checkout' as any)).toHaveLength(1);
+    expect(foot.findAllByType('own-error' as any)).toHaveLength(1);
+    expect(tree.root.findByProps({ testID: 'seatlayer-wide-cart' }).findAllByType('own-list' as any)).toHaveLength(1);
+    expect(tree.root.findAllByType('own-best' as any)).toHaveLength(1);
     await act(async () => { tree.unmount(); });
   });
 });

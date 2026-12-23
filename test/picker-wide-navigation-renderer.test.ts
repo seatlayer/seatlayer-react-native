@@ -17,6 +17,7 @@ vi.mock('../src/picker/SeatLayerPickerScope', () => ({
 import { SeatLayerPickerFloorSelector } from '../src/picker/SeatLayerPickerFloorSelector';
 import { SeatLayerPickerSectionNavigator } from '../src/picker/SeatLayerPickerSectionNavigator';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
+import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 import { I18nManager } from 'react-native';
 
 function snapshot(overrides: Partial<SeatLayerPickerSnapshot['map']> = {}): SeatLayerPickerSnapshot {
@@ -81,6 +82,17 @@ describe('wide section and floor navigation', () => {
     runtime.setNative(true); runtime.setSectionCommand(false);
     await act(async () => { renderer.update(React.createElement(SeatLayerPickerSectionNavigator)); });
     expect(renderer.toJSON()).toBeNull();
+  });
+
+  it('is dark beside the 3D venue, as the panel it stands in', async () => {
+    const ink = async (buyerView: string) => {
+      setup(snapshot({ buyerView } as never)); scope.resolvedTheme.roles = {}; let renderer!: ReactTestRenderer;
+      await act(async () => { renderer = create(React.createElement(SeatLayerPickerSectionNavigator)); });
+      const label = renderer.root.findByProps({ accessibilityLabel: 'A long authored balcony section label' }).findByType('Text' as any);
+      return Object.assign({}, ...[label.props.style].flat(3)).color;
+    };
+    expect(await ink('map')).toBe('#111');
+    expect(await ink('venue3d')).toBe(seatLayerPickerTokens.color.dark.text);
   });
 
   it('focuses an exact section once with selected, long-label and 44/40/9 geometry', async () => {

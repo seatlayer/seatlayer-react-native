@@ -53,6 +53,16 @@ These need a map that offers whole suites (`whole-suites-v1`).
   type and its price. The same goes for the `seat` in `onAction` of
   `SeatLayerConfirmCard` and `SeatLayerPickerSeatConfirmation`.
 
+**The tablet's side panel**
+
+- **The checkout button stands at the foot of the panel,** as wide as the rest of
+  the panel, with the number of tickets and their total over it. The tickets
+  scroll above it. Before, it stood edge to edge right under the last ticket,
+  and there was no total. `peekSummaryText` styles the number of tickets here
+  too.
+- **The panel is dark beside the 3D venue,** like the parts inside it.
+- **The `Map | 3D` switch keeps its own width** next to a longer button.
+
 ## 0.7.1
 
 **The map: 1.2.0 to 1.2.1**
