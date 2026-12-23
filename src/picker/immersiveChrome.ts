@@ -298,29 +298,19 @@ function standsInTwo(text: string, lineWidth: number): boolean {
 }
 
 /**
- * The caption drawn in two lines. The words of the view go first, all of them;
- * where the seat's name alone does not stand in two lines, the section's name is
- * shortened, never the row or the seat.
+ * The caption as it is drawn. The words of the view go first, all of them,
+ * where they do not stand in two lines with the seat's name. The name itself is
+ * never shortened: a long one takes another line.
  */
-export function seatLayerVenue3DCaptionInTwoLines(
+export function seatLayerVenue3DCaptionInRoom(
   caption: string,
-  section: string | undefined,
   viewFromYourSeat: string,
   width: number,
   fontScale: number,
 ): string {
   const lineWidth = width / (seatLayerPickerTokens.size.immersiveCaptionFontSize * Math.max(fontScale, 0.1));
   const tail = ` · ${viewFromYourSeat}`;
-  const name = caption.endsWith(tail) ? caption.slice(0, -tail.length) : caption;
-  if (standsInTwo(caption, lineWidth)) return caption;
-  if (standsInTwo(name, lineWidth)) return name;
-  const letters = [...(section ?? '').trim()];
-  if (letters.length === 0 || !name.includes(letters.join(''))) return name;
-  for (let kept = letters.length - 1; kept > 0; kept -= 1) {
-    const shorter = name.replace(letters.join(''), () => `${letters.slice(0, kept).join('').trimEnd()}…`);
-    if (standsInTwo(shorter, lineWidth)) return shorter;
-  }
-  return name.replace(`${letters.join('')} · `, '');
+  return !caption.endsWith(tail) || standsInTwo(caption, lineWidth) ? caption : caption.slice(0, -tail.length);
 }
 
 export function seatLayerImmersiveDuration(reducedMotion: boolean): number {
