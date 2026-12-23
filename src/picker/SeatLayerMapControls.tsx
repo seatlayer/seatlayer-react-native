@@ -5,15 +5,14 @@ import {
   canRenderSeatLayerPickerAccessibilityFilters,
   SeatLayerPickerAccessibilityFilters,
 } from './accessibility';
-import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
-import { blendSeatLayerPickerColor, focusedPickerSection, usePickerSingleFlight } from './pickerNavigation';
+import { focusedPickerSection, usePickerSingleFlight } from './pickerNavigation';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { SeatLayerPickerAccessibleStepper } from './SeatLayerPickerAccessibleStepper';
 import { SeatLayerPickerBlockedRegion } from './blockedRegionsContext';
-import { seatLayerPickerMapChromeGround } from './mapChromeTheme';
+import { useSeatLayerPickerMapPlate } from './mapPlate';
 import {
   SeatLayerPickerBackIcon,
   SeatLayerPickerFocusCornersIcon,
@@ -62,10 +61,8 @@ export interface SeatLayerMapControlsProps {
   readonly showAccessibilityControl?: boolean;
   readonly includeViewModeControl?: boolean;
   /**
-   * §3.5, 0.9.1: the disc column steps out of the way of a seat card. A column
-   * of controls poking out beside the sheet asking about a seat reads as
-   * clutter, and none of them may be pressed while it asks. The card owner
-   * (Lane A) reports the asking state; the column only fades on it.
+   * The column steps out of the way while a card asks about a seat: none of its
+   * buttons may be pressed then. The card's owner reports that it asks.
    */
   readonly cardAsking?: boolean;
   /**
@@ -363,7 +360,7 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
       zoomOutLabel={zoomOutLabel}
       buyerView={buyerView}
       strings={scope.strings}
-      theme={resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, snapshot)}
+      theme={scope.resolvedTheme}
       target={target}
       viewBusy={actionBusy}
       venue3DAvailable={viewAvailable}
@@ -373,10 +370,6 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
       zoomInRetired={zoomInRetired}
       wholeVenueAvailable={wholeVenueAvailable}
       accessibleStepper={accessAvailable ? <SeatLayerPickerAccessibleStepper /> : null}
-      zoomInBusy={actionBusy}
-      zoomOutBusy={actionBusy}
-      fitBusy={actionBusy}
-      overviewBusy={actionBusy}
     />
   );
 }
@@ -411,10 +404,6 @@ function SeatLayerMapControlsView({
   zoomInRetired,
   wholeVenueAvailable,
   venue3DAvailable,
-  zoomInBusy,
-  zoomOutBusy,
-  fitBusy,
-  overviewBusy,
   viewBusy,
   cardAsking = false,
   theme,
@@ -443,10 +432,6 @@ function SeatLayerMapControlsView({
   readonly wholeVenueAvailable: boolean;
   readonly venue3DAvailable: boolean;
   readonly onViewModeLayout?: (width: number) => void;
-  readonly zoomInBusy: boolean;
-  readonly zoomOutBusy: boolean;
-  readonly fitBusy: boolean;
-  readonly overviewBusy: boolean;
   readonly viewBusy: boolean;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
   readonly strings: ReturnType<typeof useSeatLayerPickerScope>['strings'];
@@ -467,7 +452,8 @@ function SeatLayerMapControlsView({
   const usableZoomOutLabel = typeof zoomOutLabel === 'string' ? zoomOutLabel.trim() : '';
   const control = (label: string, enabled: boolean, onPress: () => void, icon: ReactNode) => (
     <SeatLayerMapControlButtonView
-      enabled={enabled && !disabled}
+      busy={disabled}
+      enabled={enabled}
       label={label}
       slots={slots}
       theme={theme}
@@ -479,38 +465,38 @@ function SeatLayerMapControlsView({
   );
   const overview = control(
     strings.translate('backToVenue'),
-    canOverview && !overviewBusy,
+    canOverview,
     onOverview,
     <SeatLayerPickerBackIcon color={theme.colors.text} />,
   );
   const zoomIn = !usableZoomInLabel ? null : control(
     usableZoomInLabel,
-    canZoomIn && !zoomInBusy,
+    canZoomIn,
     onZoomIn,
     <SeatLayerPickerPlusIcon color={theme.colors.text} />,
   );
   const zoomOut = !usableZoomOutLabel ? null : control(
     usableZoomOutLabel,
-    canZoomOut && !zoomOutBusy,
+    canZoomOut,
     onZoomOut,
     <SeatLayerPickerMinusIcon color={theme.colors.text} />,
   );
   const phoneZoomIn = !usableZoomInLabel ? null : control(
     usableZoomInLabel,
-    !zoomInRetired && !zoomInBusy,
+    !zoomInRetired,
     onZoomIn,
     <SeatLayerPickerPlusIcon color={theme.colors.text} />,
   );
   // The last rung of the ladder on its own, from any depth. ALWAYS live.
   const wholeVenue = control(
     strings.translate('fitWholeVenue'),
-    !fitBusy,
+    true,
     onWholeVenue,
     <SeatLayerPickerFocusCornersIcon color={theme.colors.text} />,
   );
   const fit = control(
     strings.translate('fitVenue'),
-    canFit && !fitBusy,
+    canFit,
     onFit,
     <SeatLayerPickerFocusCornersIcon color={theme.colors.text} />,
   );
@@ -543,7 +529,10 @@ function SeatLayerMapControlsView({
   );
   if (!compact) {
     return (
+      // The column keeps its place while a card asks about a seat, so that
+      // nothing jumps, but it is not there to see, to read or to press.
       <SeatLayerPickerBlockedRegion
+        hidden={cardAsking}
         style={[
           { alignItems: 'flex-end', alignSelf: 'flex-end', gap: controlGap },
           slots?.mapControlsContainer,
@@ -650,6 +639,7 @@ function SeatLayerMapControlsView({
 export function SeatLayerMapControlButtonView({
   label,
   enabled,
+  busy = false,
   active = false,
   selected,
   theme,
@@ -661,6 +651,8 @@ export function SeatLayerMapControlButtonView({
 }: {
   readonly label: string;
   readonly enabled: boolean;
+  /** Takes no press while the picker is at work; it does not fade for that moment. */
+  readonly busy?: boolean;
   readonly active?: boolean;
   /** Set only for true toggle controls; ordinary action buttons omit selection semantics. */
   readonly selected?: boolean;
@@ -672,70 +664,37 @@ export function SeatLayerMapControlButtonView({
   readonly children: ReactNode;
 }): React.ReactElement {
   const size = theme.layout.mapControlSize;
-  const chrome = seatLayerPickerMapChromeGround(theme);
-  // §3.5 "a disabled disc has to look disabled". These controls dim in place
-  // rather than disappearing, which only works as an answer — "you are already
-  // looking at everything" — if the buyer can see that it is one. The disc
-  // KEEPS ITS GROUND in both themes; only the glyph and the ring step back, at
-  // `opacity.mapControlDisabled`, and the shadow goes: it is no longer lifted
-  // off the map, because it is no longer a thing to press. A wash over the
-  // whole disc read as a grey blot on the light map and vanished on the dark.
-  const dim = seatLayerPickerTokens.opacity.mapControlDisabled;
+  // A button that cannot be pressed goes back as a whole and lies flat: it is
+  // there to say that there is nothing left to do, so it keeps its place.
+  const plate = useSeatLayerPickerMapPlate(theme, { active, lifted: enabled });
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{
-        disabled: !enabled,
+        disabled: !enabled || busy,
         ...(selected === undefined ? {} : { selected }),
       }}
-      disabled={!enabled}
+      disabled={!enabled || busy}
       onPress={onPress}
       style={({ pressed }) => ({
         alignItems: 'center',
         height: target,
         justifyContent: 'center',
-        opacity: enabled && pressed ? 0.72 : 1,
+        opacity: !enabled ? seatLayerPickerTokens.opacity.mapControlDisabled : pressed ? 0.72 : 1,
         width: target,
       })}
     >
       <View
         style={[
-          {
-            alignItems: 'center',
-            backgroundColor: active
-              ? blendSeatLayerPickerColor(theme.colors.accent, chrome.ground, .13, chrome.ground)
-              : chrome.ground,
-            borderColor: enabled
-              ? chrome.line
-              : blendSeatLayerPickerColor(chrome.line, chrome.ground, dim, chrome.line),
-            // A DISC. The corner controls are round: at the button radius the
-            // back-out control read as a tile dropped on the venue beside the
-            // round accessibility control opposite it.
-            borderRadius: seatLayerPickerTokens.radius.pill,
-            borderWidth: 1,
-            height: size,
-            justifyContent: 'center',
-            width: size,
-            // The shadow goes with the press, not with the ground.
-            ...(enabled
-              ? {
-                elevation: 3,
-                shadowColor: theme.colors.text,
-                shadowOffset: { height: 3, width: 0 },
-                shadowOpacity: 0.15,
-                shadowRadius: 4,
-              }
-              : { elevation: 0, shadowOpacity: 0 }),
-          },
+          plate,
+          { alignItems: 'center', justifyContent: 'center' },
           slots?.mapControlButton,
           sanitizeSeatLayerPickerStyle(style),
           { height: size, width: size },
         ]}
       >
-        <View style={{ alignItems: 'center', justifyContent: 'center', opacity: enabled ? 1 : dim }}>
-          {children}
-        </View>
+        {children}
       </View>
     </Pressable>
   );

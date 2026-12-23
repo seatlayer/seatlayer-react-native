@@ -20,7 +20,8 @@ import {
 } from "./styles";
 import { supportsSeatLayerPickerSurface } from "./surfaces";
 import type { SeatLayerPickerSnapshot } from "./models";
-import { seatLayerPickerMapChromeGround } from "./mapChromeTheme";
+import { useSeatLayerPickerIncreasedContrast } from "./increasedContrast";
+import { seatLayerPickerMapPlate } from "./mapPlate";
 import { seatLayerPickerTokens } from "./tokens.g";
 import { normalizeSeatLayerPickerSafeAreaInsets, type SeatLayerPickerSafeAreaInsetInput } from "./safeAreaInsets";
 import { seatLayerPickerBoldStyles } from './boldText';
@@ -272,6 +273,8 @@ export function SeatLayerPickerAccessibilityFilters(
     });
   }, [active, commit, dismissPrompt, scope]);
 
+  const increasedContrast = useSeatLayerPickerIncreasedContrast();
+
   const ready = accessibilityAvailable || limitedAvailable || colorblindAvailable;
   if (!ready) return null;
 
@@ -407,16 +410,8 @@ export function SeatLayerPickerAccessibilityFilters(
         onPress={openPrompt}
         style={({ pressed }) => [
           props.compact ? styles.control : styles.wideControl,
-          {
-            // §3.5 "a disc's own ground, never the panel's": every floating
-            // control takes the map chrome's ground and hairline, so it stays a
-            // disc on the venue rather than a patch of the plate beside it.
-            borderColor: seatLayerPickerMapChromeGround(theme).line,
-            backgroundColor: pressed
-              ? theme.colors.background
-              : seatLayerPickerMapChromeGround(theme).ground,
-            borderRadius: seatLayerPickerTokens.radius.pill,
-          },
+          seatLayerPickerMapPlate(theme, increasedContrast, { active: activeCount > 0 }),
+          pressed ? styles.pressed : null,
           slots.accessibilityControlButton,
         ]}
       >
@@ -425,7 +420,7 @@ export function SeatLayerPickerAccessibilityFilters(
             stepper carry the upright one. */}
         <SeatLayerPickerAccessIcon
           color={activeCount ? theme.colors.accent : theme.colors.text}
-          size={21}
+          size={size.mapControlIconSize}
           variant="forward"
         />
         {!props.compact
@@ -469,22 +464,16 @@ export function SeatLayerPickerAccessibilityFilters(
   );
 }
 
-/** The line every floating map disc is drawn with. */
-const discLine = 1;
-
 /** The compact disc is drawn smaller than a finger's target. */
 const compactReach = (size.minimumHitTarget - size.accessibilityControlSize) / 2;
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   root: { width: size.accessibilityControlSize, height: size.accessibilityControlSize },
   wideRoot: { alignSelf: "flex-start" },
+  pressed: { opacity: 0.72 },
   control: {
     width: size.accessibilityControlSize,
     height: size.accessibilityControlSize,
-    // A whole point, as every other floating disc wears (`Border.all` in
-    // `picker_map_controls.dart`): a hairline is a third of a point at 3x and
-    // the disc read as the only unlined control on the map.
-    borderWidth: discLine,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -492,7 +481,6 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     minHeight: size.minimumHitTarget,
     flexDirection: "row",
     gap: 8,
-    borderWidth: discLine,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,

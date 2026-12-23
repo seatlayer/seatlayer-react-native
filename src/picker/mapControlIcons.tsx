@@ -69,6 +69,12 @@ export function SeatLayerPickerBackIcon({ color }: { readonly color: string }): 
   );
 }
 
+/** The whole-venue frame: a corner's arm, its stroke, and the frame it stands in. */
+const frameArm = 5;
+const frameStroke = 5 / 3;
+const frameSize = 15;
+
+/** The four corners of a frame: the venue, whole. */
 export function SeatLayerPickerFocusCornersIcon({ color }: { readonly color: string }): React.ReactElement {
   const corner = (position: ViewStyle, rotate: string) => (
     <View
@@ -76,32 +82,24 @@ export function SeatLayerPickerFocusCornersIcon({ color }: { readonly color: str
       style={[
         {
           borderColor: color,
-          borderLeftWidth: 2,
-          borderTopWidth: 2,
-          height: 7,
+          borderLeftWidth: frameStroke,
+          borderTopLeftRadius: frameStroke,
+          borderTopWidth: frameStroke,
+          height: frameArm,
           position: 'absolute',
           transform: [{ rotate }],
-          width: 7,
+          width: frameArm,
         },
         position,
       ]}
     />
   );
   return (
-    <View style={[seatLayerPickerDrawnShape, { height: 16, width: 16 }]}>
+    <View style={[seatLayerPickerDrawnShape, { height: frameSize, width: frameSize }]}>
       {corner({ left: 0, top: 0 }, '0deg')}
       {corner({ right: 0, top: 0 }, '90deg')}
       {corner({ bottom: 0, right: 0 }, '180deg')}
       {corner({ bottom: 0, left: 0 }, '270deg')}
-      <View style={{
-        backgroundColor: color,
-        borderRadius: 2,
-        height: 4,
-        left: 6,
-        position: 'absolute',
-        top: 6,
-        width: 4,
-      }} />
     </View>
   );
 }

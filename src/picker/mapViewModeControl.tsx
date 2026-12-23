@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
-import { seatLayerPickerMapChromeGround } from './mapChromeTheme';
+import { seatLayerPickerMapPlateLine, useSeatLayerPickerMapPlate } from './mapPlate';
 import type { SeatLayerMapControlsProps } from './SeatLayerMapControls';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { sanitizeSeatLayerPickerStyle } from './styles';
@@ -24,7 +24,7 @@ const segmentBed = 3;
  * (`Container`, not `DecoratedBox` — its own comment says so), so the bed the
  * halves stand on is measured INSIDE it.
  */
-const trackLine = 1;
+const trackLine = seatLayerPickerMapPlateLine;
 /**
  * The air the Map/3D control carries above its own track so that its press
  * target clears the touch floor. The anchor takes it back, or the track lands
@@ -74,7 +74,7 @@ export function SeatLayerPickerViewModeControlView({
   // butted against a button rather than as the thumb of a switch.
   const trackInset = seatLayerPickerViewModeTrackInset;
   const paintInset = (target - segmentPaintHeight) / 2;
-  const chrome = seatLayerPickerMapChromeGround(theme);
+  const plate = useSeatLayerPickerMapPlate(theme);
   const segment = (
     label: string,
     spoken: string,
@@ -146,17 +146,11 @@ export function SeatLayerPickerViewModeControlView({
       <View
         pointerEvents="none"
         style={{
-          backgroundColor: chrome.ground,
-          borderRadius: seatLayerPickerTokens.radius.pill,
+          ...plate,
           bottom: trackInset,
-          elevation: 3,
           left: 0,
           position: 'absolute',
           right: 0,
-          shadowColor: theme.colors.text,
-          shadowOffset: { height: 3, width: 0 },
-          shadowOpacity: 0.15,
-          shadowRadius: 4,
           top: trackInset,
         }}
       />
@@ -175,19 +169,6 @@ export function SeatLayerPickerViewModeControlView({
           'venue3d',
         )}
       </View>
-      <View
-        pointerEvents="none"
-        style={{
-          borderColor: chrome.line,
-          borderRadius: seatLayerPickerTokens.radius.pill,
-          borderWidth: 1,
-          bottom: trackInset,
-          left: 0,
-          position: 'absolute',
-          right: 0,
-          top: trackInset,
-        }}
-      />
     </View>
   );
 }
