@@ -340,7 +340,11 @@ export function SeatLayerPickerAdaptiveLayout({
   // The panel's own card is laid out for the open map. Inside the venue, and
   // for the remove question, both widths ask with the one compact card.
   const wideMapCard = wide && seatActive && !venueMode;
-  const cardAtFoot = cardActive && !wideMapCard;
+  // On the open map beside the panel either question stands beside its seat and
+  // leaves the map its colours; without a place for the seat an add is asked in
+  // the middle, over a wash.
+  const besideSeat = wide && cardActive && !venueMode ? cardSeat?.screenPoint : undefined;
+  const cardAtFoot = cardActive && !wideMapCard && besideSeat === undefined;
   const confirmationAction = ({ action, seat }: { action: string; seat: unknown }) => {
     if (action === 'confirm') invokeSeatLayerPickerCallback(onSeatSelected, seat as never, scope.reportError);
     if (action === 'seatView' || action === 'venue3d') invokeSeatLayerPickerCallback(onSeatViewOpened, seat as never, scope.reportError);
@@ -389,9 +393,6 @@ export function SeatLayerPickerAdaptiveLayout({
             maxHeight={seatLayerPickerConfirmCardRoom(mapHeight, wide ? 0 : phoneBands.top, bottomInset)}
           />)
           : null;
-  // The panel's card stands beside its seat and leaves the map its colours;
-  // without a place for the seat it is asked in the middle, over a wash.
-  const besideSeat = wideMapCard ? cardSeat?.screenPoint : undefined;
   const prompt = promptPart === null || besideSeat === undefined ? promptPart
     : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id}>{promptPart}</SeatLayerPickerBesideSeat>;
   const promptVisible = prompt !== null && !tableEnded;

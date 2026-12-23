@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
-import { I18nManager, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { I18nManager, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { seatLayerPickerDrawnShape } from './drawnShape';
 import { useSeatLayerPickerFocusPoint, type SeatLayerPickerFocusPoints } from './focusPoint';
@@ -14,20 +14,40 @@ interface Point { readonly x: number; readonly y: number }
 
 /** Whether the card is placed beside its seat, and so takes only the room it needs. */
 export const SeatLayerPickerBesideSeatContext = createContext(false);
+const BesideSeatRoomContext = createContext<number | undefined>(undefined);
+
+/** The most of a window a card takes, whatever room its map has. */
+const windowShare = 0.72;
+/** Laid-out sizes come back rounded, and a card as tall as its room still fits it. */
+const slack = 0.5;
+
+/**
+ * The most height a card beside the seat `at` may take, so that it fits over
+ * or under it, or undefined where neither side has room worth scrolling in.
+ */
+export function seatLayerPickerBesideSeatRoom(at: Point, map: Extent): number | undefined {
+  const room = Math.max(at.y, map.height - at.y) - size.confirmCardWideSeatGap - size.confirmCardTopInset;
+  return room < size.confirmCardWideMinHeight ? undefined : room;
+}
 
 /**
  * Where a card belongs on a map beside the seat `at`: over it, or under it
- * where the map has no room above. The card never covers the seat; with room
- * neither above nor below, it stands in the middle of the map.
+ * where the map has no room above, or at the side of it with more room where
+ * the card is too tall for both. The card never covers the seat; where no side
+ * has the room, it stands in the middle of the map.
  */
 export function seatLayerPickerBesideSeat({ at, card, map }: Readonly<{ at: Point; card: Extent; map: Extent }>): Readonly<{ left: number; top: number }> {
   const gap = size.confirmCardWideSeatGap;
   const edge = size.confirmCardTopInset;
   const left = Math.max(edge, Math.min(at.x - card.width / 2, map.width - edge - card.width));
   const above = at.y - gap - card.height;
-  if (above >= edge) return { left, top: above };
+  if (above >= edge - slack) return { left, top: Math.max(edge, above) };
   const below = at.y + gap;
-  if (below + card.height <= map.height - edge) return { left, top: below };
+  if (below + card.height <= map.height - edge + slack) return { left, top: below };
+  const side = at.x <= map.width / 2 ? at.x + gap : at.x - gap - card.width;
+  if (side >= edge && side + card.width <= map.width - edge) {
+    return { left: side, top: Math.max(edge, Math.min(at.y - card.height / 2, map.height - edge - card.height)) };
+  }
   return { left: (map.width - card.width) / 2, top: Math.max(0, (map.height - card.height) / 2) };
 }
 
@@ -42,7 +62,11 @@ export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId }:
   const [map, setMap] = useState<Extent>();
   const [card, setCard] = useState<Extent>();
   const live = useSeatLayerPickerFocusPoint(focusPoints, seatId);
-  const place = map === undefined || card === undefined ? undefined : seatLayerPickerBesideSeat({ at: live ?? at, card, map });
+  const window = useWindowDimensions();
+  const seat = live ?? at;
+  const place = map === undefined || card === undefined ? undefined : seatLayerPickerBesideSeat({ at: seat, card, map });
+  const free = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map);
+  const room = free === undefined ? undefined : Math.floor(Math.min(free, window.height * windowShare));
   return <View
     onLayout={(event) => setMap((current) => extent(event, current))}
     pointerEvents="box-none"
@@ -62,12 +86,19 @@ export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId }:
           : Math.max(0, Math.min(size.confirmCardWideMaxWidth, map.width - size.confirmCardTopInset * 2)),
       }]}
       testID="seatLayerBesideSeatCard"
-    ><SeatLayerPickerBesideSeatContext.Provider value>{children}</SeatLayerPickerBesideSeatContext.Provider></View>
+    ><SeatLayerPickerBesideSeatContext.Provider value>
+        <BesideSeatRoomContext.Provider value={room}>{children}</BesideSeatRoomContext.Provider>
+      </SeatLayerPickerBesideSeatContext.Provider></View>
   </View>;
 }
 
 export function useSeatLayerPickerBesideSeat(): boolean {
   return useContext(SeatLayerPickerBesideSeatContext);
+}
+
+/** The most height the card beside its seat may take, or undefined for its own rule. */
+export function useSeatLayerPickerBesideSeatRoom(): number | undefined {
+  return useContext(BesideSeatRoomContext);
 }
 
 function extent(event: LayoutChangeEvent, current: Extent | undefined): Extent | undefined {

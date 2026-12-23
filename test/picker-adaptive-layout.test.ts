@@ -1450,6 +1450,18 @@ describe('a seat asked about inside the 3D venue', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('stands the remove question beside its seat on the open map next to the panel', async () => {
+    const page = venue({ pending: false, view: 'map' });
+    const { tree, again } = await draw(920);
+    await act(async () => { page.retap(); });
+    await again();
+    const beside = tree.root.findByProps({ testID: 'seatLayerBesideSeat' });
+    expect(beside.findAllByType('confirm' as any)).toHaveLength(1);
+    // Nothing is washed over the map: the card does not cover its seat.
+    expect(layer(tree)).toMatchObject({ anchor: 'centre', scrimColor: 'transparent' });
+    await act(async () => { tree.unmount(); });
+  });
+
   it('asks how many people and how many tickets inside the venue too', async () => {
     const page = venue();
     const table = { id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 };
