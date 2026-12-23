@@ -570,3 +570,97 @@ describe('the seat card’s answers at any text size', () => {
     expect(order(tree)[0]).toBe('seatLayerConfirmPrimary');
   });
 });
+
+describe('§3.8.8 the card inside the 3D venue', () => {
+  const flat = (node: ReactTestInstance) => Object.assign({}, ...[node.props.style].flat(4)) as Record<string, unknown>;
+  const confidence = {
+    headline: 'Built from the venue plan', model: 'm', reality: 'r', coverage: 'c', provenance: 'p', freshness: 'f', limitations: [],
+  };
+  const inVenue = (overrides: Partial<SeatLayerPickerSnapshot> = {}, options: Parameters<typeof setup>[1] = {}) => {
+    const page = setup(pickerSnapshot({ capabilities: ['venue3d', 'seatView'], ...overrides }), options);
+    page.setVenueTarget('seat-a');
+    return page;
+  };
+
+  it('asks there in its own, smaller dimensions', async () => {
+    inVenue();
+    const tree = await mount();
+    const size = seatLayerPickerTokens.size;
+    expect(flat(find(tree, 'seatLayerConfirmCard')).maxWidth).toBe(size.confirmCardImmersiveMaxWidth);
+    const cell = find(tree, 'seatLayerConfirmIdentity').findAllByType('View' as never)
+      .find((node) => flat(node).borderStartWidth !== undefined)!;
+    expect(flat(cell)).toMatchObject({
+      paddingTop: size.confirmImmersiveCellTop, paddingBottom: size.confirmImmersiveCellBottom, paddingHorizontal: size.confirmImmersiveCellSide,
+    });
+    const said = (words: string) => tree.root.findAllByType('Text' as never).find((node) => node.props.children === words)!;
+    expect(flat(said('A')).fontSize).toBe(size.confirmImmersiveValueFontSize);
+    expect(flat(said('$42')).fontSize).toBe(size.confirmImmersiveBandPriceFontSize);
+    expect(flat(find(tree, 'seatLayerConfirmBand'))).toMatchObject({ paddingTop: size.confirmImmersiveBandPadY, paddingStart: size.confirmImmersiveBandPadX });
+    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
+    expect(find(tree, 'seatLayerConfirmCancel')).toBeTruthy();
+  });
+
+  it('has one row to look from the seat, and no photograph and no way into 3D', async () => {
+    const page = inVenue({ selection: [photoSeat] as never }, { thumbnails: true });
+    const tree = await mount();
+    expect(findAll(tree, 'seatLayerConfirmPhotoStrip')).toHaveLength(0);
+    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
+    const chip = tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmSeatView')[0]!;
+    // Said in full, printed short: the seat is named twice right above it.
+    expect(chip.props.accessibilityLabel).toBe('viewFromThisSeat');
+    expect(chip.findByType('Text' as never).props.children).toBe('viewFromHere');
+    expect(flat(chip).minHeight).toBe(seatLayerPickerTokens.size.confirmInspectChipHeight);
+    await act(async () => { chip.props.onPress(); });
+    expect(page.commands).toContainEqual(['seatView', 'seat-a']);
+  });
+
+  it('goes for the view from the seat, and is back with the same question after it', async () => {
+    const page = inVenue();
+    const tree = await mount();
+    await act(async () => { page.mountSeatView('seat-a'); });
+    expect(findAll(tree, 'seatLayerConfirmCard')).toHaveLength(0);
+    await act(async () => { page.mountSeatView(); });
+    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
+    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 0 });
+  });
+
+  it('opens the passport where the app takes it, and says what it knows where it does not', async () => {
+    const known = { selection: [{ ...photoSeat, seatViewConfidence: confidence }] as never };
+    inVenue(known, { thumbnails: true });
+    const plain = await mount();
+    expect(findAll(plain, 'seatLayerConfirmPassport')).toHaveLength(0);
+    expect(texts(plain)).toContain('Built from the venue plan');
+    const opened = vi.fn();
+    const tree = await mount({ onSeatConfidence: opened });
+    expect(texts(tree)).not.toContain('Built from the venue plan');
+    const chip = tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmPassport')[0]!;
+    expect(chip.props.accessibilityLabel).toBe('passport');
+    await act(async () => { chip.props.onPress(); });
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ id: 'seat-a' }));
+    // On the open map there is no model on screen to say anything about.
+    setup(pickerSnapshot(known), { thumbnails: true });
+    expect(findAll(await mount({ onSeatConfidence: opened }), 'seatLayerConfirmPassport')).toHaveLength(0);
+  });
+
+  it('opens the venue from the map without a complaint, and stays up in it', async () => {
+    const page = setup(pickerSnapshot({ capabilities: ['venue3d'] }));
+    page.controller.setBuyerView = async () => { page.setVenueTarget(undefined); };
+    const tree = await mount();
+    await act(async () => { find(tree, 'seatLayerConfirm3dSquare').props.onPress(); });
+    await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard)); });
+    expect(page.errors).toEqual([]);
+    expect(find(tree, 'seatLayerConfirmCard')).toBeTruthy();
+    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
+  });
+
+  it('asks about a seat in the cart there as well', async () => {
+    const page = inVenue();
+    page.setPending(null);
+    const tree = await mount();
+    await act(async () => { page.retap(pickerSnapshot().selection[0]); });
+    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
+    expect(flat(find(tree, 'seatLayerConfirmCard')).maxWidth).toBe(seatLayerPickerTokens.size.confirmCardImmersiveMaxWidth);
+    await act(async () => { find(tree, 'seatLayerConfirmPrimary').props.onPress(); });
+    expect(page.commands).toContainEqual(['removeCartLine', 'inventory-a']);
+  });
+});

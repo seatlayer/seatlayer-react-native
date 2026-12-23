@@ -53,6 +53,21 @@ These need a map that offers whole suites (`whole-suites-v1`).
   type and its price. The same goes for the `seat` in `onAction` of
   `SeatLayerConfirmCard` and `SeatLayerPickerSeatConfirmation`.
 
+**Choosing a seat inside the 3D venue**
+
+- **A seat tapped in the 3D venue opens its seat card there,** on phones and on
+  tablets. Before, the seat was taken but nothing asked about it, and the buyer
+  had to go back to the map to add it. The card is a little smaller there and
+  has `View from here`. The view from the seat takes the card's place, and
+  closing that view brings the card back.
+- **Whole suites, the Remove card, and the questions for standing tickets and
+  tables** come up inside the 3D venue too.
+- **The venue's own buttons step aside** while a card asks. In a layout of your
+  own, pass `cardAsking` to `SeatLayerVenue3DChrome`.
+- **`onSeatConfidence` is called now.** The callback was offered, but no card
+  had the button for it. `SeatLayerConfirmCard` takes `onSeatConfidence` as
+  well.
+
 **The tablet's side panel**
 
 - **The checkout button stands at the foot of the panel,** as wide as the rest of

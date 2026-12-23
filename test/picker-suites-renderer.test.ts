@@ -95,6 +95,14 @@ describe('a whole suite on screen', () => {
     }
   });
 
+  it('is the same one card inside the 3D venue', () => {
+    setup({}, true);
+    scope.snapshot = { ...scope.snapshot, map: { ...scope.snapshot.map, buyerView: 'venue3d' } };
+    const tree = draw(h(SeatLayerConfirmCard));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D', '8', 'Whole suite', 'EUR 600', 'Private bar and parking', 'Add suite', 'cancel']));
+    expect(tree.root.findAllByProps({ testID: 'seatLayerConfirm3dSquare' })).toHaveLength(0);
+  });
+
   it('is counted and priced over the wide panel’s button', () => {
     setup();
     scope.styles = { peekSummaryText: { letterSpacing: 2 } };

@@ -254,6 +254,28 @@ describe('immersive venue and panorama chrome', () => {
     act(() => renderer!.unmount());
   });
 
+  it('stands its caption and buttons down while a card asks inside the venue, and keeps the way back', () => {
+    const labels = (cardAsking: boolean) => {
+      let renderer: TestRenderer.ReactTestRenderer;
+      act(() => {
+        renderer = TestRenderer.create(React.createElement(SeatLayerVenue3DChromeView, {
+          backVisible: true, backLabel: 'Back', bottomInset: 12, caption: 'Stalls · A · 2', cardAsking, disabled: false,
+          nextEnabled: true, nextLabel: 'Next', onBack: vi.fn(), onNext: vi.fn(), onPrevious: vi.fn(),
+          onPrimary: vi.fn(), onRecentre: vi.fn(), onZoomIn: vi.fn(), onZoomOut: vi.fn(),
+          previousEnabled: true, previousLabel: 'Previous', primaryLabel: 'View from here', primaryVisible: true,
+          recentreEnabled: true, recentreLabel: 'Recentre', targeted: true, zoomInLabel: 'Zoom in',
+          zoomOutLabel: 'Zoom out', theme: resolveSeatLayerPickerImmersiveTheme(theme), topInset: 12,
+        }));
+      });
+      const found = renderer!.root.findAll((node) => typeof node.type === 'string' && node.props.accessibilityLabel !== undefined)
+        .map((node) => node.props.accessibilityLabel);
+      act(() => renderer!.unmount());
+      return found;
+    };
+    expect(labels(false)).toEqual(['Back', 'Stalls · A · 2', 'Previous', 'View from here', 'Next', 'Recentre']);
+    expect(labels(true)).toEqual(['Back']);
+  });
+
   it('uses camera controls without a duplicate back control at the 3D overview', () => {
     const immersive = resolveSeatLayerPickerImmersiveTheme(theme);
     const onFit = vi.fn();

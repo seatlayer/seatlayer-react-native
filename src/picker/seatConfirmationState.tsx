@@ -90,9 +90,10 @@ export function SeatLayerPickerConfirmationState(props: SeatLayerPickerConfirmat
     () => pending === undefined ? undefined : pendingLease(scope, pending),
     [scope.controller, scope.sessionId, scope.snapshot?.sessionId, pending],
   );
-  const immersiveUp = scope.snapshot?.map.buyerView === 'venue3d' ||
-    (seatView?.seatId !== undefined && seatView.seatId === pending?.id);
-  if (!pending || !lease || immersiveUp) return null;
+  // The view from this very seat covers the whole map, and the question waits
+  // behind it. The 3D venue does not: a seat is asked about inside it.
+  const insideSeatView = seatView?.seatId !== undefined && seatView.seatId === pending?.id;
+  if (!pending || !lease || insideSeatView) return null;
   return <Session key={lease.key} lease={lease} pending={pending} props={props} scope={scope} />;
 }
 
@@ -235,11 +236,12 @@ function reportCurrentError(active: React.MutableRefObject<boolean>, scope: Seat
   if (!isActiveCurrent(active, scope, lease)) return;
   try { scope.reportError(error); } catch { /* contained */ }
 }
-function inspectionActions(scope: SeatLayerPickerScopeValue, props: SeatLayerPickerConfirmationActions): readonly Readonly<{ kind: 'seatView' | 'venue3d'; label: string }>[] {
+/** The ways to look at a seat from its card. Inside the 3D venue there is no door into it. */
+export function inspectionActions(scope: SeatLayerPickerScopeValue, props: SeatLayerPickerConfirmationActions): readonly Readonly<{ kind: 'seatView' | 'venue3d'; label: string }>[] {
   const capabilities = scope.snapshot?.capabilities ?? [];
   return Object.freeze([
     ...(props.showSeatView !== false && capabilities.includes('seatView') && scope.controller.supportsSeatView ? [{ kind: 'seatView' as const, label: scope.strings.translate('viewFromHere') }] : []),
-    ...(props.show3D !== false && capabilities.includes('venue3d') && scope.controller.supportsVenue3D ? [{ kind: 'venue3d' as const, label: scope.strings.translate('venue3D') }] : []),
+    ...(props.show3D !== false && scope.snapshot?.map.buyerView !== 'venue3d' && capabilities.includes('venue3d') && scope.controller.supportsVenue3D ? [{ kind: 'venue3d' as const, label: scope.strings.translate('venue3D') }] : []),
   ]);
 }
 function canInspect(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, action: 'seatView' | 'venue3d'): boolean {
@@ -255,8 +257,9 @@ function sameInspectionSeat(item: SelectedSeat, seat: SelectedSeat): boolean {
 }
 async function inspectVenue3D(controller: SeatLayerPickerController, seatId: string): Promise<boolean> {
   await controller.setBuyerView('venue3d', { flyToSeatId: seatId });
-  const map = controller.getSnapshot()?.map;
-  return map?.buyerView === 'venue3d' && map.view3DTargetSeatId === seatId;
+  // The card stays up inside the venue, so a flight that ends beside the seat
+  // is still an open venue and nothing to report.
+  return controller.getSnapshot()?.map.buyerView === 'venue3d';
 }
 async function inspectSeatView(controller: SeatLayerPickerController, seatId: string, cancellation: React.MutableRefObject<(() => void) | undefined>): Promise<boolean> {
   await controller.openSeatView(seatId);
