@@ -71,7 +71,7 @@ export function SeatLayerPickerBackIcon({ color }: { readonly color: string }): 
 
 /** The whole-venue frame: a corner's arm, its stroke, and the frame it stands in. */
 const frameArm = 5;
-const frameStroke = 5 / 3;
+const frameStroke = 2;
 const frameSize = 15;
 
 /** The four corners of a frame: the venue, whole. */

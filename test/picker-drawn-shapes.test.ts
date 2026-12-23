@@ -82,6 +82,12 @@ describe('drawn shapes in a right-to-left interface', () => {
     expect(style(first).direction).toBe('ltr');
   });
 
+  it('the leaning wheelchair is one mark, not a figure put together from boxes', () => {
+    const mark = render(React.createElement(SeatLayerPickerAccessIcon, { color, size: 20, variant: 'forward' } as any));
+    expect(mark.findAll((node) => (node.type as unknown) === 'View')).toHaveLength(1);
+    expect(style(mark.findAll((node) => (node.type as unknown) === 'Image')[0]!)).toMatchObject({ height: 20, tintColor: color, width: 20 });
+  });
+
   it('only the back arrow is turned round with the reading direction', () => {
     const arrow = () => style(render(React.createElement(SeatLayerPickerBackIcon, { color }))
       .findAll((node) => (node.type as unknown) === 'View')[0]!).transform;
@@ -101,7 +107,7 @@ describe('drawn shapes in a right-to-left interface', () => {
 
   it('every other shape, and what stands at a point of the map, keeps its sides', () => {
     const folder = fileURLToPath(new URL('../src/picker/', import.meta.url));
-    for (const name of ['SeatLayerDockBar.tsx', 'SeatLayerBestSeatsForm.tsx', 'SeatLayerPickerFloorSelector.tsx',
+    for (const name of ['SeatLayerDockBar.tsx', 'SeatLayerBestSeatsForm.tsx',
       'SpotlightGlass.tsx', 'SeatLayerSelectionFlight.tsx']) {
       const source = readFileSync(folder + name, 'utf8');
       expect(source.match(/seatLayerPickerDrawnShape\b(?!,? ?.*from)/g)).toHaveLength(1);

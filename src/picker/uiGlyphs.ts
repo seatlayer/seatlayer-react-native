@@ -23,6 +23,18 @@ export const seatLayerPickerUiGlyphs = Object.freeze({
   layers: Object.freeze({
     paths: Object.freeze(['M10 2.9l7.2 4.6-7.2 4.6-7.2-4.6ZM2.8 12l7.2 4.6 7.2-4.6']),
   }),
+  // The seated figure that leans over its wheel, on the accessibility button.
+  accessForward: Object.freeze({
+    fills: Object.freeze([
+      'M14.6 1.9C15.6 1.9 16.4 2.7 16.4 3.7C16.4 4.7 15.6 5.5 14.6 5.5C13.6 5.5 12.8 4.7 12.8 3.7C12.8 2.7 13.6 1.9 14.6 1.9Z',
+      'M10.4 5.9H13.1C14 6.2 14.3 7 13.9 7.9L12 11.8H8.3L10.6 7.2Z',
+    ]),
+    paths: Object.freeze([
+      'M5.9 7.6C6.6 6.7 7.5 6.6 8.5 6.6H12.6',
+      'M9.2 11.6H14.6C15.2 11.6 15.6 12 15.6 12.6V16.8',
+      'M6.7 10.5A3.7 3.7 0 1 0 10.9 15.4',
+    ]),
+  }),
   unfold: Object.freeze({ paths: Object.freeze(['M6.2 7.2L10 3.4l3.8 3.8M6.2 12.8l3.8 3.8 3.8-3.8']) }),
 }) satisfies Readonly<Record<string, SeatLayerPickerSeatGlyph>>;
 

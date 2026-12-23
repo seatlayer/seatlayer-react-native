@@ -2,15 +2,16 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { seatLayerPickerDrawnShape } from './drawnShape';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
 
 /**
  * The accessibility marks, DRAWN rather than typed.
  *
  * `U+267F` is an emoji-presentation codepoint: the platform paints it as a
  * white figure on a blue rounded square, in its own colours, at its own cap
- * height — the same trap the held line's padlock fell into. So both marks are
- * built out of Views, on the reference's 24-unit grid, and take the ink they
- * are handed.
+ * height — the same trap the held line's padlock fell into. So the upright mark
+ * is built out of Views, on the reference's 24-unit grid, the leaning one is a
+ * mask, and both take the ink they are handed.
  *
  * Two marks, because the reference draws two (`picker_accessibility.dart`):
  *  - `iso` — the upright seated figure, on the sheet's rows and on the section
@@ -73,23 +74,7 @@ export function SeatLayerPickerAccessIcon({ color, size = 21, variant = 'iso' }:
           </>
         )
         : (
-          <>
-            {/* Leaning forward, and measured off the reference frame rather
-                than sketched: the wheel is BEHIND and LEFT of the figure, the
-                head is carried out over it, the arm reaches back across the
-                rim, and one leg runs down the front. Every number below is the
-                reference's own ink at 390×844 @3x, divided back onto the
-                24-unit grid the glyph is authored on. */}
-            <View style={ring(8.9, 2.0, 4.6, 11.6)} />
-            <View style={head(4.3, 16.1, 1.4)} />
-            {/* Shoulders and the arm reaching back over the rim. */}
-            <View style={bar(9.2, 2.8, 8.4, 6.0)} />
-            {/* The back, leaning out over the wheel as it falls. */}
-            <View style={bar(5.2, 8.6, 12.0, 5.4, '11deg')} />
-            {/* The seat, and the leg down its leading edge. */}
-            <View style={bar(9.2, 2.0, 11.2, 12.8)} />
-            <View style={bar(1.6, 4.8, 18.4, 15.2)} />
-          </>
+          <SeatLayerPickerUiGlyph color={color} name="accessForward" size={size} />
         )}
     </View>
   );
