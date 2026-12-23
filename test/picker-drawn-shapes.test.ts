@@ -62,7 +62,6 @@ const venue = (targeted: boolean) => React.createElement(SeatLayerVenue3DChromeV
 describe('drawn shapes in a right-to-left interface', () => {
   const shapes: ReadonlyArray<readonly [string, () => React.ReactElement, number]> = [
     ['the back arrow', () => React.createElement(SeatLayerPickerBackIcon, { color }), 1],
-    ['the four corners of the fit button', () => React.createElement(SeatLayerPickerFocusCornersIcon, { color }), 4],
     ['the 3D bar with a seat', () => venue(true), 6],
     ['the 3D bar without one', () => venue(false), 4],
   ];
@@ -80,6 +79,15 @@ describe('drawn shapes in a right-to-left interface', () => {
   ])('%s is the same mark either way', (_name, shape) => {
     const first = render(shape).findAll((node) => typeof node.type === 'string' && (node.type as string) !== 'Root')[0]!;
     expect(style(first).direction).toBe('ltr');
+  });
+
+  it('the four corners of the fit button are one mark, so they open inwards either way', () => {
+    for (const way of [false, true]) {
+      rtl(way);
+      const mark = render(React.createElement(SeatLayerPickerFocusCornersIcon, { color }));
+      expect(mark.findAll((node) => (node.type as unknown) === 'View')).toHaveLength(0);
+      expect(style(mark.findAll((node) => (node.type as unknown) === 'Image')[0]!)).toMatchObject({ height: 20, tintColor: color, width: 20 });
+    }
   });
 
   it('the leaning wheelchair is one mark, not a figure put together from boxes', () => {

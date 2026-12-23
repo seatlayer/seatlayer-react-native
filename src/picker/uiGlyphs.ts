@@ -23,6 +23,13 @@ export const seatLayerPickerUiGlyphs = Object.freeze({
   layers: Object.freeze({
     paths: Object.freeze(['M10 2.9l7.2 4.6-7.2 4.6-7.2-4.6ZM2.8 12l7.2 4.6 7.2-4.6']),
   }),
+  // The four corners of a frame: the venue, whole.
+  frame: Object.freeze({
+    paths: Object.freeze([
+      'M7.4 3.3H4.5C3.8 3.3 3.3 3.8 3.3 4.5V7.4M12.6 3.3H15.5C16.2 3.3 16.7 3.8 16.7 4.5V7.4',
+      'M7.4 16.7H4.5C3.8 16.7 3.3 16.2 3.3 15.5V12.6M12.6 16.7H15.5C16.2 16.7 16.7 16.2 16.7 15.5V12.6',
+    ]),
+  }),
   // The seated figure that leans over its wheel, on the accessibility button.
   accessForward: Object.freeze({
     fills: Object.freeze([
