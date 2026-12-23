@@ -1,5 +1,6 @@
 import type { SeatLayerPickerStringResolver } from './locale';
 import type { SeatLayerPickerSnapshot } from './models';
+import { seatLayerWaitingLineSpeaks, type SeatLayerWaitingLine } from './waitingLine';
 
 /**
  * What the checkout call to action says, and whether it can be pressed.
@@ -28,6 +29,16 @@ export interface SeatLayerCheckoutCtaState {
    * a width that shows both at once.
    */
   readonly findsBestSeats: boolean;
+  /** Set while the label is the waiting line's own words (§3.13.15). */
+  readonly line?: SeatLayerCheckoutCtaLine;
+}
+
+/** What the waiting line asks of the button that carries its words. */
+export interface SeatLayerCheckoutCtaLine {
+  /** Whether a press joins the line (`controller.joinLine()`) instead of starting a checkout. */
+  readonly joins: boolean;
+  /** How far the buyer has come, from 0 to 100, painted under the words; null for none. */
+  readonly fill: number | null;
 }
 
 export interface SeatLayerCheckoutCtaInput {
@@ -47,6 +58,10 @@ export interface SeatLayerCheckoutCtaInput {
   readonly ticketCount?: number;
   readonly pendingCount?: number;
   readonly canOfferFind?: boolean;
+  /** What the event's waiting line says now. */
+  readonly line?: SeatLayerWaitingLine | null;
+  /** Whether a press may join the line: a live picker, and no such press unanswered. */
+  readonly canJoinLine?: boolean;
 }
 
 function state(
@@ -78,9 +93,22 @@ export function seatLayerCheckoutCtaState(
   const reason = (label: string, busy = false): SeatLayerCheckoutCtaState =>
     state(label, false, { busy, statesReason: true });
 
+  // 0. The waiting line's own words, while no seats are held: when the sale
+  //    opens, how many are ahead, or the offer to join. An open seat card
+  //    holds the button down, as rung 3 does.
+  const line = holdActive ? null : input.line;
+  if (line?.button) {
+    const { fill, joins, words } = line.button;
+    return Object.freeze({
+      ...state(words, joins && input.canJoinLine === true && !input.seatCardOpen, { statesReason: !joins }),
+      line: Object.freeze({ joins, fill }),
+    });
+  }
+
   // 1. Nothing else is worth saying about an event that has stopped selling,
   //    except to a buyer who still holds seats in it: they may pay for them.
-  if (snapshot?.event.salesClosed === true && !holdActive) return reason(strings.translate('salesClosedCta'));
+  //    A sale the line's note speaks of has not opened yet, which is not closed.
+  if (snapshot?.event.salesClosed === true && !holdActive && !seatLayerWaitingLineSpeaks(line)) return reason(strings.translate('salesClosedCta'));
 
   // 2. A prompt the buyer has not answered.
   if (input.generalAdmissionPending === true) return reason(strings.translate('confirmYourTickets'));

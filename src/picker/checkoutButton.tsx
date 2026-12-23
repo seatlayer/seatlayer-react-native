@@ -24,6 +24,10 @@ import {
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerPressWatch } from './connectionMessages';
+import { SeatLayerWaitingLineFill, seatLayerWaitingLineLetters } from './waitingLineFill';
+import {
+  useSeatLayerWaitingLine, useSeatLayerWaitingLineJoin, useSeatLayerWaitingLineJoining,
+} from './waitingLineHooks';
 
 type Scope = ReturnType<typeof useSeatLayerPickerScope>;
 type BookSlots = Pick<SeatLayerPickerStyles, 'continueButton' | 'continueButtonText'>;
@@ -55,6 +59,8 @@ function canRejectHandoff(controller: Scope['controller']): boolean {
  */
 function checkoutAllowed(scope: Scope): boolean {
   const snapshot = scope.controller.getSnapshot();
+  // Outside the buyer's turn the button is the line's.
+  if (snapshot?.hold.active !== true && scope.controller.getLine?.()?.button) return false;
   return snapshot !== undefined && scope.isReady && !scope.readOnly && !scope.blocksCheckout &&
     scope.pendingSeat === null && (!snapshot.event.salesClosed || snapshot.hold.active) &&
     snapshot.selectionValidity?.isValid !== false &&
@@ -147,15 +153,19 @@ export function useSeatLayerCheckoutCta(
   creatingHold = false,
 ): SeatLayerCheckoutCtaState {
   const scope = useSeatLayerPickerScope();
+  const line = useSeatLayerWaitingLine();
+  const joining = useSeatLayerWaitingLineJoining(scope.controller);
   const projection = projectSeatLayerCartSheet(scope.snapshot, scope.pendingSeat);
   // No runtime field distinguishes a held line from a freshly picked one, so
   // `Secure more` stays unreachable until one does — exactly as in Flutter.
   return seatLayerCheckoutCtaState({
     canCheckout: checkoutAllowed(scope),
+    canJoinLine: scope.isReady && !scope.readOnly && !joining && scope.controller.supportsJoinLine,
     canOfferFind,
     creatingHold,
     handoffInFlight,
     label: scope.strings.translate('holdAndCheckout'),
+    line,
     pendingCount: 0,
     seatCardOpen: scope.pendingSeat !== null,
     snapshot: scope.snapshot,
@@ -207,7 +217,8 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
   const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
   const disabled = !cta.enabled;
-  const onPress = cta.findsBestSeats ? openFinder : flight.press;
+  const joinLine = useSeatLayerWaitingLineJoin(scope);
+  const onPress = cta.line?.joins ? joinLine : cta.findsBestSeats ? openFinder : flight.press;
   if (row !== undefined) {
     return <SeatLayerCartBarButton
       cta={cta}
@@ -240,16 +251,21 @@ export function SeatLayerBookButton(props: SeatLayerBookButtonProps): React.Reac
         borderWidth: disabled ? seatLayerPickerLineWidth : 0,
         flexDirection: 'row',
         gap: 8,
-        height: seatLayerPickerTokens.size.checkoutButtonHeight,
+        // The line's words may take two lines, and are never cut.
+        ...(cta.line === undefined
+          ? { height: seatLayerPickerTokens.size.checkoutButtonHeight }
+          : { minHeight: seatLayerPickerTokens.size.checkoutButtonHeight, overflow: 'hidden', paddingVertical: 6 }),
         justifyContent: 'center',
         paddingHorizontal: 12,
       }, styles.continueButton, sanitizeSeatLayerPickerStyle(props.style)]}>
-        <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} numberOfLines={1} ellipsizeMode="tail" style={[{
+        <SeatLayerWaitingLineFill accent={theme.colors.accent} disabled={disabled} line={cta.line} />
+        <Text maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')} numberOfLines={cta.line === undefined ? 1 : undefined} ellipsizeMode="tail" style={[{
           color: disabled ? theme.colors.mutedText : theme.colors.onAccent,
           flexShrink: 1,
           fontFamily: theme.fontFamily,
           fontSize: seatLayerPickerTokens.type.bookButton.size,
           fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.bookButton.weight),
+          ...(cta.line === undefined ? {} : seatLayerWaitingLineLetters),
         }, styles.continueButtonText]}>{cta.label}</Text>
       </View>
     </Pressable>
