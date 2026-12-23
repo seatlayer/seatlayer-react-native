@@ -59,9 +59,15 @@ export interface SeatLayerVenue3DChromeProps {
   readonly onBackToVenue?: () => Promise<unknown> | unknown;
   /** Opt in only when this standalone component owns the immersive band. */
   readonly reserveInset?: boolean;
+  /**
+   * True while a seat card is asking its question inside the venue. The
+   * caption and the scene's buttons stand down: the card has their place.
+   */
+  readonly cardAsking?: boolean;
 }
 
 export interface SeatLayerVenue3DChromeViewProps {
+  readonly cardAsking?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly slots?: VenueSlots;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
@@ -245,7 +251,7 @@ export function SeatLayerVenue3DChromeView(props: SeatLayerVenue3DChromeViewProp
       {props.backVisible ? <VenueButton enabled={!props.disabled} kind="back" label={props.backLabel} labelled onPress={props.onBack} rtl={rtl} slots={slots} theme={props.theme} /> : null}
       {props.navigationLabel && props.onNavigation ? <VenueButton enabled={!props.disabled && props.navigationEnabled === true} kind="navigation" label={props.navigationLabel} onPress={props.onNavigation} rtl={rtl} slots={slots} theme={props.theme} /> : null}
     </View>
-    <View pointerEvents="box-none" style={[styles.deck, { bottom: props.bottomInset }]}>
+    {props.cardAsking === true ? null : <View pointerEvents="box-none" style={[styles.deck, { bottom: props.bottomInset }]}>
       {props.caption ? <View pointerEvents="none" style={[styles.caption, { backgroundColor: captionGlass.ground, borderColor: captionGlass.border }]}>
         <Text accessibilityLabel={props.caption} numberOfLines={2} style={[styles.captionText, { color: captionGlass.ink, fontFamily: props.theme.fontFamily }]}>{
           seatLayerVenue3DCaptionInTwoLines(
@@ -267,7 +273,7 @@ export function SeatLayerVenue3DChromeView(props: SeatLayerVenue3DChromeViewProp
           <VenueButton enabled={!props.disabled} kind="zoomIn" label={props.zoomInLabel} onPress={props.onZoomIn} rtl={rtl} slots={slots} theme={props.theme} />
         </>}
       </View>
-    </View>
+    </View>}
   </View>;
 }
 
@@ -385,6 +391,7 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
   return <Animated.View style={[styles.animatedRoot, { opacity }]} pointerEvents="box-none">
     <SeatLayerVenue3DChromeView
       backVisible={targeted}
+      cardAsking={props.cardAsking}
       backLabel={scope.strings.translate('backToVenue')}
       bottomInset={bottomInset}
       caption={seatLayerVenue3DCaption(seats.target, sectionId, scope.strings.translate, scope.strings.translate('viewFromYourSeat'))}

@@ -545,7 +545,7 @@ function SeatLayerMapControlsView({
     return (
       <SeatLayerPickerBlockedRegion
         style={[
-          { alignSelf: 'flex-end', gap: controlGap },
+          { alignItems: 'flex-end', alignSelf: 'flex-end', gap: controlGap },
           slots?.mapControlsContainer,
           sanitizeSeatLayerPickerStyle(style),
         ]}

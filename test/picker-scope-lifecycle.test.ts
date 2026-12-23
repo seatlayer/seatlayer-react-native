@@ -47,6 +47,8 @@ import {
   useSeatLayerPickerScope,
   type SeatLayerPickerScopeValue,
 } from '../src/picker/SeatLayerPickerScope';
+import { useSeatLayerPickerSeatRemovalSeat } from '../src/picker/seatConfirmationRemoval';
+import { useSeatLayerPickerSeatRemovalPrompt } from '../src/picker/seatRemovalPrompt';
 import { SeatLayerPickerPromptModal } from '../src/picker/promptModal';
 import { SeatLayerPickerScopeBackHandler } from '../src/picker/scopeBackHandler';
 import { seatLayerPickerSnapshotSchema, type SeatLayerPickerSnapshot } from '../src/picker/models';
@@ -570,6 +572,46 @@ describe('picker scope production lifecycle', () => {
     act(() => { expect(native.fire()).toBe(false); });
     act(() => tree.unmount());
     act(() => { expect(native.fire()).toBe(false); });
+  });
+
+  it('takes hardware Back as a way out of the remove question, before the map moves', async () => {
+    native.reset();
+    const controller = new SeatLayerPickerController();
+    const retaps = new Set<(seat: never) => void>();
+    controller.subscribeSeatRetap = (listener) => { retaps.add(listener as never); return () => { retaps.delete(listener as never); }; };
+    const zoomOut = vi.spyOn(controller, 'zoomOut').mockResolvedValue(undefined as never);
+    const remove = vi.spyOn(controller, 'removeCartLine').mockResolvedValue(undefined as never);
+    const seat = { id: 'A-1', label: 'A-1', sectionLabel: 'Stalls' };
+    let asked: string | undefined;
+    const Question = () => {
+      const scope = useSeatLayerPickerScope();
+      const question = useSeatLayerPickerSeatRemovalSeat();
+      asked = question?.id;
+      useSeatLayerPickerSeatRemovalPrompt(scope, asked);
+      return null;
+    };
+    const capture: Capture = { current: undefined };
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => { tree = TestRenderer.create(React.createElement(
+      SeatLayerPickerScope, { configuration: { event: 'phase-one' }, controller, readOnly: false },
+      React.createElement(Probe, { capture }), React.createElement(Question), React.createElement(SeatLayerPickerScopeBackHandler),
+    )); });
+    await act(async () => { apply(controller, snapshot(1, { rung: 'seats', focusedSectionId: 'A' }, [seat])); });
+    if (capture.current!.pendingSeat !== null) await act(async () => { capture.current!.confirmPending(); });
+    await act(async () => { for (const listener of [...retaps]) listener(seat as never); });
+    expect(asked).toBe('A-1');
+    expect(capture.current!.presentation.prompt?.kind).toBe('seatRemoval');
+    await act(async () => { expect(native.fire()).toBe(true); });
+    expect(asked).toBeUndefined();
+    expect(capture.current!.presentation.prompt).toBeNull();
+    expect(zoomOut).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    // The next Back is the map's again, and the question can be asked again.
+    await act(async () => { native.fire(); });
+    expect(zoomOut).toHaveBeenCalledTimes(1);
+    await act(async () => { for (const listener of [...retaps]) listener(seat as never); });
+    expect(asked).toBe('A-1');
+    await act(async () => { tree.unmount(); });
   });
 
   it('keeps the stable hardware Back listener live after a scope session replacement', async () => {

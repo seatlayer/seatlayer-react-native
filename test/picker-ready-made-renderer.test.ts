@@ -218,6 +218,16 @@ describe('SeatLayerPicker ready-made embedded composition', () => {
     expect(focused).toHaveBeenCalledExactlyOnceWith('section-1');
   });
 
+  it('offers the passport on the seat card only to an app that takes it', async () => {
+    setup();
+    const opened = vi.fn();
+    const seat = { id: 'seat-1', label: 'A-1' };
+    const taking = adaptive(await render({ callbacks: { onSeatConfidence: opened } }));
+    await act(async () => { taking.props.onSeatConfidence(seat); });
+    expect(opened).toHaveBeenCalledExactlyOnceWith(seat);
+    expect(adaptive(await render({ callbacks: { onSeatSelected: vi.fn() } })).props.onSeatConfidence).toBeUndefined();
+  });
+
   it('dedupes close, emits onClosed before onClose, and drops a stale completion', async () => {
     const runtime = setup();
     let release!: () => void;

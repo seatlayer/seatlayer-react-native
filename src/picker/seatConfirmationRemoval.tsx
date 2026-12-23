@@ -3,15 +3,16 @@ import React from 'react';
 import { seatLayerSeatViewThumbnailCapability } from '../bridge/protocol';
 import type { SelectedSeat } from '../types';
 import { SeatLayerPickerBuyerAssetLoader } from './buyerAssetLoader';
-import type { SeatLayerPickerSelectedSeat } from './models';
+import type { SeatLayerPickerSeatConfidence, SeatLayerPickerSelectedSeat } from './models';
 import { seatLayerPickerSeatIdentity } from './pendingConfirmationState';
 import {
   useSeatLayerPickerSeatRemoval,
   type SeatLayerPickerConfirmCardMode, type SeatLayerPickerSeatRetapPolicy,
 } from './seatRetap';
-import type {
-  SeatLayerPickerConfirmationAction, SeatLayerPickerConfirmationActions,
-  SeatLayerPickerConfirmationModel,
+import {
+  inspectionActions,
+  type SeatLayerPickerConfirmationAction, type SeatLayerPickerConfirmationActions,
+  type SeatLayerPickerConfirmationModel,
 } from './seatConfirmationState';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
@@ -41,6 +42,8 @@ export interface SeatLayerPickerSeatEvidence {
   readonly photoReference: string | undefined;
   /** Metres to the stage, already rounded the way the runtime prints it. */
   readonly sightlineMetres: number | undefined;
+  /** What the 3D model of this seat is based on (§3.8.7). */
+  readonly confidence: SeatLayerPickerSeatConfidence | undefined;
 }
 
 const loaders = new WeakMap<object, { key: string; loader: SeatLayerPickerBuyerAssetLoader }>();
@@ -84,11 +87,13 @@ export function useSeatLayerPickerSeatEvidence(
     () => supported ? seatLayerPickerAssetLoaderFor(scope) : undefined,
     [scope.configuration, scope.controller, scope.sessionId, supported],
   );
+  const confidence = supported ? evidence.seatViewConfidence : undefined;
   return React.useMemo(() => Object.freeze({
     assetLoader: loader,
+    confidence,
     photoReference: typeof reference === 'string' && reference.length > 0 ? reference : undefined,
     sightlineMetres: typeof metres === 'number' && Number.isFinite(metres) ? metres : undefined,
-  }), [loader, metres, reference]);
+  }), [confidence, loader, metres, reference]);
 }
 
 /**
@@ -193,7 +198,7 @@ export function useSeatLayerPickerConfirmCardRemoval(
     observe();
   }, [busy, dismiss, scope.controller, scope.reportError, seat]);
   const inspection = React.useMemo(
-    () => seatLayerPickerRemovalInspection(scope, props),
+    () => inspectionActions(scope, props),
     [props.show3D, props.showSeatView, scope.controller, scope.snapshot],
   );
   if (seat === null || pending !== null) return undefined;
@@ -209,19 +214,6 @@ export function useSeatLayerPickerConfirmCardRemoval(
     setTierId: noTier,
     tierId: undefined,
   });
-}
-
-function seatLayerPickerRemovalInspection(
-  scope: SeatLayerPickerScopeValue,
-  props: SeatLayerPickerConfirmationActions,
-): readonly Readonly<{ kind: 'seatView' | 'venue3d'; label: string }>[] {
-  const capabilities = scope.snapshot?.capabilities ?? [];
-  return Object.freeze([
-    ...(props.showSeatView !== false && capabilities.includes('seatView') && scope.controller.supportsSeatView
-      ? [Object.freeze({ kind: 'seatView' as const, label: scope.strings.translate('viewFromHere') })] : []),
-    ...(props.show3D !== false && capabilities.includes('venue3d') && scope.controller.supportsVenue3D
-      ? [Object.freeze({ kind: 'venue3d' as const, label: scope.strings.translate('venue3D') })] : []),
-  ]);
 }
 
 const emptySelection: readonly SelectedSeat[] = Object.freeze([]);

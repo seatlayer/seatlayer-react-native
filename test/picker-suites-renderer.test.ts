@@ -34,6 +34,7 @@ import { decodeSeatLayerPickerCheckoutHandoff, decodeSeatLayerPickerSnapshot } f
 import { SeatLayerCartList } from '../src/picker/SeatLayerCartList';
 import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
 import { SeatLayerPickerSeatConfirmation } from '../src/picker/SeatLayerPickerSeatConfirmation';
+import { SeatLayerPickerWideSummary } from '../src/picker/SeatLayerPickerWideSummary';
 import { SeatLayerPickerBookedOverlay } from '../src/picker/SeatLayerPickerStateOverlays';
 import { rememberSeatLayerPickerCheckoutCount } from '../src/picker/suites';
 import { resolveSeatLayerPickerTheme } from '../src/picker/theme';
@@ -92,6 +93,35 @@ describe('a whole suite on screen', () => {
       expect(said.join('|')).not.toMatch(/EUR 70|EUR 560|D-1|seatWord|rowWord/);
       expect(native(tree, 'Image')).toHaveLength(0);
     }
+  });
+
+  it('is the same one card inside the 3D venue', () => {
+    setup({}, true);
+    scope.snapshot = { ...scope.snapshot, map: { ...scope.snapshot.map, buyerView: 'venue3d' } };
+    const tree = draw(h(SeatLayerConfirmCard));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D', '8', 'Whole suite', 'EUR 600', 'Private bar and parking', 'Add suite', 'cancel']));
+    expect(tree.root.findAllByProps({ testID: 'seatLayerConfirm3dSquare' })).toHaveLength(0);
+  });
+
+  it('is counted and priced over the wide panel’s button', () => {
+    setup();
+    scope.styles = { peekSummaryText: { letterSpacing: 2 } };
+    const summary = draw(h(SeatLayerPickerWideSummary)).root.findAll((node) => node.props.testID === 'seatlayer-wide-summary' && (node.type as unknown) === 'View')[0]!;
+    const drawn = summary.findAll((node) => (node.type as unknown) === 'Text');
+    expect(summary.props).toMatchObject({ accessible: true, accessibilityLiveRegion: 'polite' });
+    let said: ReturnType<typeof useSeatLayerCartBarSummary> | undefined;
+    const Read = () => { said = useSeatLayerCartBarSummary(); return null; };
+    draw(h(Read));
+    expect(said!.total).not.toBe('');
+    expect(drawn.map((node) => node.props.children)).toEqual([said!.first, said!.total]);
+    expect(summary.props.accessibilityLabel).toBe(said!.spoken);
+    expect([drawn[0]!.props.style].flat(3)).toContainEqual({ letterSpacing: 2 });
+    // An empty cart says so and has no price; a sale that is over has its own statement.
+    scope.snapshot = { ...scope.snapshot, selection: [], cartLines: [], ticketCount: 0, cartTotal: 0, cartCountText: undefined };
+    scope.confirmedCountText = null;
+    expect(texts(draw(h(SeatLayerPickerWideSummary)))).toEqual(['noSeatsSelected']);
+    scope.snapshot = { ...scope.snapshot, event: { ...scope.snapshot.event, salesClosed: true } };
+    expect(texts(draw(h(SeatLayerPickerWideSummary)))).toEqual([]);
   });
 
   it('prints its answer whole on a narrow card of the wide layout', () => {
