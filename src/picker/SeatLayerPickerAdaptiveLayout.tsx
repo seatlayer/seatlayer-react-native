@@ -31,7 +31,6 @@ import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
 import { seatLayerPickerHoldLapseNews, seatLayerPickerToastRequest } from './toastBridge';
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
-import { seatLayerPickerHoldOwnershipStore } from './holdOwnership';
 import { SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
 import type { SeatLayerPickerSelectedSeat } from './models';
@@ -192,8 +191,6 @@ export function SeatLayerPickerAdaptiveLayout({
     scope.controller.getGACandidate,
     scope.controller.getGACandidate,
   );
-  const holdNotices = seatLayerPickerHoldOwnershipStore(scope.controller);
-  const holdNotice = useSyncExternalStore(holdNotices.subscribe, holdNotices.getSnapshot, holdNotices.getSnapshot);
   const snapshot = scope.snapshot;
   const nativeChrome = scope.controller.mapController.isReady &&
     scope.controller.mapController.supportsPickerCapability('native-chrome-contract-v1');
@@ -697,15 +694,13 @@ export function SeatLayerPickerAdaptiveLayout({
           height: seatLayerPickerScaledExtent(seatLayerPickerTokens.size.topRailHeight, seatLayerPickerTypeScaleClamp('rail')),
         }]} nativeID={seatLayerPickerReadingOrderId('rail')} testID="seatlayer-price-band" {...underDialog(decisionUp)}>{legend}</View>}
         <View style={wide ? styles.wide : styles.phone}>
+        {/* On a short screen the open list gives way before the map loses its
+            line of controls. */}
         <View onLayout={(event) => {
           const next = event.nativeEvent.layout.height;
           if (!Number.isFinite(next) || next < 0) return;
           setMapHeight((current) => Math.abs(current - next) < .5 ? current : next);
-        }} style={[styles.map, !wide && cartSheet !== null && (holdNotice !== undefined || (scope.isReady && scope.error !== undefined))
-          // While the foot says why an action was refused, the open list gives
-          // way before the map loses its line of controls.
-          ? { minHeight: seatLayerPickerMapTopLine }
-          : null]}>
+        }} style={[styles.map, !wide && cartSheet !== null ? { minHeight: seatLayerPickerMapTopLine } : null]}>
           {chart}
           {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
           {wide ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.phoneOverlays} {...underDialog(decisionUp)}>

@@ -250,7 +250,7 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
-  it('keeps the map its line of controls while the foot says why an action was refused', async () => {
+  it('keeps the map its line of controls under the open list, with and without a refused action', async () => {
     state.width = 320;
     const snapshot = { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map', rung: 'seats', focusedSectionId: 's1' }, sections: [{ id: 's1', label: 'One' }] };
     const mapMinHeight = async (error: unknown) => {
@@ -266,7 +266,7 @@ describe('adaptive picker composition', () => {
     };
     // The open list gives way first: the map keeps the line its controls stand on.
     expect(await mapMinHeight(new Error('refused'))).toBe(60);
-    expect(await mapMinHeight(undefined)).toBeUndefined();
+    expect(await mapMinHeight(undefined)).toBe(60);
   });
 
   it('keeps one chart instance across a theme rebuild, uses the phone band, and collapses a pending sheet', async () => {
