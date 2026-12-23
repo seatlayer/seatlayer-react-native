@@ -154,6 +154,22 @@ export {
   type SeatLayerPickerScopeProps,
   type SeatLayerPickerScopeValue,
 } from './picker/SeatLayerPickerScope';
+export type { SeatLayerPickerNoticeListener } from './picker/controllerLine';
+export {
+  seatLayerWaitingLineSpeaks,
+  type SeatLayerPickerNotice,
+  type SeatLayerPickerNoticeTone,
+  type SeatLayerWaitingLine,
+  type SeatLayerWaitingLineButton,
+  type SeatLayerWaitingLineNote,
+  type SeatLayerWaitingLineTurn,
+} from './picker/waitingLine';
+export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
+export { seatLayerWaitingLineCapability } from './bridge/protocol';
+export {
+  SeatLayerPickerLineNote,
+  type SeatLayerPickerLineNoteProps,
+} from './picker/SeatLayerPickerLineNote';
 export {
   SeatLayerPickerController,
   type SeatLayerPickerControllerOptions,
@@ -407,6 +423,7 @@ export {
 export {
   seatLayerCheckoutCtaState,
   type SeatLayerCheckoutCtaInput,
+  type SeatLayerCheckoutCtaLine,
   type SeatLayerCheckoutCtaState,
 } from './picker/checkoutCta';
 export {

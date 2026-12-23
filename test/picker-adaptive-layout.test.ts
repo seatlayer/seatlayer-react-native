@@ -2,15 +2,15 @@ import React, { useEffect } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ width: 320, height: undefined as number | undefined, scope: undefined as any, chartMounts: 0, accessibility: false, showToast: vi.fn() }));
+const state = vi.hoisted(() => ({ width: 320, height: undefined as number | undefined, scope: undefined as any, chartMounts: 0, scopeReads: 0, accessibility: false, showToast: vi.fn() }));
 
 vi.mock('react-native', () => ({
   I18nManager: { isRTL: false },
   View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ width: state.width, height: state.height }),
-  StatusBar: 'StatusBar',
+  StatusBar: 'StatusBar', Text: 'Text',
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }) },
 }));
-vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => state.scope }));
+vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => { state.scopeReads += 1; return state.scope; } }));
 vi.mock('../src/picker/SeatLayerPickerChart', () => ({
   SeatLayerPickerChart: (props: unknown) => { useEffect(() => { state.chartMounts += 1; }, []); return React.createElement('chart', props as object); },
 }));
@@ -50,6 +50,7 @@ vi.mock('../src/picker/scopeBackHandler', () => ({ SeatLayerPickerScopeBackHandl
 vi.mock('../src/picker/SeatLayerDockBar', () => ({ SeatLayerDockBar: 'dock' }));
 vi.mock('../src/picker/SeatLayerPickerStateOverlays', () => ({
   SeatLayerPickerSoldOutOverlay: 'sold-out', SeatLayerPickerBookedOverlay: 'booked',
+  seatLayerPickerStateScaleClamp: 1.3,
 }));
 vi.mock('../src/picker/SeatLayerPickerAccessPanel', () => ({
   SeatLayerPickerAccessPanel: 'access-panel', SeatLayerPickerSalesClosedStatement: 'sales-closed',
@@ -70,6 +71,7 @@ import {
 } from '../src/picker/adaptiveLayoutState';
 import { seatLayerPickerAdaptiveUnlockDelay } from '../src/picker/adaptiveInteraction';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
+import { decodeSeatLayerWaitingLine, SeatLayerWaitingLineStore } from '../src/picker/waitingLine';
 import { resolveSeatLayerPickerAdaptiveSafeLayout } from '../src/picker/adaptiveSafeLayout';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -315,6 +317,31 @@ describe('adaptive picker composition', () => {
     expect(checkoutBar.props.onCheckout).toBe(checkout);
     expect(state.scope.lease.remove).toHaveBeenCalledTimes(1);
     expect(state.scope.reportError.mock.calls.length).toBeGreaterThanOrEqual(2);
+    await act(async () => { tree.unmount(); });
+  });
+
+  it('stands the waiting line’s note over the wide cart, and is not drawn again by its countdown', async () => {
+    state.width = 920;
+    const store = new SeatLayerWaitingLineStore();
+    const line = (clock: string, sentence = 'It opens by itself.') => store.accept(decodeSeatLayerWaitingLine({
+      button: { words: `Opens in ${clock}`, fill: null, joins: false }, note: { heading: 'On sale at 5 PM', sentence },
+    }));
+    line('0:10');
+    const base = scope({ resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', text: '#111111' }, roles: {} } });
+    state.scope = { ...base, controller: { ...base.controller, getLine: () => store.line, subscribeLine: store.subscribe } };
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+    await act(async () => { measure(tree, 920); });
+    const words = () => tree.root.findAllByType('Text' as any).map((node) => node.props.children);
+    expect(words()).toEqual(['On sale at 5 PM', 'It opens by itself.']);
+    state.scopeReads = 0;
+    await act(async () => { line('0:09'); });
+    await act(async () => { line('0:08'); });
+    expect(state.scopeReads).toBe(0);
+    await act(async () => { line('0:07', 'Soon.'); });
+    expect(words()).toContain('Soon.');
+    // The note alone: its room in the panel, and the note.
+    expect(state.scopeReads).toBe(2);
     await act(async () => { tree.unmount(); });
   });
 
