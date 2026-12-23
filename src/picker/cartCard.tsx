@@ -34,6 +34,8 @@ export interface SeatLayerCartCardProps {
   readonly name: string;
   /** Where the seat is and what kind it is, already joined for the grey line. */
   readonly position: string;
+  /** Where a whole suite's seats are, on a line of its own. */
+  readonly place?: string;
   readonly amountText: string;
   readonly categoryColor: string;
   /** Inventory the server has already set aside: a wash, a warmer edge, a lock. */
@@ -104,7 +106,9 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
       >
         <CardMark held={props.held} color={props.categoryColor} theme={theme} />
         <View style={{ width: 10 }} />
-        <View accessible={false} style={{ flex: 1 }}>
+        {/* A third line outgrows the card's own height, which is what keeps
+            two lines off its edges. */}
+        <View accessible={false} style={props.place ? { flex: 1, paddingVertical: 4 } : { flex: 1 }}>
           <Text
             accessible={false}
             maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
@@ -136,6 +140,23 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
                   }, slots.cartCardText]}
                 >{props.position}</Text>
               </SeatLayerCartCellCrossFade>
+            )
+            : null}
+          {props.place
+            ? (
+              <Text
+                accessible={false}
+                maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
+                style={[{
+                  ...seatLayerPickerLineStart,
+                  color: theme.colors.mutedText,
+                  fontFamily: theme.fontFamily,
+                  fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
+                  fontVariant: ['tabular-nums'],
+                  fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardPosition.weight),
+                }, slots.cartCardText]}
+                testID="seatlayer-cart-card-place"
+              >{props.place}</Text>
             )
             : null}
           {props.notes.length > 0 ? <SeatLayerCartCardNotes notes={props.notes} theme={theme} /> : null}

@@ -7,6 +7,7 @@ import { isSeatLayerPickerSoldOut } from "./emptyState";
 import { seatLayerPickerColorAlpha } from "./colors";
 import { seatLayerPickerHoldOwnershipStore } from "./holdOwnership";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
+import { seatLayerPickerCheckoutCount, seatLayerSuitesOnce } from "./suites";
 import { sanitizeSeatLayerPickerStyle } from "./styles";
 import { seatLayerPickerTokens } from "./tokens.g";
 import { seatLayerPickerBoldStyles } from './boldText';
@@ -138,14 +139,14 @@ export function SeatLayerPickerBookedOverlay(
         maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
         style={[styles.body, { color: theme.colors.mutedText, fontFamily: theme.fontFamily }]}
       >
-        {`${scope.strings.translate("ticketCount", { count: tickets })} ${
+        {`${seatLayerPickerCheckoutCount(booked) ?? scope.strings.translate("ticketCount", { count: tickets })} ${
           scope.strings.translate("confirmedAndOnWay")
         }`}
       </Text>
       <ScrollView contentContainerStyle={styles.pills}>
-        {booked.lineItems.map((line) => (
+        {seatLayerSuitesOnce(booked.lineItems).map((line) => (
           <View
-            key={line.lineKey}
+            key={line.suiteId ?? line.lineKey}
             style={[styles.pill, {
               borderColor: theme.colors.divider,
               backgroundColor: theme.colors.surface,
@@ -158,7 +159,7 @@ export function SeatLayerPickerBookedOverlay(
                 fontFamily: theme.fontFamily,
               }]}
             >
-              {line.displayLabel ?? line.label}
+              {line.suite?.name ?? line.displayLabel ?? line.label}
             </Text>
           </View>
         ))}

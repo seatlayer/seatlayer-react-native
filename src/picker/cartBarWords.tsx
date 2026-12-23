@@ -15,6 +15,7 @@ import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { seatLayerPickerEventDateLine } from './SeatLayerPickerAccessPanel';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import type { SeatLayerPickerStyles } from './styles';
+import { seatLayerPickerSuiteOf } from './suites';
 import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 
 type Theme = ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
@@ -53,10 +54,13 @@ export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
     ? scope.strings.translate('salesClosed')
     : count === 0
       ? scope.strings.translate('noSeatsSelected')
-      : scope.strings.translate('ticketCount', { count, values: { count } });
+      : scope.confirmedCountText || scope.strings.translate('ticketCount', { count, values: { count } });
   const second = closed
     ? snapshot.event.startsAtLabel ?? seatLayerPickerEventDateLine(snapshot, scope.strings.locale) ?? ''
-    : count === 0 ? '' : seatLayerCartSeatsLine(projection.confirmed.items);
+    : count === 0 ? '' : seatLayerCartSeatsLine(projection.confirmed.items.map((line) => {
+      const suite = seatLayerPickerSuiteOf(snapshot, line);
+      return suite === undefined ? line : { displayLabel: suite.name };
+    }));
   return {
     closed, count, first, total, second,
     spoken: [first, closed ? second : total].filter(Boolean).join(', '),
