@@ -85,6 +85,27 @@ function setup(value = snapshot()) {
 }
 
 describe('picker decision prompt renderer', () => {
+  it('stands its two answers one over the other where a word does not fit its half, and breaks none', async () => {
+    const runtime = setup(); let renderer!: ReactTestRenderer;
+    const translate = scope.strings.translate;
+    const words: Record<string, string> = { addTickets: 'Eintrittskarten hinzufügen', cancel: 'Abbrechen' };
+    scope.strings = { translate: (key: string, options?: never) => words[key] ?? translate(key, options) };
+    runtime.setGA({ areaId: 'ga', clickEpoch: 5 });
+    await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt, {})); });
+    const answers = () => renderer.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatlayer-prompt-answers')[0]!;
+    const drawn = () => ({
+      direction: Object.assign({}, ...[answers().props.style].flat(3).filter(Boolean)).flexDirection,
+      names: answers().findAllByType('Pressable' as any).map((node) => node.props.accessibilityLabel),
+    });
+    const wide = (width: number) => act(async () => { answers().props.onLayout({ nativeEvent: { layout: { height: 44, width } } }); });
+    await wide(360);
+    expect(drawn()).toEqual({ direction: 'row', names: ['Abbrechen', 'Eintrittskarten hinzufügen'] });
+    await wide(260);
+    expect(drawn()).toEqual({ direction: 'column', names: ['Eintrittskarten hinzufügen', 'Abbrechen'] });
+    await wide(360);
+    expect(drawn().direction).toBe('row');
+  });
+
   it('uses the typed GA store, claims one shared prompt lease, exposes adjustable quantity, and uses latest callbacks', async () => {
     const runtime = setup(); const calls: string[] = []; let renderer!: ReactTestRenderer;
     runtime.setGA({ areaId: 'ga', clickEpoch: 77 });
