@@ -71,6 +71,31 @@ describe('what a refused action says', () => {
     expect(await said(paused({ notice: ' Back at 14:00. ' }))).toBe('Back at 14:00.');
   });
 
+  it('says the sentence the page wrote for the buyer before any words for the code', async () => {
+    const wrote = (code: string, details = {}) =>
+      refused(code, { details: { buyerMessage: 'You can buy up to 4 tickets.', ...details } });
+    for (const [code, command] of [
+      ['line_waiting', 'picker.continue'], ['hold_limit_reached', 'picker.holdSelection'],
+      ['hold_quantity_exceeded', 'picker.holdGA'], ['guests_only', 'picker.continue'],
+      ['conflict', 'picker.bestAvailable'], ['a_code_from_next_year', 'picker.removeCartLine'],
+    ] as const) {
+      expect(await said(wrote(code), command, { label: 'A-12' })).toBe('You can buy up to 4 tickets.');
+    }
+    expect(await said(wrote('maintenance_mode', { notice: 'Back at 14:00.' }))).toBe('You can buy up to 4 tickets.');
+    // The app's own sentence still comes first.
+    expect(seatLayerPickerBuyerError(
+      Object.assign(wrote('line_waiting'), { buyerMessage: 'Please wait.' }), english,
+    )).toEqual({ message: 'Please wait.' });
+  });
+
+  it('says a wait for the turn in the refusal’s own words, never that seats were taken', async () => {
+    const waiting = (message?: string) => SeatLayerError.bridge({ code: 'line_waiting', message });
+    for (const command of ['picker.continue', 'picker.holdSelection', 'picker.holdGA', 'picker.bestAvailable']) {
+      expect(await said(waiting('320 ahead of you'), command)).toBe('320 ahead of you');
+      expect(await said(waiting(), command)).toBe(word('checkConnection'));
+    }
+  });
+
   it('gives Best Available, a removal and more time their own sentences', async () => {
     const best = (code: string) => said(refused(code), 'picker.bestAvailable', { qty: 4 });
     expect(await best('not_enough_together'))

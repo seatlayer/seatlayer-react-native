@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, typ
 import { blendSeatLayerPickerColor, parseSeatLayerPickerColor, pickerColor } from './colors';
 import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
 import { ConfirmSeatNotes } from './confirmCardParts';
+import { seatLayerConfirmSuiteWords } from './confirmCardSuite';
 import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNotes } from './seatNotes';
 import {
   SeatLayerPickerConfirmationState,
@@ -43,28 +44,36 @@ function WideCard({ model, props }: Readonly<{ model: SeatLayerPickerConfirmatio
     parseSeatLayerPickerColor(category?.color) ? category?.color : undefined,
     scope.resolvedTheme.colors.accent,
   );
-  const fields = identityFields(seat);
+  // A seat of a whole suite stands for all of it.
+  const suite = seatLayerConfirmSuiteWords(scope, seat, clean(category?.label) ?? '');
+  const bandName = suite?.bandName ?? clean(category?.label);
+  const fields = suite?.cells.map((cell) => ({ label: cell.key, value: cell.value })) ?? identityFields(seat);
   // §3.8.9 — the tap card is the COMPACT form of the one row model. It used
   // to keep its own subset (one limited-view line, a wheelchair notice titled
   // "Accessibility and view", the organizer's sentence with no mark to explain
   // it), which is exactly the drift the model exists to end.
-  const notes = seatLayerPickerSeatNotes(seat, scope.strings);
+  const notes = suite?.notes ?? seatLayerPickerSeatNotes(seat, scope.strings);
   const notePalette = seatLayerPickerSeatNotePalette(scope.resolvedTheme.colors, scope.resolvedTheme.themeMode);
   const selectedPrice = seatLayerPickerConfirmationPrice(seat, tierId);
-  const price = selectedPrice
+  const price = suite !== undefined ? suite.price : selectedPrice
     ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
     : undefined;
   const stackInspection = parentWidth !== undefined && parentWidth < 330;
+  // A suite's answer is a sentence, too long for half of a narrow card: there
+  // it stands over Cancel at full width.
+  const stackAnswers = suite !== undefined && stackInspection;
+  const cancel = <Action key="cancel" label={scope.strings.translate('cancel')} busy={busy} onPress={() => run('cancel')} scope={scope} styles={styles} secondary />;
+  const add = <Action key="confirm" label={suite?.addLabel ?? scope.strings.translate('select')} busy={busy} onPress={() => run('confirm')} scope={scope} styles={styles} />;
   return <View style={nativeStyles.center}><View onLayout={(event) => setParentWidth(layoutWidth(event))} style={[nativeStyles.hit, { maxHeight: Math.max(0, height * .72) }]}><View style={[nativeStyles.card, { backgroundColor: scope.resolvedTheme.colors.surface, borderColor: scope.resolvedTheme.colors.divider, borderRadius: seatLayerPickerTokens.radius.card }, styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style)]}>
     <ScrollView contentContainerStyle={nativeStyles.scroll}>
       <View style={[nativeStyles.grid, { borderColor: scope.resolvedTheme.colors.divider }]}>{fields.map((field, index) => <View key={`${index}:${field.value}`} style={[nativeStyles.field, { borderColor: scope.resolvedTheme.colors.divider }]}>{field.label ? <Text numberOfLines={1} style={[nativeStyles.fieldLabel, { color: scope.resolvedTheme.colors.mutedText, fontFamily: scope.resolvedTheme.fontFamily }]}>{field.label}</Text> : null}<Text accessibilityRole="header" numberOfLines={1} ellipsizeMode="tail" style={[nativeStyles.fieldValue, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }, styles.confirmCardIdentityText]}>{field.value}</Text></View>)}</View>
-      <View style={[nativeStyles.categoryBand, { backgroundColor: blendSeatLayerPickerColor(categoryColor, scope.resolvedTheme.colors.surface, .1, scope.resolvedTheme.colors.surface), borderColor: categoryColor }]}><View style={[nativeStyles.categoryDot, { backgroundColor: categoryColor, borderColor: scope.resolvedTheme.colors.text }]} />{clean(category?.label) ? <Text numberOfLines={1} ellipsizeMode="tail" style={[nativeStyles.categoryLabel, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{clean(category?.label)}</Text> : <View style={nativeStyles.categorySpacer} />}{price ? <Text numberOfLines={1} ellipsizeMode="clip" style={[nativeStyles.price, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{price}</Text> : null}</View>
+      <View style={[nativeStyles.categoryBand, { backgroundColor: blendSeatLayerPickerColor(categoryColor, scope.resolvedTheme.colors.surface, .1, scope.resolvedTheme.colors.surface), borderColor: categoryColor }]}><View style={[nativeStyles.categoryDot, { backgroundColor: categoryColor, borderColor: scope.resolvedTheme.colors.text }]} />{bandName ? <Text numberOfLines={1} ellipsizeMode="tail" style={[nativeStyles.categoryLabel, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{bandName}</Text> : <View style={nativeStyles.categorySpacer} />}{price ? <Text numberOfLines={1} ellipsizeMode="clip" style={[nativeStyles.price, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{price}</Text> : null}</View>
       {/* Full-bleed BANDS, so they sit outside the body's own gutter and
           directly under the category band. */}
       <ConfirmSeatNotes compact fontFamily={scope.resolvedTheme.fontFamily} palette={notePalette} rows={notes} />
       <View style={nativeStyles.body}>{candidate ? <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} /> : null}
         {inspection.length ? <View testID="seatConfirmationInspection" style={[nativeStyles.inspection, { flexDirection: stackInspection ? 'column' : 'row' }]}>{inspection.map((action) => <Action key={action.kind} label={action.label} busy={busy} onPress={() => run(action.kind)} scope={scope} styles={styles} secondary />)}</View> : null}
-        <View style={nativeStyles.actions}><Action label={scope.strings.translate('cancel')} busy={busy} onPress={() => run('cancel')} scope={scope} styles={styles} secondary /><Action label={scope.strings.translate('select')} busy={busy} onPress={() => run('confirm')} scope={scope} styles={styles} /></View>
+        <View testID="seatConfirmationAnswers" style={[nativeStyles.actions, stackAnswers ? { flexDirection: 'column' } : null]}>{stackAnswers ? [add, cancel] : [cancel, add]}</View>
       </View>
     </ScrollView>
   </View></View></View>;

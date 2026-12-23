@@ -15,6 +15,7 @@ vi.mock('react-native', () => ({
   },
   View: 'View', Text: 'Text', Image: 'Image', Pressable: 'Pressable', Modal: 'Modal',
   ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator',
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
 }));
 
 import {

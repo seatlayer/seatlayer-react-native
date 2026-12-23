@@ -217,6 +217,17 @@ export interface SelectedSeat {
    * a build that cannot answer is not a build reporting every seat as sold.
    */
   status?: string | (string & {});
+  /** The suite this seat is one of, where the event sells its section as one. */
+  suite?: SeatSuite;
+}
+
+/** A section an event sells as one: all of its seats go to one buyer. */
+export interface SeatSuite {
+  readonly id: string;
+  /** "Suite 4". Display only. */
+  readonly name: string;
+  /** How many seats it has. */
+  readonly seats: number;
 }
 
 export interface SelectionValidity {
@@ -300,6 +311,8 @@ export interface BridgeErrorDetails {
   retryable?: boolean;
   conflicts?: HoldConflict[];
   meta?: JsonObject;
+  /** One sentence the page wrote for the buyer, in the page's language. */
+  buyerMessage?: string;
 }
 
 export interface UnknownEvent {

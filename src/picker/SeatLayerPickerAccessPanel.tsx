@@ -7,8 +7,10 @@ import { seatLayerPickerAccessPanel } from "./buyerStates";
 import { seatLayerPickerColorAlpha } from "./colors";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
 import { seatLayerPickerStateScaleClamp } from "./SeatLayerPickerStateOverlays";
+import { SeatLayerPickerStatementCard } from "./statementCard";
 import { sanitizeSeatLayerPickerStyle } from "./styles";
 import { seatLayerPickerTokens } from "./tokens.g";
+import { useSeatLayerWaitingLineSpeaks } from "./waitingLineHooks";
 import { seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
 
@@ -146,47 +148,21 @@ export function SeatLayerPickerSalesClosedStatement(
   props: Readonly<{ style?: StyleProp<ViewStyle> }>,
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
-  if (scope.snapshot?.event.salesClosed !== true) return null;
-  const theme = scope.resolvedTheme;
-  const dateLine = seatLayerPickerEventDateLine(scope.snapshot, scope.strings.locale);
+  // Before a sale opens the page says closed too, and the waiting line says
+  // when it does open.
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
+  if (scope.snapshot?.event.salesClosed !== true || lineSpeaks) return null;
   return (
-    <View
-      style={[
-        styles.statement,
-        {
-          backgroundColor: seatLayerPickerColorAlpha(theme.colors.text, .06),
-          borderRadius: radius.base,
-        },
-        sanitizeSeatLayerPickerStyle(props.style),
+    <SeatLayerPickerStatementCard
+      centred
+      lines={[
+        scope.strings.translate("salesClosedCopy"),
+        seatLayerPickerEventDateLine(scope.snapshot, scope.strings.locale),
       ]}
-    >
-      <Text
-        accessibilityRole="header"
-        maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
-        style={[styles.statementTitle, { color: theme.colors.text, fontFamily: theme.fontFamily }]}
-      >
-        {scope.strings.translate("salesClosed")}
-      </Text>
-      <Text
-        maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
-        style={[styles.body, { color: theme.colors.mutedText, fontFamily: theme.fontFamily }]}
-      >
-        {scope.strings.translate("salesClosedCopy")}
-      </Text>
-      {dateLine
-        ? (
-          <Text
-            maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
-            style={[styles.body, {
-              color: theme.colors.mutedText,
-              fontFamily: theme.fontFamily,
-            }]}
-          >
-            {dateLine}
-          </Text>
-        )
-        : null}
-    </View>
+      style={props.style}
+      theme={scope.resolvedTheme}
+      title={scope.strings.translate("salesClosed")}
+    />
   );
 }
 
@@ -253,6 +229,4 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     paddingHorizontal: 20,
   },
   actionText: { fontSize: 15, fontWeight: "800" },
-  statement: { padding: 14, gap: 6 },
-  statementTitle: { fontSize: 15, fontWeight: "800" },
 }));

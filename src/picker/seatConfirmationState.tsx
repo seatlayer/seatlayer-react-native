@@ -123,9 +123,9 @@ function Session({ lease, pending, props, scope }: Readonly<{
   );
   const observedSeat = useMemo(() => immutableSeat(pending), [lease.key, pending]);
   const inspection = inspectionActions(scope, props);
-  const observe = (action: SeatLayerPickerConfirmationAction) => {
+  const observe = (action: SeatLayerPickerConfirmationAction, seat = observedSeat) => {
     const callback = propsRef.current.onAction;
-    try { void Promise.resolve(callback?.(Object.freeze({ action, seat: observedSeat }))).catch(() => undefined); } catch { /* observational */ }
+    try { void Promise.resolve(callback?.(Object.freeze({ action, seat }))).catch(() => undefined); } catch { /* observational */ }
   };
   const run = (action: SeatLayerPickerConfirmationAction) => {
     const live = scopeRef.current;
@@ -140,13 +140,15 @@ function Session({ lease, pending, props, scope }: Readonly<{
       }
       if (action === 'confirm') {
         const selectedTier = tierId === undefined ? candidateTier(candidate, live) : tierId;
+        let taken = observedSeat;
         if (candidate && selectedTier !== candidateTier(candidate, live)) {
           const committed = await commitSeatLayerPickerTierDecision(() => decisionScope(scopeRef.current), candidate, selectedTier);
           if (!committed || !isActiveCurrent(activeRef, scopeRef.current, lease)) return;
+          taken = seatInTier(scopeRef.current, pending, selectedTier);
         }
         if (!isActiveCurrent(activeRef, scopeRef.current, lease)) return;
         scopeRef.current.confirmPending();
-        if (mayComplete(activeRef, scopeRef.current, lease)) observe('confirm');
+        if (mayComplete(activeRef, scopeRef.current, lease)) observe('confirm', taken);
         return;
       }
       try {
@@ -207,6 +209,8 @@ function decisionScope(scope: SeatLayerPickerScopeValue): SeatLayerPickerDecisio
   return Object.freeze({ controller: scope.controller, snapshot: scope.snapshot, sessionId: scope.sessionId, readOnly: scope.readOnly, isBusy: scope.isBusy });
 }
 function tierCandidate(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, epoch: number): SeatLayerPickerDecisionCandidate | undefined {
+  // A whole suite has one price, and no ticket type to choose.
+  if (seat.suite !== undefined) return undefined;
   return createSeatLayerPickerTierCandidate(decisionScope(scope), seat.id, epoch);
 }
 function tierEpoch(key: string): number {
@@ -216,6 +220,13 @@ function tierEpoch(key: string): number {
 }
 function candidateTier(candidate: SeatLayerPickerDecisionCandidate | undefined, scope: SeatLayerPickerScopeValue): string | null | undefined {
   return candidate === undefined ? undefined : scope.snapshot?.selection.find((seat) => seat.id === candidate.id)?.tierId;
+}
+/** The seat once its ticket type has changed: as the map now has it, with that type's price. */
+function seatInTier(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, tierId: string | null | undefined): SeatLayerPickerDeepReadonly<SelectedSeat> {
+  const now = scope.controller.getSnapshot()?.selection.find((selected) => selected.id === seat.id);
+  if (now !== undefined && (now.tierId ?? null) === (tierId ?? null)) return immutableSeat(now);
+  const tier = seat.tiers?.find((candidate) => candidate.id === tierId);
+  return immutableSeat(tier === undefined ? seat : { ...seat, tierId: tier.id, price: tier.price, ...(tier.currency === undefined ? {} : { currency: tier.currency }) });
 }
 function immutableSeat(seat: SelectedSeat): SeatLayerPickerDeepReadonly<SelectedSeat> {
   return Object.freeze({ ...seat, ...(seat.tiers === undefined ? {} : { tiers: Object.freeze(seat.tiers.map((tier) => Object.freeze({ ...tier }))) }), ...(seat.accessibility === undefined ? {} : { accessibility: Object.freeze([...seat.accessibility]) }), ...(seat.commercial === undefined ? {} : { commercial: Object.freeze({ ...seat.commercial }) }) });

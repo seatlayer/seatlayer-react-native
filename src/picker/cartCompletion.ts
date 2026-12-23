@@ -30,6 +30,7 @@ export function seatLayerPickerCartLineFromSelectedSeat(
     ...(seat.sectionLabel === undefined ? {} : { sectionLabel: seat.sectionLabel }),
     ...(seat.rowLabel === undefined ? {} : { rowLabel: seat.rowLabel }),
     ...(seat.seatNumber === undefined ? {} : { seatNumber: seat.seatNumber }),
+    ...(seat.suite === undefined ? {} : { suiteId: seat.suite.id, suite: seat.suite }),
   });
 }
 

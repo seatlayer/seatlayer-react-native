@@ -9,6 +9,14 @@ export interface SeatLayerPickerActionFailure {
   readonly quantity?: number;
   /** The cart line a removal named, as the buyer reads it. */
   readonly label?: string;
+  /** The names of the cart's suites, by the label of each of their seats. */
+  readonly suites?: ReadonlyMap<string, string>;
+}
+
+function suiteNames(snapshot: SeatLayerPickerSnapshot | undefined): ReadonlyMap<string, string> | undefined {
+  const named = (snapshot?.cartLines ?? []).flatMap((line) =>
+    line.suite === undefined ? [] : [[line.label, line.suite.name] as const]);
+  return named.length === 0 ? undefined : new Map(named);
 }
 
 const failures = new WeakMap<object, SeatLayerPickerActionFailure>();
@@ -27,11 +35,13 @@ export function rememberSeatLayerPickerFailure<Value>(
       const line = label === undefined
         ? undefined
         : snapshot?.cartLines.find((item) => item.label === label);
-      const named = line?.displayLabel ?? label;
+      const named = line?.suite?.name ?? line?.displayLabel ?? label;
+      const suites = suiteNames(snapshot);
       failures.set(error, Object.freeze({
         command,
         ...(quantity === undefined ? {} : { quantity }),
         ...(named === undefined ? {} : { label: named }),
+        ...(suites === undefined ? {} : { suites }),
       }));
     }
     throw error;

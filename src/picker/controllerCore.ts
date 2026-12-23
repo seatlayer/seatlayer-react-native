@@ -22,6 +22,7 @@ import { SeatLayerPickerCommandDispatch } from './controllerDispatch';
 import { SeatLayerPickerGACandidateStore, type SeatLayerPickerGACandidate } from './ga-candidate-store';
 import { seatLayerPickerHoldOwnershipCode } from './holdOwnership';
 import { SeatLayerPickerSnapshotStore } from './snapshot-store';
+import { rememberSeatLayerPickerCheckoutCount } from './suites';
 import {
   validateBoolean,
   validateMapTheme,
@@ -608,6 +609,7 @@ export class SeatLayerPickerControllerCore {
           'picker.continue returned no checkout handoff.',
         );
       }
+      rememberSeatLayerPickerCheckoutCount(handoff, this.getSnapshot()?.cartCountText);
       this.onCheckoutHandoff(handoff);
       return handoff;
     });

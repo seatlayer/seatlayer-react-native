@@ -5,6 +5,7 @@ import { SeatLayerCartBarProvider, useSeatLayerCartBarUnder } from './cartBarBut
 import { seatLayerCartBarSize as bar } from './cartBarRule';
 import { SeatLayerCartBarWords, useSeatLayerCartBarSummary } from './cartBarWords';
 import { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
+import { SeatLayerPickerLineNote } from './SeatLayerPickerLineNote';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { SeatLayerSheetHandle } from './sheetHandle';
 import type { SeatLayerPickerStyles } from './styles';
@@ -12,7 +13,7 @@ import type { SeatLayerPickerStyles } from './styles';
 /**
  * The phone's cart row: the circle that opens the list, what is in the cart and
  * what it comes to, and the way on, on one line. The sheet keeps the room under
- * it. News about the buyer's own seats stands over it.
+ * it. The waiting line's note and news about the buyer's own seats stand over it.
  */
 export interface SeatLayerSheetFootProps {
   readonly holdLapse?: ReactNode;
@@ -38,7 +39,7 @@ export function SeatLayerSheetFoot(props: SeatLayerSheetFootProps): React.ReactE
   const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
   const [width, setWidth] = useState(props.width);
   const [besideButton, setBesideButton] = useState<number | undefined>(undefined);
-  // The two say nothing most of the time, and then take no room.
+  // They say nothing most of the time, and then take no room.
   const [news, setNews] = useState(false);
   const row = useMemo(() => ({ onWordsWidth: setBesideButton, width }), [width]);
   const summary = useSeatLayerCartBarSummary();
@@ -51,6 +52,7 @@ export function SeatLayerSheetFoot(props: SeatLayerSheetFootProps): React.ReactE
     <View style={giveWay} testID="seatlayer-cart-foot">
       <View style={[giveWay, { paddingHorizontal: bar.padX, paddingTop: news ? bar.padY : 0 }]}>
         <View onLayout={(event) => setNews(event.nativeEvent.layout.height > 0)} style={giveWay}>
+          <SeatLayerPickerLineNote />
           {props.holdLapse}
           {props.actionError}
         </View>

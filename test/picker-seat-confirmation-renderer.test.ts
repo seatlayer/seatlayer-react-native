@@ -69,7 +69,8 @@ describe('SeatLayerPickerSeatConfirmation', () => {
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'select' }).props.onPress(); await Promise.resolve(); await Promise.resolve(); });
     expect(runtime.calls).toEqual([['tier', 'seat-a', 'child']]);
     expect(runtime.counts()).toBe(1);
-    expect(observed).toMatchObject([{ action: 'confirm', seat: { id: 'seat-a' } }]);
+    // The host hears of the seat in the type just chosen, at that type's price.
+    expect(observed).toMatchObject([{ action: 'confirm', seat: { id: 'seat-a', tierId: 'child', price: 20 } }]);
   });
 
   it('makes a retained wide action inert after controller replacement', async () => {

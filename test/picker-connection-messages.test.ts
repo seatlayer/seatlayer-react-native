@@ -39,6 +39,15 @@ describe('which failures are the line, the server or neither', () => {
     expect(seatLayerPickerFailureKind(new Error('app'))).toBe('other');
   });
 
+  it('leaves a failure the page put in words to those words', () => {
+    const wrote = SeatLayerError.bridge({
+      code: 'command_failed', message: 'request_failed_503',
+      details: { status: 503, buyerMessage: 'This event is very busy.' },
+    });
+    expect(seatLayerPickerFailureKind(wrote)).toBe('other');
+    expect(seatLayerPickerToldAsMessage(wrote)).toBe(false);
+  });
+
   it('tells a server fault as a message only while securing seats', async () => {
     expect(seatLayerPickerToldAsMessage(await during(refused('command_failed', 502), 'picker.holdSelection'))).toBe(true);
     expect(seatLayerPickerToldAsMessage(await during(refused('command_failed', 502), 'picker.removeCartLine'))).toBe(false);

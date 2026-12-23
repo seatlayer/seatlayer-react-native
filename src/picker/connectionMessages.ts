@@ -18,6 +18,8 @@ const pageHttpStatus = /page returned HTTP (\d{3})/;
 /** Which kind of failure `error` is. */
 export function seatLayerPickerFailureKind(error: unknown): SeatLayerPickerFailureKind {
   if (!(error instanceof SeatLayerError)) return 'other';
+  // The page says what happened in a sentence of its own.
+  if (error.details?.buyerMessage !== undefined) return 'other';
   const { code } = error;
   if (code === 'sl_timeout' || code === 'host_timeout') return 'connection';
   if (code === 'sl_transport') {

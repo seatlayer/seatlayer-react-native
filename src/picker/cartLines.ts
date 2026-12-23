@@ -30,6 +30,8 @@ export interface SeatLayerCartLineLike {
   readonly sectionLabel?: string | null;
   readonly rowLabel?: string | null;
   readonly seatNumber?: string | null;
+  /** The suite this line is one seat of, where the event sells it as one. */
+  readonly suiteId?: string | null;
 }
 
 export interface SeatLayerSelectedSeatLike {
@@ -43,6 +45,8 @@ export interface SeatLayerSelectedSeatLike {
   readonly tierOptionCount?: number | null;
   /** Runtime-selected seat contract; retained as an open payload shape. */
   readonly tiers?: readonly unknown[] | null;
+  /** The suite the seat stands for, all of whose seats are asked about at once. */
+  readonly suite?: Readonly<{ id: string }> | null;
 }
 
 export interface TicketIdentity {
@@ -214,7 +218,8 @@ export function projectCartTotals(items: readonly SeatLayerCartLineLike[]): Cart
  * has answered its local confirmation card, expose every other cart line as
  * the buyer's committed cart. The comparison is evaluated per line:
  * a line carrying `seatId` compares it to pending `id`; every legacy line
- * without one compares its inventory label to pending `label`.
+ * without one compares its inventory label to pending `label`. A seat that
+ * stands for a suite takes every line of that suite with it.
  */
 export function projectConfirmedCart<T extends SeatLayerCartLineLike>(
   items: readonly T[],
@@ -223,7 +228,9 @@ export function projectConfirmedCart<T extends SeatLayerCartLineLike>(
   if (pending === null || pending === undefined) return totalsForItems(items);
   const pendingSeatId = nonBlank(pending.id);
   const pendingLabel = nonBlank(pending.label);
+  const pendingSuite = nonBlank(pending.suite?.id);
   return totalsForItems(items.filter((item) => {
+    if (pendingSuite !== null && nonBlank(item.suiteId) === pendingSuite) return false;
     const identity = ticketIdentityOf(item);
     return identity.seatId === null
       ? identity.removalLabel !== pendingLabel

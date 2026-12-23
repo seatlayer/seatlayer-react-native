@@ -1,6 +1,9 @@
 import { asArray, asBoolean, asObject, asString } from './json';
 import type { BridgeErrorDetails, HoldConflict } from './types';
 
+/** Stands in for the message of an error that carries none. */
+export const seatLayerUnknownErrorMessage = 'SeatLayer reported an unknown error.';
+
 export class SeatLayerError extends Error {
   readonly code: string;
   readonly retryable: boolean | undefined;
@@ -72,11 +75,13 @@ export function decodeBridgeError(payload: unknown): BridgeErrorDetails {
     .filter((item): item is HoldConflict => item !== undefined);
 
   const metaObject = asObject(object.meta) ?? bridgeDetails;
+  const buyerMessage = asString(bridgeDetails?.buyerMessage)?.trim();
   return {
     code: asString(object.code) ?? asString(bridgeDetails?.reason) ?? 'unknown',
-    message: asString(object.message) ?? 'SeatLayer reported an unknown error.',
+    message: asString(object.message) ?? seatLayerUnknownErrorMessage,
     retryable: asBoolean(object.retryable),
     conflicts: conflicts.length > 0 ? conflicts : undefined,
     meta: metaObject as BridgeErrorDetails['meta'],
+    ...(buyerMessage ? { buyerMessage } : {}),
   };
 }

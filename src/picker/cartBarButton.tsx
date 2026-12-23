@@ -12,6 +12,9 @@ import { blendSeatLayerPickerColor } from './colors';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import type { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
+import {
+  SeatLayerWaitingLineFill, seatLayerWaitingLineInk, seatLayerWaitingLineLetters, seatLayerWaitingLineMeasure,
+} from './waitingLineFill';
 
 /** The row a checkout button stands in. */
 export interface SeatLayerCartBarRow {
@@ -77,17 +80,20 @@ export function SeatLayerCartBarButton(props: Readonly<{
   const { cta, theme } = props;
   const disabled = !cta.enabled;
   const own = useSeatLayerCartBarOwnWords();
-  const labelIsOwn = own.includes(cta.label);
-  const styles = seatLayerCartBarLetters.map((_, letters) => textStyle(theme, letters, props.textSlot));
+  const labelIsOwn = cta.line === undefined && own.includes(cta.label);
+  // A countdown is measured once, with every figure as wide as the others.
+  const measured = cta.line === undefined ? cta.label : seatLayerWaitingLineMeasure(cta.label);
+  const lineLetters = cta.line === undefined ? undefined : seatLayerWaitingLineLetters;
+  const styles = seatLayerCartBarLetters.map((_, index) => textStyle(theme, index, props.textSlot));
   const sizes = labelIsOwn ? styles.slice(0, 1) : styles;
   const ruler = useSeatLayerCartBarRuler([], [
     ...own.map((text) => ({ text, style: styles[0]! })),
-    ...sizes.map((style) => ({ text: cta.label, style })),
+    ...sizes.map((style) => ({ text: measured, style: { ...style, ...lineLetters } })),
   ]);
   const plan = seatLayerCartBarPlan({
     width: props.row.width,
     own: own.map((text) => ruler.label(text, styles[0]!)),
-    label: sizes.map((style) => ruler.label(cta.label, style)),
+    label: sizes.map((style) => ruler.label(measured, { ...style, ...lineLetters })),
     labelIsOwn,
   });
   const { onWordsWidth } = props.row;
@@ -114,12 +120,14 @@ export function SeatLayerCartBarButton(props: Readonly<{
         justifyContent: 'center',
         minHeight: bar.minHeight,
         paddingVertical: bar.buttonPadY - (disabled ? seatLayerPickerLineWidth : 0),
+        ...(cta.line === undefined ? {} : { overflow: 'hidden' }),
       }, props.paint]}>
+        <SeatLayerWaitingLineFill accent={theme.colors.accent} disabled={disabled} line={cta.line} />
         <Text
           maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
           textBreakStrategy="simple"
-          style={[styles[plan.letters], {
-            color: disabled ? theme.colors.mutedText : theme.colors.onAccent,
+          style={[styles[plan.letters], lineLetters, {
+            color: disabled ? seatLayerWaitingLineInk(theme.colors, cta.line) : theme.colors.onAccent,
             maxWidth: plan.textWidth,
           }, props.textSlot]}
         >{cta.label}</Text>

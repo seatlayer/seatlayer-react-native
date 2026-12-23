@@ -30,12 +30,9 @@ import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatL
 import { seatLayerPickerHoldLapseNews, seatLayerPickerToastRequest } from './toastBridge';
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
 import { seatLayerPickerHoldOwnershipStore } from './holdOwnership';
-import {
-  SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement,
-} from './SeatLayerPickerAccessPanel';
-import {
-  SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay,
-} from './SeatLayerPickerStateOverlays';
+import { SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
+import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
+import { SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import { SeatLayerBestSeatsForm } from './SeatLayerBestSeatsForm';
 import { SeatLayerBookButton, SeatLayerCartSheet } from './SeatLayerCartSheet';
@@ -93,6 +90,7 @@ import { sanitizeSeatLayerPickerStyle } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
 import { SeatLayerPickerConnectionStatus, seatLayerPickerWideConnectionPlace } from './connectionStatus';
 import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
+import { useSeatLayerPickerPageMessages } from './pageMessages';
 
 const noSeatView = () => undefined;
 const noSeatViewSubscription = () => () => undefined;
@@ -612,6 +610,7 @@ export function SeatLayerPickerAdaptiveLayout({
     toasts.show(seatLayerPickerToastRequest(news, scope));
   }, [scope.holdLapse, scope.holdLapsed, scope.strings, toasts]);
   useSeatLayerPickerConnectionMessages(scope, toasts.show);
+  useSeatLayerPickerPageMessages(scope, toasts.show);
   const toastLayer = <SeatLayerPickerToastLayer
     lift={wide ? undefined : bottomInset + seatLayerPickerTokens.size.toastCardLift}
     onFocusReturn={() => seatLayerPickerFocusOn(mapRegionRef.current)}
@@ -771,6 +770,7 @@ export function SeatLayerPickerAdaptiveLayout({
         {wide ? <View style={[styles.rail, { width: plan.sideRailWidth, backgroundColor: scope.resolvedTheme.colors.surface, borderStartColor: scope.resolvedTheme.colors.divider }]} testID="seatlayer-wide-rail">
           {ordered('rail', legend, { suffix: 'wide' })}{floors ? <View style={styles.wideFloors}>{floors}</View> : null}{ordered('dock', sections)}
           {bestAvailable ? <View style={styles.wideAssist}>{bestAvailable}</View> : null}
+          {ticketPanelVisible ? <SeatLayerPickerWideLineNote /> : null}
           {ordered('sheet', ticketPanelVisible ? <ScrollView style={[styles.wideCart, { borderColor: scope.resolvedTheme.colors.divider }]} contentContainerStyle={styles.wideCartContent}>{holdLapse}{cartList}</ScrollView> : null, { suffix: 'wide' })}
           {ticketPanelVisible ? actionError : null}
           {ticketPanelVisible ? <SeatLayerPickerSalesClosedStatement /> : null}

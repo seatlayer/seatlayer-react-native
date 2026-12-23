@@ -70,6 +70,12 @@ export interface SeatLayerPickerScopeValue {
   readonly isSessionActive: () => boolean;
   readonly pendingSeat: PendingConfirmationState['pending'];
   /**
+   * What the buyer has agreed to, in the page's words ("1 suite · 12 guests"),
+   * to print in the place of a count of tickets; empty where the count says it.
+   * It leaves out what an open seat card still asks about.
+   */
+  readonly confirmedCountText?: string | null;
+  /**
    * Plays one haptic cue now. A gesture whose confirmation must be felt under
    * the finger — a ticket removed — cannot wait for the snapshot the rest of
    * the haptics are read from. Dropped where the host supplied no adapter.

@@ -30,4 +30,16 @@ describe('bridge errors', () => {
       message: 'The hold expired.',
     });
   });
+
+  it('keeps the sentence the page wrote for the buyer, whatever else the error carries', () => {
+    const decoded = (extra: Record<string, unknown>) => decodeBridgeError({
+      code: 'line_waiting', message: '320 ahead of you', ...extra,
+    }).buyerMessage;
+    expect(decoded({ details: { buyerMessage: ' 320 ahead of you ' } })).toBe('320 ahead of you');
+    expect(decoded({ details: { buyerMessage: 'One.' }, meta: { status: 409 } })).toBe('One.');
+    for (const buyerMessage of ['  ', 7, null, {}, undefined]) {
+      expect(decoded({ details: { buyerMessage } })).toBeUndefined();
+    }
+    expect(decoded({ details: 'broken' })).toBeUndefined();
+  });
 });

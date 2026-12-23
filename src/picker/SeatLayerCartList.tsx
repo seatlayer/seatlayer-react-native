@@ -26,6 +26,7 @@ import {
   seatLayerPickerCartLineKeepsRemove, seatLayerPickerHoldOwnershipStore,
 } from './holdOwnership';
 import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './models';
+import { seatLayerPickerSuiteOf, seatLayerSuiteIdOf, seatLayerSuitesOnce } from './suites';
 
 export interface SeatLayerCartListProps {
   readonly style?: StyleProp<ViewStyle>;
@@ -94,15 +95,15 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   // A seat the card is still asking about is not in the cart yet: it is in the
   // runtime's selection, and listing it before the buyer has said yes shows
   // them a ticket they have not taken.
-  const lines = projectSeatLayerCartLines(scope.snapshot, projection.confirmed.items);
+  // The lines of a whole suite are one card, where the first of them stood.
+  const lines = projectSeatLayerCartLines(scope.snapshot, seatLayerSuitesOnce(projection.confirmed.items));
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
   const theme = resolveSeatLayerPickerMapChromeTheme(scope.resolvedTheme, scope.snapshot);
   // Arrivals are decided before the early return so a cart that empties and
   // fills again stages its next set rather than landing it all at once.
-  const arrivals = lines.map((line) => line.identity.lineKey ?? line.identity.removalLabel ?? '')
+  const arrivals = lines.map(arrivalKey)
     .filter((key) => key.length > 0 && !seen.current.has(key));
-  seen.current = new Set(lines.map((line) =>
-    line.identity.lineKey ?? line.identity.removalLabel ?? ''));
+  seen.current = new Set(lines.map(arrivalKey));
   if (!lines.length) return null;
   // §3.13.13 — the card keeps its × while the host owns the hold. Removing it
   // is refused by the runtime, and that refusal is what raises the notice: a
@@ -131,7 +132,13 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     const live = lease?.controller.getSnapshot();
     if (!lease || !live || before.readOnly ||
       !supportsSeatLayerPickerSurface(before.controller, ['cart-line-remove-v1'], ['picker.removeCartLine'])) return;
-    const started = marks.current.beginMany([line.item], before.sessionId);
+    // A whole suite is marked with all of its lines, and one removal for one of
+    // them gives back them all.
+    const suiteId = seatLayerSuiteIdOf(line.item);
+    const taken = suiteId === undefined
+      ? [line.item]
+      : [line.item, ...live.cartLines.filter((item) => item.suiteId === suiteId && item.label !== line.item.label)];
+    const started = marks.current.beginMany(taken, before.sessionId);
     if (!started.intent || !started.mark) return;
     const token = started.mark.token;
     // Felt, not just seen: the gesture is confirmed under the finger rather
@@ -142,7 +149,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     before.setBusyAction('removingCartLine');
     before.clearError();
     try {
-      for (const label of started.intent.labels) {
+      for (const label of suiteId === undefined ? started.intent.labels : started.intent.labels.slice(0, 1)) {
         // Inventory mutations are serialised by the controller, so a Continue
         // pressed during a removal is sent after it.
         await before.controller.removeCartLine(label);
@@ -151,7 +158,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
       // A reply that left the line standing is not a removal; the card comes
       // back rather than staying faded for good.
       marks.current.release(token);
-      observe(observers.current.onSeatRemoved, Object.freeze({ ...line.item }));
+      for (const item of taken) observe(observers.current.onSeatRemoved, Object.freeze({ ...item }));
     } catch (error) {
       if (mounted.current && isSeatLayerCartActionCurrent(lease, current.current)) {
         marks.current.release(token);
@@ -194,10 +201,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   return (
     <View style={[sanitizeSeatLayerPickerStyle(props.style), { direction: I18nManager.isRTL ? 'rtl' : 'ltr' }]}>
       {lines.map((line, index) => {
-        const key = JSON.stringify([
+        const suiteId = seatLayerSuiteIdOf(line.item);
+        const key = JSON.stringify(suiteId === undefined ? [
           line.identity.lineKey, line.identity.removalLabel, line.identity.objectId, line.identity.seatId,
-        ]);
-        const lineKey = line.identity.lineKey ?? line.identity.removalLabel ?? '';
+        ] : ['suite', suiteId]);
+        const lineKey = arrivalKey(line);
         return (
           <View key={key} style={index === 0 ? undefined : { marginTop: seatLayerPickerSheetLayout(theme).cartCardGap }}>
             <SeatLayerCartRowArrival index={arrivals.indexOf(lineKey)}>
@@ -221,6 +229,12 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   );
 }
 
+/** What tells a card that has just arrived from one that was there. */
+function arrivalKey(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): string {
+  const suiteId = seatLayerSuiteIdOf(line.item);
+  return suiteId === undefined ? line.identity.lineKey ?? line.identity.removalLabel ?? '' : `suite:${suiteId}`;
+}
+
 function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, onShowSeat, slots, theme }: Readonly<{
   canLocate: boolean;
   canRemove: boolean;
@@ -234,25 +248,34 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
 }>): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
-  const total = line.total;
-  const amount = total === null || !line.currency ? '' : scope.formatMoney(total, line.currency);
+  // A whole suite is its own name, the page's words and the page's price; what
+  // the organizer said about one of its seats is not about the suite.
+  const suite = seatLayerPickerSuiteOf(scope.snapshot, line.item);
+  const total = suite === undefined ? line.total : suite.price;
+  const currency = suite === undefined ? line.currency : suite.currency;
+  const amount = total === null || !currency ? '' : scope.formatMoney(total, currency);
+  const name = suite?.name ?? line.section;
   // Where the chart has no sections the ticket type names the card instead:
   // `Row D · Seat 1` on its own names nothing a buyer can find in a venue.
-  const identityParts = [
+  const identityParts = (suite === undefined ? [
     line.section,
     ...(line.rowLabel ? [line.rowLabel] : []),
     ...(line.seatLabel && line.section ? [line.seatLabel] : []),
-  ].filter(Boolean);
+  ] : [
+    suite.name,
+    suite.guestsText || `${scope.strings.translate('guestsWord')} ${suite.guests}`,
+    suite.kindText,
+  ]).filter(Boolean);
   // The type joins the grey line — and is read out — only when it is not
   // already the name of the card.
-  const typeIsName = line.categoryLabel.toLowerCase() === line.section.toLowerCase();
+  const typeIsName = suite !== undefined || line.categoryLabel.toLowerCase() === line.section.toLowerCase();
   const position = [...identityParts.slice(1), ...(typeIsName ? [] : [line.categoryLabel])]
     .filter(Boolean).join(' · ');
   const category = scope.snapshot?.categories.find((item) => item.key === line.categoryKey);
   const categoryColor = chartSeatLayerPickerColor(category?.color, theme.colors.accent);
   // A line without its selected seat (a hold's line for a seat the buyer has
   // since dropped) simply says no notes; the row model itself takes a seat.
-  const notes = seat === null ? emptySeatNotes : seatLayerPickerSeatNotes(seat, scope.strings);
+  const notes = seat === null || suite !== undefined ? emptySeatNotes : seatLayerPickerSeatNotes(seat, scope.strings);
   const removing = marks.isRemoving(line.item);
   const seatId = seat?.id;
   const card = (
@@ -260,19 +283,22 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
       accessibilityLabel={seatLayerCartCardSpokenLabel({
         amountText: amount,
         ...(typeIsName ? {} : { categoryLabel: line.categoryLabel }),
-        identity: identityParts.join(' · '),
+        identity: [...identityParts, suite?.placeText].filter(Boolean).join(' · '),
         notes,
       })}
       amountText={amount}
       categoryColor={categoryColor}
       held={line.held}
-      name={line.section}
+      name={name}
       notes={notes}
-      onLocate={canLocate && seatId && seat?.seatViewThumb ? () => onLocate(seatId) : undefined}
+      onLocate={canLocate && suite === undefined && seatId && seat?.seatViewThumb ? () => onLocate(seatId) : undefined}
       onPress={seatId ? () => onShowSeat(seatId) : undefined}
       onRemove={canRemove ? () => onRemove(line) : undefined}
+      place={suite?.placeText ?? undefined}
       position={position}
-      removeLabel={`${scope.strings.translate('removeSeat')} ${line.section} ${line.seatLabel}`}
+      removeLabel={suite === undefined
+        ? `${scope.strings.translate('removeSeat')} ${line.section} ${line.seatLabel}`
+        : `${suite.removeText || scope.strings.translate('removeSeat')} ${suite.name}`}
       removing={removing}
       locateLabel={scope.strings.translate('viewFromHere')}
       slots={{

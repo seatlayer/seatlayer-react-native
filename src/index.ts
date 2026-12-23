@@ -31,6 +31,7 @@ export {
   type SeatLayerEventMap,
   type SeatLayerViewMode,
   type SelectedObjectUnavailableEvent,
+  type SeatSuite,
   type SelectedSeat,
   type SelectionValidator,
   type SelectionValidity,
@@ -154,6 +155,23 @@ export {
   type SeatLayerPickerScopeProps,
   type SeatLayerPickerScopeValue,
 } from './picker/SeatLayerPickerScope';
+export type { SeatLayerPickerNoticeListener } from './picker/controllerLine';
+export {
+  seatLayerWaitingLineSpeaks,
+  type SeatLayerPickerNotice,
+  type SeatLayerPickerNoticeTone,
+  type SeatLayerWaitingLine,
+  type SeatLayerWaitingLineButton,
+  type SeatLayerWaitingLineNote,
+  type SeatLayerWaitingLineTurn,
+} from './picker/waitingLine';
+export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
+export { seatLayerWaitingLineCapability, seatLayerWholeSuitesCapability } from './bridge/protocol';
+export type { SeatLayerPickerSuite } from './picker/suites';
+export {
+  SeatLayerPickerLineNote,
+  type SeatLayerPickerLineNoteProps,
+} from './picker/SeatLayerPickerLineNote';
 export {
   SeatLayerPickerController,
   type SeatLayerPickerControllerOptions,
@@ -407,6 +425,7 @@ export {
 export {
   seatLayerCheckoutCtaState,
   type SeatLayerCheckoutCtaInput,
+  type SeatLayerCheckoutCtaLine,
   type SeatLayerCheckoutCtaState,
 } from './picker/checkoutCta';
 export {

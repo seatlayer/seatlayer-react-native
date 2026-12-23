@@ -66,3 +66,14 @@ export const seatLayerFocusPointEvent = 'picker.focusPoint';
 /** The page reports its line to the server as `connection.changed`. */
 export const seatLayerConnectionStateCapability = 'connection-state-v1';
 export const seatLayerConnectionChangedEvent = 'connection.changed';
+/** `snapshot.suites`, `cart.countText`, and the suite named on seats and cart lines. */
+export const seatLayerWholeSuitesCapability = 'whole-suites-v1';
+/**
+ * An event with a waiting line: `snapshot.line`, and the same object as
+ * `picker.line` whenever it changes in between.
+ */
+export const seatLayerWaitingLineCapability = 'waiting-line-v1';
+export const seatLayerWaitingLineEvent = 'picker.line';
+export const seatLayerJoinLineCommand = 'picker.joinLine';
+/** A message the page asks the shell to show for a moment. */
+export const seatLayerPickerNoticeEvent = 'picker.notice';

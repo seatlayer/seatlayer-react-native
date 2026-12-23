@@ -64,6 +64,7 @@ import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import { seatLayerPickerLineWidth } from './lineWidth';
+import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 
 /**
  * The buyer's cart, docked at the bottom of the phone.
@@ -142,6 +143,7 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
     [scope.pendingSeat, scope.snapshot],
   );
   const hasTickets = projection.confirmed.items.length > 0;
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
   // §3.8.1 — the ONE boolean: an add card or a remove card is asking about a
   // seat, and nothing in the row can be pressed until it is answered.
   const removalSeat = useSeatLayerPickerSeatRemovalSeat();
@@ -328,7 +330,7 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
   const salesClosed = props.salesClosed === undefined
     ? <SeatLayerPickerSalesClosedStatement /> : props.salesClosed;
   // Beside tickets the extras are often empty, and nothing takes no room.
-  const extrasPadBottom = !hasTickets || scope.snapshot?.event.salesClosed === true
+  const extrasPadBottom = !hasTickets || (scope.snapshot?.event.salesClosed === true && !lineSpeaks)
     ? seatLayerCartBarSize.listPadBottom : 0;
   const checkoutBar = props.checkoutBar === undefined
     ? <SeatLayerBookButton onCheckout={props.onCheckout} />

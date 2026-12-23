@@ -1,4 +1,4 @@
-import { SeatLayerError } from '../errors';
+import { SeatLayerError, seatLayerUnknownErrorMessage } from '../errors';
 import { seatLayerPickerFailureFor } from './failureLog';
 import type { SeatLayerPickerStringResolver } from './locale';
 
@@ -114,8 +114,14 @@ function finite(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
+/** The sentence the page wrote for the buyer, which it sends with a refusal. */
+export function seatLayerPickerPageBuyerMessage(error: unknown): string | undefined {
+  return error instanceof SeatLayerError ? error.details?.buyerMessage : undefined;
+}
+
 /**
- * The buyer's sentence for `error`: never a code, the server's message or an
+ * The buyer's sentence for `error`: the one the page wrote for the buyer, or
+ * else the picker's own for the code. Never a code, the server's message or an
  * exception's own text.
  */
 export function seatLayerPickerErrorWords(
@@ -131,6 +137,8 @@ export function seatLayerPickerErrorWords(
   });
   // An exception of the app's own: its request may go through a second time.
   if (!(error instanceof SeatLayerError)) return say('checkConnection');
+  const pageSentence = seatLayerPickerPageBuyerMessage(error);
+  if (pageSentence !== undefined) return { message: pageSentence };
 
   const failure = seatLayerPickerFailureFor(error);
   const command = failure?.command;
@@ -152,6 +160,13 @@ export function seatLayerPickerErrorWords(
     return seconds === undefined || seconds < 0
       ? say('maintenancePausedShortly')
       : count('maintenancePaused', Math.max(1, Math.ceil(seconds / 60)));
+  }
+  // Not the buyer's turn yet: the seats are free, and the refusal's message is
+  // the page's own line for the buyer.
+  if (code === 'line_waiting') {
+    const waiting = pageMessage.trim();
+    return waiting === '' || waiting === seatLayerUnknownErrorMessage
+      ? say('checkConnection') : { message: waiting };
   }
   const sentence = own(ownSentences, code);
   if (sentence) return say(...sentence);
@@ -201,10 +216,12 @@ export function seatLayerPickerErrorWords(
   if (command === 'picker.extendHold' && answered) return say('couldNotAddMoreTime');
 
   // A standing place has no name of its own to lose, and its area may well
-  // have more: only seats are named.
-  const named = (error.conflicts ?? [])
+  // have more: only seats are named, and a whole suite once by its own name.
+  const lost = (error.conflicts ?? [])
     .map((conflict) => conflict.label ?? '')
     .filter((label) => label !== '')
+    .map((label) => failure?.suites?.get(label) ?? label);
+  const named = (failure?.suites === undefined ? lost : [...new Set(lost)])
     .slice(0, 3)
     .filter((label) => !label.startsWith(standingPlace));
   if (named.length > 0) {

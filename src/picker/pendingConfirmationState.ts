@@ -13,6 +13,14 @@ export interface PickerSelectionSnapshotLike {
   readonly revision: number;
   readonly selection: readonly SeatLayerSelectedSeatLike[];
   readonly hold?: { readonly active?: boolean; readonly owner?: string };
+  readonly cartLines?: readonly SeatLayerCartLineLike[];
+  readonly cartCountText?: string;
+}
+
+/** The page's words for a cart, and the labels of the lines they count. */
+export interface SeatLayerCountedCart {
+  readonly words: string | null;
+  readonly labels: readonly string[];
 }
 
 export interface PendingDeselectionIntent {
@@ -36,6 +44,10 @@ export interface PendingConfirmationState {
   readonly confirmationEnabled: boolean;
   /** Whether the last applied snapshot carried a live hold. */
   readonly holdActive: boolean;
+  /** The last applied snapshot's cart. */
+  readonly cart: SeatLayerCountedCart;
+  /** The cart when no card was asking: what the buyer had agreed to. */
+  readonly agreed: SeatLayerCountedCart;
 }
 
 /** Inputs are deliberately small so scope policy remains independent of layout. */
@@ -57,6 +69,8 @@ export const initialPendingConfirmationState =
     pending: null,
     confirmationEnabled: true,
     holdActive: false,
+    cart: emptyCart,
+    agreed: emptyCart,
   });
 
 /** Starts a new picker session without retaining an answered/pending seat. */
@@ -67,7 +81,8 @@ export function resetPendingConfirmationState(): PendingConfirmationState {
 /**
  * Applies only newer immutable snapshots. The selection's last unanswered
  * seat wins, which makes a rapid multi-pick surface the newest confirmation
- * first without inserting a local field into the runtime snapshot.
+ * first without inserting a local field into the runtime snapshot. A whole
+ * suite is one question, and one answer is the answer for all of its seats.
  */
 export function applyPendingConfirmationSnapshot(
   state: PendingConfirmationState,
@@ -97,8 +112,10 @@ export function applyPendingConfirmationSnapshot(
     answered,
     confirmationEnabled,
     holdActive,
+    cart: countedCart(snapshot),
+    agreed: sessionChanged ? emptyCart : state.agreed,
   } as const;
-  if (!confirmationEnabled) return Object.freeze({ ...next, pending: null });
+  if (!confirmationEnabled) return settled({ ...next, pending: null });
   if (!holdActive || (!sessionChanged && state.holdActive)) return withPending(next);
 
   // The seats a hold ARRIVES with were not asked about here (a session resumed
@@ -114,11 +131,41 @@ export function applyPendingConfirmationSnapshot(
   const adopted = selection
     .map(selectionKey)
     .filter((key): key is string => key !== null && key !== retainedKey && !answered.includes(key));
-  return Object.freeze({
+  return settled({
     ...next,
     answered: Object.freeze([...answered, ...adopted]),
     pending: retained ?? null,
   });
+}
+
+/** `state`, whose cart the buyer has agreed to where no card is asking. */
+function settled(state: PendingConfirmationState): PendingConfirmationState {
+  return Object.freeze(state.pending === null ? { ...state, agreed: state.cart } : state);
+}
+
+function countedCart(snapshot: PickerSelectionSnapshotLike): SeatLayerCountedCart {
+  if (snapshot.cartCountText === undefined) return emptyCart;
+  return Object.freeze({
+    words: snapshot.cartCountText,
+    labels: Object.freeze((snapshot.cartLines ?? []).map((line) => line.label ?? '')),
+  });
+}
+
+/**
+ * The page's words for the tickets the buyer has agreed to, or null for the
+ * picker's own count. The page already counts what an open card asks about, so
+ * these are its words from before the card, while they still count the lines
+ * that are left without it.
+ */
+export function confirmedCountTextForPending(
+  state: Pick<PendingConfirmationState, "agreed" | "pending">,
+  snapshot: Pick<PickerSelectionSnapshotLike, "cartCountText" | "cartLines"> | undefined,
+): string | null {
+  if (state.pending === null) return snapshot?.cartCountText ?? null;
+  const { labels, words } = state.agreed;
+  if (words === null) return null;
+  const left = projectConfirmedCart(snapshot?.cartLines ?? [], state.pending).items;
+  return left.length === labels.length && left.every((line) => labels.includes(line.label ?? '')) ? words : null;
 }
 
 /** Only an explicit bridge opt-out or an active read-only lease suppresses cards. */
@@ -198,16 +245,17 @@ function withPending(
 ): PendingConfirmationState {
   const answered = new Set(state.answered);
   let pending: SeatLayerSelectedSeatLike | null = null;
-  if (state.pending === null) return Object.freeze({ ...state, pending });
+  if (state.pending === null) return settled({ ...state, pending });
   for (let index = state.selection.length - 1; index >= 0; index -= 1) {
     const seat = state.selection[index]!;
     const key = selectionKey(seat);
     if (key !== null && !answered.has(key)) {
-      pending = seat;
+      // One card for a whole suite, on the first of its seats.
+      pending = state.selection.find((item) => selectionKey(item) === key) ?? seat;
       break;
     }
   }
-  return Object.freeze({ ...state, pending });
+  return settled({ ...state, pending });
 }
 
 /** A structural identity for inventory objects, never derived from display copy. */
@@ -225,13 +273,17 @@ export function samePendingSeat(
   left: SeatLayerSelectedSeatLike,
   right: SeatLayerSelectedSeatLike,
 ): boolean {
-  const leftKey = seatLayerPickerSeatIdentity(left);
-  return leftKey !== null && leftKey === seatLayerPickerSeatIdentity(right);
+  const leftKey = selectionKey(left);
+  return leftKey !== null && leftKey === selectionKey(right);
 }
 
+/** What one card asks about: a seat, or a suite with all of its seats. */
 function selectionKey(seat: SeatLayerSelectedSeatLike): string | null {
-  return seatLayerPickerSeatIdentity(seat);
+  const suite = text(seat.suite?.id);
+  return suite === null ? seatLayerPickerSeatIdentity(seat) : JSON.stringify(["suite", suite]);
 }
+
+const emptyCart: SeatLayerCountedCart = Object.freeze({ words: null, labels: Object.freeze([]) });
 
 function text(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
