@@ -9,7 +9,9 @@ import { seatLayerPickerBoldStyles } from './boldText';
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { blendSeatLayerPickerColor } from './colors';
 import { seatLayerPickerColorShare } from './confirmCardFace';
-import { seatLayerPickerConfirmAnswerGap, seatLayerPickerConfirmAnswerLayout } from './confirmCardIdentity';
+import {
+  seatLayerPickerConfirmAnswerGap, seatLayerPickerConfirmAnswerLayout, seatLayerPickerContrastRatio,
+} from './confirmCardIdentity';
 import type { ConfirmCardTheme } from './confirmCardParts';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -89,6 +91,17 @@ function QuietAnswer(props: Readonly<{
 }
 
 /**
+ * The ink on the button that takes a seat out: white where it is readable on
+ * the error colour, else the darker of the card's own two colours.
+ */
+export function seatLayerPickerDestructiveInk(theme: Pick<ConfirmCardTheme, 'error' | 'surface' | 'text'>): string {
+  const reads = (ink: string) => seatLayerPickerContrastRatio(ink, theme.error);
+  if (reads('#FFFFFF') >= 4.5) return '#FFFFFF';
+  const own = reads(theme.text) >= reads(theme.surface) ? theme.text : theme.surface;
+  return reads(own) >= 4.5 ? own : '#000000';
+}
+
+/**
  * The primary answer: a tick to take the seat, a bin to take it back out. The
  * mark stands in the button from the moment it is offered.
  */
@@ -109,8 +122,9 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
   theme: ConfirmCardTheme;
 }>): React.ReactElement {
   const { theme } = props;
+  const ink = props.destructive ? seatLayerPickerDestructiveInk(theme) : theme.onAccent;
   const words = StyleSheet.flatten([
-    styles.primaryText, { color: theme.onAccent, fontFamily: theme.fontFamily }, props.textStyle,
+    styles.primaryText, { color: ink, fontFamily: theme.fontFamily }, props.textStyle,
   ]) as TextStyle;
   return <Pressable
     accessibilityLabel={props.label}
@@ -130,7 +144,7 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
     }, props.paintStyle]}>
       {props.fill}
       <SeatLayerPickerUiGlyph
-        color={typeof words.color === 'string' ? words.color : theme.onAccent}
+        color={typeof words.color === 'string' ? words.color : ink}
         name={props.destructive ? 'bin' : 'check'}
         size={primaryMark}
         nodeID={props.destructive ? 'seatLayerConfirmBin' : 'seatLayerConfirmTick'}
@@ -154,13 +168,14 @@ export function ConfirmPrimaryFill({ invite, sweep, theme, destructive }: Readon
   destructive: boolean;
 }>): React.ReactElement {
   const ground = destructive ? theme.error : theme.accent;
+  const ink = destructive ? seatLayerPickerDestructiveInk(theme) : theme.onAccent;
   return <>
     <Animated.View pointerEvents="none" style={[styles.fill, {
-      backgroundColor: blendSeatLayerPickerColor(theme.onAccent, ground, 0.16, ground),
+      backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.16, ground),
       width: sweep.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
     }]} />
     <Animated.View pointerEvents="none" style={[styles.inviteBand, {
-      backgroundColor: blendSeatLayerPickerColor(theme.onAccent, ground, 0.22, ground),
+      backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.22, ground),
       transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [-120, 320] }) }],
     }]} />
   </>;

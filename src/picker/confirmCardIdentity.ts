@@ -204,22 +204,26 @@ export function seatLayerPickerConfirmCardSentence(
   return translate("seatIdentity", { values: { parts: parts.join(" \u00b7 ") } });
 }
 
+/** The contrast a mark needs that is seen and not read: an edge, a rail, a glyph. */
+export const seatLayerPickerMarkContrast = 3;
+
 /**
- * The accent blended toward the text ink until it clears 4.5:1 on BOTH the
- * surface and the teaser's own ground — the web's `--sl-accent-text`.
+ * The accent blended toward the text ink until it clears `floor` on BOTH the
+ * surface and the ground it is drawn on: 4.5:1 for words.
  */
 export function seatLayerPickerReadableAccent(
   accent: string,
   surface: string,
   ground: string,
   text: string,
+  floor = 4.5,
 ): string {
   for (let step = 0; step <= 20; step += 1) {
     const candidate = step === 0 ? accent : mix(accent, text, step / 20);
     if (candidate === undefined) return accent;
     if (
-      seatLayerPickerContrastRatio(candidate, surface) >= 4.5 &&
-      seatLayerPickerContrastRatio(candidate, ground) >= 4.5
+      seatLayerPickerContrastRatio(candidate, surface) >= floor &&
+      seatLayerPickerContrastRatio(candidate, ground) >= floor
     ) return candidate;
   }
   return text;
