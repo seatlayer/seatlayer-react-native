@@ -50,6 +50,7 @@ vi.mock('../src/picker/SeatLayerPickerStateOverlays', () => ({
 vi.mock('../src/picker/SeatLayerPickerAccessPanel', () => ({
   SeatLayerPickerAccessPanel: 'access-panel', SeatLayerPickerSalesClosedStatement: 'sales-closed',
 }));
+vi.mock('../src/picker/SeatLayerPickerWideSummary', () => ({ SeatLayerPickerWideSummary: 'wide-summary' }));
 vi.mock('../src/picker/SeatLayerPickerAccessibleStepper', () => ({ SeatLayerPickerAccessibleStepper: 'access-stepper' }));
 vi.mock('../src/picker/SeatLayerHoldOwnershipNotice', () => ({ SeatLayerHoldOwnershipNotice: 'hold-ownership' }));
 vi.mock('../src/picker/SeatLayerPickerToast', () => ({

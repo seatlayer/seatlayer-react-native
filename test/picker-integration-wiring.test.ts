@@ -86,6 +86,7 @@ function scope(overrides: Record<string, unknown> = {}, controllerOverrides: Rec
     sessionId: 1, snapshot: undefined, pendingSeat: null, isReady: true, error: undefined, readOnly: false,
     presentation: { prompt: null, sheet: 'collapsed' }, setPresentation: () => undefined,
     claimViewportInsetBand: () => lease, reportError: vi.fn(),
+    claimPrompt: () => ({ lease: {}, open: () => true, dismiss: () => true }),
     resolvedTheme: { colors: { background: '#f6f7fb', surface: '#fff', divider: '#e5e5e5' } },
     styles: {}, strings: { translate: (key: string) => key, locale: 'en' },
     confirmPending: vi.fn(), holdLapse: undefined, holdLapsed: false, reselectHoldLapse: vi.fn(),
