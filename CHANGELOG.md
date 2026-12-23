@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+**Events with a waiting line**
+
+These need a map that offers the waiting line (`waiting-line-v1`). With an older
+map, and on an event without a line, the picker is as before.
+
+- **The checkout button speaks for the line:** it counts down to the opening,
+  then says how many buyers are ahead, with a fill behind the words for how far
+  the buyer has come. When a turn has ended unused, the button offers to join
+  the line again. The buyer can choose seats while waiting.
+- **A note above the cart** says when tickets go on sale and that the page opens
+  by itself.
+- **The header shows the buyer's turn** and how long it lasts, in the place of
+  the hold's clock until seats are held.
+- **A hold asked for before the buyer's turn no longer says that seats were
+  taken.** The picker says the line's own message, and the cart stays.
+- **For a layout of your own:** `useSeatLayerWaitingLine()`,
+  `SeatLayerPickerLineNote`, `snapshot.line`, and on the controller
+  `getLine()`, `subscribeLine()`, `joinLine()`, `supportsJoinLine` and
+  `subscribeNotice()`. `SeatLayerCartSheet` and `SeatLayerPickerHeader` show the
+  line without a change.
+
+**Whole suites**
+
+These need a map that offers whole suites (`whole-suites-v1`).
+
+- **A section sold as one suite is one thing in the picker:** one seat card with
+  the number of guests, the price of the whole suite and `Add suite`; one card
+  in the cart with one `×`; one ticket in the ticket limit; and one name on the
+  booked screen. The bar counts it in the map's words ("1 suite · 12 guests").
+- **For a cart of your own:** `snapshot.suites`, `snapshot.cartCountText`, and
+  `suiteId` and `suite` on the cart lines. A seat in the selection has `suite`
+  too. The checkout handoff keeps one line per seat, each with its `suite`.
+
+**Clearer words when something is refused**
+
+- **The map's own sentence comes first.** Where the map sends a sentence for the
+  buyer with a refusal (a ticket limit, an event for guests or members, a pause
+  for maintenance), the picker says it as it is. Your app reads it as
+  `error.details?.buyerMessage`.
+- **A tap past the ticket limit says the limit** in a toast. Before, nothing
+  happened and nothing was said.
+- **Messages of the map**, such as the start of the buyer's turn or an event
+  that is busy, show as a toast.
+
 ## 0.7.1
 
 **The map: 1.2.0 to 1.2.1**
