@@ -534,18 +534,18 @@ function SeatLayerMapControlsView({
       <SeatLayerPickerBlockedRegion
         hidden={cardAsking}
         style={[
-          { alignItems: 'flex-end', alignSelf: 'flex-end', gap: controlGap },
+          // Each button's target is a little wider than what is drawn, and
+          // the corner's inset is measured to the drawing.
+          { alignItems: 'flex-end', alignSelf: 'flex-end', gap: zoomColumnGap - discBed * 2, margin: -discBed },
           slots?.mapControlsContainer,
           sanitizeSeatLayerPickerStyle(style),
         ]}
       >
-        {head}
         {onMap && canOverview ? overview : null}
-        {onMap && zoomPairAvailable ? (
-          <View style={{ gap: zoomColumnGap }}>{zoomIn}{zoomOut}</View>
-        ) : null}
+        {view === null ? null : <View style={{ marginEnd: discBed }}>{view}</View>}
+        {onMap ? head : null}
+        {onMap && zoomPairAvailable ? <>{zoomIn}{zoomOut}</> : null}
         {onMap && canFit ? fit : null}
-        {view}
       </SeatLayerPickerBlockedRegion>
     );
   }
