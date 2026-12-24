@@ -69,7 +69,8 @@ export interface SeatLayerMapControlsProps {
   /**
    * The control drawn at the HEAD of the map's control column. Undefined draws
    * the picker's own accessibility disc, so a host that replaces the filter
-   * control still has it placed here rather than rebuilding the column.
+   * control still has it placed here rather than rebuilding the column. Null
+   * draws none.
    */
   readonly accessibilityControl?: ReactNode;
   /** Hosts may supply localized zoom labels when generated copy is unavailable. */
@@ -304,8 +305,9 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
     supports('picker.overview');
   const accessAvailable = columnShown &&
     props.showAccessibilityControl !== false &&
-    (props.accessibilityControl !== undefined ||
-      canRenderSeatLayerPickerAccessibilityFilters(scope.controller, snapshot));
+    (props.accessibilityControl === undefined
+      ? canRenderSeatLayerPickerAccessibilityFilters(scope.controller, snapshot)
+      : props.accessibilityControl !== null);
   const ownsVisibleControl = viewAvailable || wholeVenueAvailable || zoomInSlotAvailable ||
     zoomPairAvailable || overviewAvailable || accessAvailable;
   const bottomPlan = planSeatLayerMapBottomControls(

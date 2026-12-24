@@ -31,8 +31,8 @@ import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
 import { useSeatLayerPickerHoldLapseMessages } from './holdLapseMessages';
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
-import { SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
-import { SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
+import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
+import { SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import { SeatLayerBestSeatsForm } from './SeatLayerBestSeatsForm';
 import { SeatLayerBookButton, SeatLayerCartSheet } from './SeatLayerCartSheet';
@@ -80,6 +80,7 @@ import { SeatLayerVenue3DBackSizeContext } from './venue3DBackSize';
 import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
+import { SeatLayerPickerAdaptiveStates } from './adaptiveStates';
 import { seatLayerPickerAdaptiveStyles as styles, seatLayerPickerMapTopLine } from './adaptiveStyles';
 import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot, seatLayerPickerSceneRowRise } from './controlsWhileAsking';
 import { seatLayerVenue3DCornerTaken } from './immersiveChrome';
@@ -536,7 +537,7 @@ export function SeatLayerPickerAdaptiveLayout({
       </SeatLayerVenueSketchContext.Provider>
     </SeatLayerSuiteAskingContext.Provider></View>
   </View>;
-  const holdCountdown = plan.options.chrome.header && plan.options.chrome.holdPill
+  const holdCountdown = plan.options.chrome.header && plan.options.chrome.holdPill && plan.options.showHoldPill
     ? part(builders, scope, 'holdCountdown', <SeatLayerPickerHoldCountdown />)
     : null;
   const header = plan.options.chrome.header
@@ -609,11 +610,12 @@ export function SeatLayerPickerAdaptiveLayout({
   useSeatLayerPickerHoldLapseMessages(scope, toasts.show);
   useSeatLayerPickerConnectionMessages(scope, toasts.show);
   useSeatLayerPickerPageMessages(scope, toasts.show);
-  const toastLayer = <SeatLayerPickerToastLayer
+  // An app's own is asked for only while there is a message.
+  const toastLayer = part(toasts.queue.current === null ? undefined : builders, scope, 'toast', <SeatLayerPickerToastLayer
     lift={wide ? undefined : bottomInset + seatLayerPickerTokens.size.toastCardLift}
     onFocusReturn={focusOnMap}
     queue={toasts.queue}
-  />;
+  />);
   const loading = !fatal && (!scope.isReady || !framed);
   const status = fatal
     ? part(builders, scope, 'error', <SeatLayerPickerErrorView />)
@@ -672,7 +674,7 @@ export function SeatLayerPickerAdaptiveLayout({
     { rung: 'dock', mounted: dock !== null },
     { rung: 'prompt', mounted: status === null && !panoramaUp },
     { rung: 'notice', mounted: !wide, suffix: 'sold-out' },
-    { rung: 'notice', mounted: true, suffix: 'toast' },
+    { rung: 'notice', mounted: toastLayer !== null, suffix: 'toast' },
     { rung: 'notice', mounted: status !== null, suffix: 'status' },
     { rung: 'notice', mounted: !wide, suffix: 'foot' },
     { rung: 'notice', mounted: true, suffix: 'states' },
@@ -776,9 +778,10 @@ export function SeatLayerPickerAdaptiveLayout({
         </View>
       </View>
       <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'states')} pointerEvents="box-none" style={styles.phoneOverlays}>
-        {wide ? <SeatLayerPickerSoldOutOverlay /> : null}
-        {plan.options.showBookedOverlay ? <SeatLayerPickerBookedOverlay onBackToMap={onClose} /> : null}
-        <SeatLayerPickerAccessPanel hostOwnsRecovery={hostOwnsAccessRecovery} />
+        <SeatLayerPickerAdaptiveStates
+          builders={builders} hostOwnsAccessRecovery={hostOwnsAccessRecovery} onClose={onClose}
+          showBookedOverlay={plan.options.showBookedOverlay} showSoldOut={wide}
+        />
       </View>
       {selectionFlight === undefined ? null : <SeatLayerSelectionFlight
         key={selectionFlight.id}

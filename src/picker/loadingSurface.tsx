@@ -131,6 +131,8 @@ function LoadingRoom({ children, look, shown, slow, strings, theme }: Readonly<{
   const words = strings.translate(slow ? 'loadingTakingLonger' : 'loading');
   return (
     <View
+      // A plain view with a label is no element for VoiceOver.
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={words}
       style={shown ? styles.root : look}

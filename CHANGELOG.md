@@ -70,12 +70,29 @@
   `<SeatLayerPickerChart showVenueWhileLoading />`, the hook
   `useSeatLayerVenueShown()`, and `controller.getVenueShown()` and
   `subscribeVenueShown()`.
+- **Three more parts of the picker can be your own, and every builder works.** New:
+  `builders.accessPanel` (why the map is closed to this buyer, also while sales
+  are paused), `builders.bookedOverlay` (the thank-you after a completed sale)
+  and `builders.toast` (the short messages on the map, to wrap or remove). One
+  builder did nothing: `builders.accessibilityFilters` that returned `null` left
+  the accessibility button on the map. It is gone now. The README lists every
+  builder, and which layout has its part.
+- `controller.dismissBookedOverlay()` puts the thank-you away, for a
+  `bookedOverlay` of your own.
 
 **Fixed**
 
 - **The picker keeps its prices when the buyer comes back to the app.** The answer
   of the page at that moment could empty the prices, the sections and the cart
   until the map next changed. The same went for `controller.refreshAvailability()`.
+- **"Back to map" on the thank-you** did nothing in a picker without `onClose`. It
+  shows the map now.
+- `options.showHoldPill: false` and `chrome.accessibility: false` did nothing in the
+  ready-made picker. They now remove the hold's clock and the accessibility button.
+- Two quick presses on a "Try again" of your own loaded the map twice. They load it
+  once now.
+- VoiceOver could not find the loading picture. It now reads that the map is
+  loading.
 - A long price in large text goes under its name in the price list beside the map.
   It pushed the name off the row.
 - **The level button opens its list every time.** After a level was chosen, or the

@@ -188,6 +188,9 @@ describe('3.13.1 the loading surface is a venue, not a spinner', () => {
     const root = renderer.root.findByProps({ testID: 'seatlayer-loading-surface' });
     expect(root.props.accessibilityRole).toBe('progressbar');
     expect(root.props.accessibilityLabel).toBe('loading');
+    // The surface is the one element that says so, on iOS too.
+    expect(root.props.accessible).toBe(true);
+    expect(renderer.root.findAll((node) => typeof node.type === 'string' && node.props.accessible === true)).toEqual([root]);
     const shells = renderer.root.findAllByType('View' as never)
       .filter((node) => Array.isArray(node.props.style) &&
         node.props.style.some((entry: unknown) =>
