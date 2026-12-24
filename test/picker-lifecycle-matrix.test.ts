@@ -203,6 +203,29 @@ describe('picker optional capability and event ownership matrix', () => {
     picker.dispose();
   });
 
+  it.each(['refreshAvailability', 'setLifecycle'] as const)('keeps the prices, sections and tickets a reply to %s brings', async (ask) => {
+    const { picker, transport } = await mounted({
+      capabilities: [...profile.requiredCapabilities, 'availability-refresh-v1'],
+      commands: [...profile.requiredCommands, 'picker.refreshAvailability'],
+    });
+    const asked = ask === 'setLifecycle' ? picker.setLifecycle('foreground') : picker.refreshAvailability();
+    await Promise.resolve();
+    reply(picker, transport.commands()[0]!, {
+      snapshot: {
+        ...snapshot(2),
+        catalog: { categories: [{ key: 'standard', price: 70 }], sections: [{ id: 'stalls' }] },
+        selection: { seats: [{ id: 'A-1', label: 'A-1' }] },
+        cart: { items: [{ label: 'A-1' }] },
+      },
+    });
+    await asked;
+    expect(picker.getSnapshot()).toMatchObject({
+      revision: 2, categories: [{ key: 'standard' }], sections: [{ id: 'stalls' }],
+      selection: [{ id: 'A-1' }], cartLines: [{ label: 'A-1' }],
+    });
+    picker.dispose();
+  });
+
   it('keeps setLifecycle compatible by returning the current snapshot for an outcome-only reply', async () => {
     const { picker, transport } = await mounted();
     const lifecycle = picker.setLifecycle('foreground');

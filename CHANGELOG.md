@@ -73,6 +73,9 @@
 
 **Fixed**
 
+- **The picker keeps its prices when the buyer comes back to the app.** The answer
+  of the page at that moment could empty the prices, the sections and the cart
+  until the map next changed. The same went for `controller.refreshAvailability()`.
 - A long price in large text goes under its name in the price list beside the map.
   It pushed the name off the row.
 - **The level button opens its list every time.** After a level was chosen, or the

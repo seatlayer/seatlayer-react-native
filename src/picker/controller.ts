@@ -741,10 +741,11 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
     return this.serial(async () => {
       const raw = await this.command(command, payload);
-      const supplied = decodeSnapshot(ownData(raw, 'snapshot') ?? raw);
+      const answered = ownData(raw, 'snapshot') ?? raw;
+      const supplied = decodeSnapshot(answered);
       const revision = ownData(raw, 'revision');
       await this.applyMutationResult({
-        ...(supplied ? { snapshot: supplied } : {}),
+        ...(supplied ? { snapshot: answered } : {}),
         ...(typeof revision === 'number' ? { revision } : {}),
       } as JsonValue);
       const outcome = decodeSeatLayerPickerAvailabilityOutcome(ownData(raw, 'outcome') ?? raw);
