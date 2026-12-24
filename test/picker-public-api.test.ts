@@ -48,6 +48,7 @@ describe('picker public API', () => {
       'SeatLayerSuiteRequestCard',
       'SeatLayerSuiteRequestCardProps',
       'useSeatLayerSuiteRequest',
+      'useSeatLayerVenueShown',
       'SeatLayerPickerSuiteRequest',
       'SeatLayerSuiteRequestForm',
       'SeatLayerSuiteRequestField',

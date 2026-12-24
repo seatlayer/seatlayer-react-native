@@ -158,6 +158,24 @@ category's own line. There is no command, and nothing to turn on.
   3D as on the map, with the same commands. The level goes along when the buyer
   changes between the map and 3D.
 
+### The venue while its map is built: `venue-sketch-v1`
+
+The chart reaches the page a second or more before a phone can show its map. Where
+the app asks for it, the page draws the venue's own blocks in that time.
+
+- `init.config.venueSketch` asks for them: `ground`, the colour they stand on, and
+  `ink`, the text colour, both `#rrggbb`. `insets3D` (`{ top, right, bottom,
+  left }`) is what a Map/3D control covers of the map, for a chart that opens in
+  3D. The page reads it once, at its start. The SDK leaves it out where the app
+  draws the loading picture itself and where the ground is see-through.
+- `evt picker.venueShown` says that the blocks are up. It has no payload and comes
+  once for each page, before `sys.ready`. A chart without blocks sends none.
+- After `sys.ready` the page moves the blocks to the map and fades them with the
+  first `picker.setViewportInsets`, or half a second later where none comes. So
+  the ready-made layout sends one with four zeros where nothing covers the map.
+
+An older page ignores the request and never sends the event.
+
 ## Transport
 
 Web to React Native uses:

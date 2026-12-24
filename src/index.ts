@@ -185,6 +185,7 @@ export type {
   SeatLayerSuiteRequestForm,
 } from './picker/suiteRequest';
 export { useSeatLayerSuiteRequest } from './picker/suiteRequestHooks';
+export { useSeatLayerVenueShown } from './picker/venueSketchHooks';
 export {
   SeatLayerPickerLineNote,
   type SeatLayerPickerLineNoteProps,

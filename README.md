@@ -515,6 +515,12 @@ Call `useSeatLayerPicker()` inside the scope when your own component needs the
 latest snapshot, resolved theme, capability availability, presentation state,
 or scoped actions.
 
+With `showVenueWhileLoading` on `SeatLayerPickerChart`, the page draws the venue's
+own blocks while it builds the map. A `SeatLayerPickerLoadingView` over the map
+gives way to them by itself; take a loading picture of your own away when
+`useSeatLayerVenueShown()` turns `true`. The ready-made layout does both, unless
+it has a `builders.loading`.
+
 The same scope also supports standalone confirmation and seat-view actions,
 best seats, section navigation, floor selection, GA/table prompts, dense cart
 lists, hold-lapse recovery, loading/error/empty states, venue 3D,
@@ -545,6 +551,7 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `getSuiteRequest()` / `subscribeSuiteRequest(listener)` | The [suite sold on request](#suites-sold-on-request) the buyer has pressed, or `null`, and when it changes. |
 | `sendSuiteRequest({ name, email, phone, message })` | Asks the organizer for that suite. Answers what is wrong beside a field, or that it was sent. |
 | `dismissSuiteRequest()` | Takes the light off that suite. |
+| `getVenueShown()` / `subscribeVenueShown(listener)` | Whether the page shows the venue's own blocks while it builds the map, and when that changes. A new page starts at `false`. |
 | `subscribeNotice(listener)` | A message of the page to show for a moment: `{ message, tone }`. |
 | `subscribeBooked(listener)` | Fires once per sale, with the handoff that became it. |
 | `getCheckoutHandoff()` / `getBookedHandoff()` | The handoff this picker made, and the one the page said is booked. |

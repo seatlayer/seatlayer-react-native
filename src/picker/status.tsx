@@ -44,6 +44,7 @@ import {
 import { seatLayerPickerFailureKind, seatLayerPickerServerRefused } from './connectionMessages';
 import { SeatLayerPickerConnectionSign } from './connectionSign';
 import { useSeatLayerPickerOfflineRetries } from './offlineRetry';
+import { useSeatLayerVenueShownOf } from './venueSketchHooks';
 
 type StatusSlots = Pick<
   SeatLayerPickerStyles,
@@ -91,7 +92,8 @@ export function SeatLayerPickerLoadingStatus({
   style,
   themeStyles,
   slow,
-}: StatusViewProps & { readonly slow?: boolean }): React.ReactElement {
+  venueShown,
+}: StatusViewProps & { readonly slow?: boolean; readonly venueShown?: boolean }): React.ReactElement {
   // §4.7: the wait is the venue taking shape, not a spinner on a blank page.
   return (
     <SeatLayerPickerLoadingSurface
@@ -101,6 +103,7 @@ export function SeatLayerPickerLoadingStatus({
       style={style}
       theme={theme}
       themeStyles={themeStyles}
+      venueShown={venueShown}
     />
   );
 }
@@ -123,6 +126,7 @@ export function SeatLayerPickerLoadingView(
     reduceSeatLayerPickerReveal, seatLayerPickerInitialRevealState,
   );
   const framed = props.framed ?? false;
+  const venueShown = useSeatLayerVenueShownOf(scope.controller);
   useEffect(() => { dispatch('reset'); }, [scope.controller, scope.sessionId]);
   // An opening that runs past 8 s says so.
   const [slow, setSlow] = useState(false);
@@ -152,6 +156,7 @@ export function SeatLayerPickerLoadingView(
       theme={theme}
       themeStyles={scope.styles}
       strings={scope.strings}
+      venueShown={venueShown}
     />
   );
 }

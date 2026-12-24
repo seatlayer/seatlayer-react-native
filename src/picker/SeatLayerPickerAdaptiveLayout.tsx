@@ -53,7 +53,7 @@ import { SeatLayerPickerHoldCountdown } from './SeatLayerPickerHoldCountdown';
 import { SeatLayerPickerHaptics } from './SeatLayerPickerHaptics';
 import type { SeatLayerPickerHapticAdapter } from './hapticPlayer';
 import { SeatLayerHoldLapseNotice } from './SeatLayerHoldLapseNotice';
-import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
+import { useSeatLayerPickerMapInsets } from './insetLeaseLifecycle';
 import { SeatLayerPriceLegend } from './SeatLayerPriceLegend';
 import { SeatLayerPickerWidePriceList } from './SeatLayerPickerWidePriceList';
 import { useSeatLayerPickerMapReadable } from './mapReader';
@@ -71,6 +71,7 @@ import {
   type SeatLayerSelectionFlightMoment,
 } from './SeatLayerSelectionFlight';
 import { planSeatLayerSelectionFlight } from './selectionFlightState';
+import { SeatLayerPickerStatusCover } from './loadingGivesWay';
 import { SeatLayerPickerEmptyView, SeatLayerPickerErrorView, SeatLayerPickerLoadingView, SeatLayerPickerTestModeIndicator } from './status';
 import { planSeatLayerPickerPhoneTop } from './phoneTop';
 import { SeatLayerPickerSystemStatusBar } from './systemStatusBar';
@@ -102,6 +103,8 @@ import { SeatLayerPickerStillSize } from './stillSize';
 import { SeatLayerSuiteAskingContext } from './suiteAsking';
 import { useSeatLayerSuiteRequestOf } from './suiteRequestHooks';
 import { seatLayerSuiteStandsAside, useSeatLayerSuiteRequestLayout } from './suiteRequestLayout';
+import { SeatLayerVenueSketchContext } from './venueSketch';
+import { seatLayerReadyMadeVenueSketch } from './venueSketchLayout';
 
 const noSeatView = () => undefined;
 const noSeatViewSubscription = () => () => undefined;
@@ -478,11 +481,7 @@ export function SeatLayerPickerAdaptiveLayout({
     (!panoramaUp && suite === null && (promptVisible || !seatLayerSuiteStandsAside(scope))) || emptySnapshot,
   );
   useSeatLayerPickerAdaptiveInteraction(scope, blocked);
-  const mapInsetLease = useMemo(
-    () => phoneInsetsVisible ? scope.claimViewportInsetBand('adaptive-phone') : undefined,
-    [phoneInsetsVisible, scope.claimViewportInsetBand, scope.controller, scope.sessionId],
-  );
-  useSeatLayerPickerInsetLease(mapInsetLease, phoneInsetsVisible ? leaseBands : undefined);
+  useSeatLayerPickerMapInsets(scope, phoneInsetsVisible ? leaseBands : undefined);
   // §4.7 reveal-after-framing. A wide layout, or a phone with no chrome over
   // the map, has nothing to report and so is framed as soon as it is ready.
   const [framed, setFramed] = useState(false);
@@ -532,7 +531,9 @@ export function SeatLayerPickerAdaptiveLayout({
     testID="seatlayer-chart-owner"
   >
     <View {...underDialog(!mapReadable)} style={styles.chartOwner}><SeatLayerSuiteAskingContext.Provider value={!scope.readOnly && seatLayerPickerAsksForSuites(plan.options, true)}>
-      {part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}
+      <SeatLayerVenueSketchContext.Provider value={seatLayerReadyMadeVenueSketch({ builders, options: plan.options, shortestSide, width: safeLayout.usableWidth ?? windowSize.width })}>
+        {part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}
+      </SeatLayerVenueSketchContext.Provider>
     </SeatLayerSuiteAskingContext.Provider></View>
   </View>;
   const holdCountdown = plan.options.chrome.header && plan.options.chrome.holdPill
@@ -613,9 +614,10 @@ export function SeatLayerPickerAdaptiveLayout({
     onFocusReturn={focusOnMap}
     queue={toasts.queue}
   />;
+  const loading = !fatal && (!scope.isReady || !framed);
   const status = fatal
     ? part(builders, scope, 'error', <SeatLayerPickerErrorView />)
-    : !scope.isReady || !framed
+    : loading
       ? part(builders, scope, 'loading', <SeatLayerPickerLoadingView framed={framed} />)
       : emptySnapshot && !phoneSoldOut
         ? part(builders, scope, 'empty', <SeatLayerPickerEmptyView />)
@@ -759,12 +761,12 @@ export function SeatLayerPickerAdaptiveLayout({
           /> : null, { overlay: true })}
           {wide ? null : ordered('notice', <SeatLayerPickerSoldOutOverlay />, { overlay: true, suffix: 'sold-out' })}
           {ordered('notice', toastLayer, { overlay: true, suffix: 'toast' })}
-          {status === null ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'status')} style={[styles.owner, {
-            backgroundColor: seatLayerPickerColorAlpha(
-              scope.resolvedTheme.colors.background,
-              fatal ? .98 : .94,
-            ),
-          }]}>{status}</View>}
+          {status === null ? null : <SeatLayerPickerStatusCover
+            color={seatLayerPickerColorAlpha(scope.resolvedTheme.colors.background, fatal ? .98 : .94)}
+            controller={scope.controller}
+            loading={loading}
+            nativeID={seatLayerPickerReadingOrderId('notice', 'status')}
+          >{status}</SeatLayerPickerStatusCover>}
         </View>
         {wide ? <SeatLayerPickerWidePanel
           actionError={actionError} bestAvailable={bestAvailable} cartList={cartList} checkout={checkout}

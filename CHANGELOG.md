@@ -62,6 +62,14 @@
   types and in the cart. Where everything is free the prices name the categories
   only, under "Seat categories". An app with its own price formatter still writes
   0 itself. The words are the strings `free` and `seatCategories`.
+- **The venue's own blocks while the map loads,** with a page that names
+  `venue-sketch-v1`. The loading picture was the same for every venue. Now it
+  gives way to this venue's blocks, in the place the map will take, a second or
+  more before a large map is there. A loading picture of your own
+  (`builders.loading`) stays as it is. For your own layout:
+  `<SeatLayerPickerChart showVenueWhileLoading />`, the hook
+  `useSeatLayerVenueShown()`, and `controller.getVenueShown()` and
+  `subscribeVenueShown()`.
 
 **Fixed**
 

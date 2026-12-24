@@ -9,7 +9,7 @@ import {
   type SeatLayerPickerAvailabilityOutcome,
 } from './availability';
 import { SeatLayerPickerChartLoadSubscriptions, type SeatLayerChartLoadListener } from './chartLoadSubscription';
-import { SeatLayerPickerSuiteRequestController } from './controllerSuiteRequest';
+import { SeatLayerPickerVenueController } from './controllerVenue';
 import {
   seatLayerHostPricesPayload,
   seatLayerHostPricingCapability,
@@ -132,7 +132,7 @@ interface SeatLayerPickerResume {
 }
 
 /** Public picker controller; recovery additions retain the original controller identity. */
-export class SeatLayerPickerController extends SeatLayerPickerSuiteRequestController {
+export class SeatLayerPickerController extends SeatLayerPickerVenueController {
   private reloadGenerationValue = 0;
   private readonly pageRecovery = new SeatLayerPickerPageRecovery();
   private pageLostError: SeatLayerError | undefined;
