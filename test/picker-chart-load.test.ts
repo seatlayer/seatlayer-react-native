@@ -71,6 +71,33 @@ describe('picker chart-load visibility', () => {
     expect(futureType.raw).toMatchObject({ ms: 'future-number', futureMetric: 4 });
   });
 
+  it('rounds a span the page measured in fractions, but no count', () => {
+    const trace = decodeSeatLayerChartLoadTrace({ bootMs: 804.9, documentMs: 607.4, handshakeMs: -0.6, seats: 2.5 })!;
+    expect(trace).toMatchObject({ bootMs: 805, documentMs: 607, handshakeMs: undefined, seats: undefined });
+    expect(trace.raw).toMatchObject({ bootMs: 804.9 });
+  });
+
+  it('hands over a load reported just before ready once its times are known', () => {
+    const host = new ChartLoadMapHost();
+    const controller = controllerFor(host);
+    const listener = vi.fn();
+    controller.subscribeChartLoad(listener);
+    controller.beginChartLoadAttempt(0);
+    host.emit('telemetry.chartLoad', { trace: fullTrace });
+    expect(listener).not.toHaveBeenCalled();
+    controller.markChartLoadReady({ protocolRevision: 2, raw: undefined });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener.mock.calls[0]![0]).toMatchObject({
+      ready: { protocolRevision: 2 }, tapToReadyMs: expect.any(Number), hostMs: expect.any(Number),
+    });
+    controller.beginChartLoadAttempt(0);
+    host.emit('telemetry.chartLoad', { trace: fullTrace });
+    controller.beginChartLoadAttempt(0);
+    controller.markChartLoadReady({ protocolRevision: 2, raw: undefined });
+    expect(listener).toHaveBeenCalledTimes(1);
+    controller.dispose();
+  });
+
   it('drops malformed or hostile trace containers without invoking accessors', () => {
     const accessor = Object.create(null, {
       trace: { enumerable: true, get: () => { throw new Error('accessed'); } },
@@ -119,6 +146,7 @@ describe('picker chart-load visibility', () => {
       const listener = vi.fn();
       controller.subscribeChartLoad(listener);
       controller.beginChartLoadAttempt(0);
+      controller.markChartLoadReady({ protocolRevision: 2, raw: undefined });
       host.emit('telemetry.chartLoad', { trace: fullTrace });
       expect(listener).toHaveBeenCalledTimes(expected);
       controller.dispose();
@@ -131,6 +159,7 @@ describe('picker chart-load visibility', () => {
     const first = vi.fn();
     const throwing = vi.fn(() => { throw new Error('observer'); });
     controller.beginChartLoadAttempt(0);
+    controller.markChartLoadReady({ protocolRevision: 2, raw: undefined });
     controller.subscribeChartLoad(first);
     controller.subscribeChartLoad(throwing);
     host.emit('telemetry.chartLoad', { trace: fullTrace });
@@ -175,13 +204,16 @@ describe('picker chart-load visibility', () => {
       { configuration: { event: 'chart' }, controller, themeMode, onChartLoad: observed },
       React.createElement('chart-load-probe'),
     );
+    const ready = { protocolRevision: 2, raw: undefined };
     await act(async () => { tree = TestRenderer.create(scopeTree(first, 'light')); });
+    first.markChartLoadReady(ready);
     await act(async () => { firstHost.emit('telemetry.chartLoad', { trace: fullTrace }); });
     expect(observed).toHaveBeenCalledTimes(1);
     await act(async () => { tree.update(scopeTree(first, 'dark')); });
     await act(async () => { firstHost.emit('telemetry.chartLoad', { trace: fullTrace }); });
     expect(observed).toHaveBeenCalledTimes(2);
     await act(async () => { tree.update(scopeTree(second, 'dark')); });
+    second.markChartLoadReady(ready);
     await act(async () => { firstHost.emit('telemetry.chartLoad', { trace: fullTrace }); });
     expect(observed).toHaveBeenCalledTimes(2);
     await act(async () => { secondHost.emit('telemetry.chartLoad', { trace: fullTrace }); });
