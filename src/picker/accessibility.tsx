@@ -21,7 +21,7 @@ import {
 import { supportsSeatLayerPickerSurface } from "./surfaces";
 import type { SeatLayerPickerSnapshot } from "./models";
 import { useSeatLayerPickerIncreasedContrast } from "./increasedContrast";
-import { seatLayerPickerMapPlate } from "./mapPlate";
+import { seatLayerPickerMapPlate, seatLayerPickerMapPlateMark } from "./mapPlate";
 import { seatLayerPickerTokens } from "./tokens.g";
 import { normalizeSeatLayerPickerSafeAreaInsets, type SeatLayerPickerSafeAreaInsetInput } from "./safeAreaInsets";
 import { seatLayerPickerBoldStyles } from './boldText';
@@ -419,7 +419,7 @@ export function SeatLayerPickerAccessibilityFilters(
             (`accessible_forward_rounded`); the sheet's rows and the section
             stepper carry the upright one. */}
         <SeatLayerPickerAccessIcon
-          color={activeCount ? theme.colors.accent : theme.colors.text}
+          color={activeCount ? seatLayerPickerMapPlateMark(theme) : theme.colors.text}
           size={size.mapControlIconSize}
           variant="forward"
         />

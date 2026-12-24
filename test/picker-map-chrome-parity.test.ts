@@ -338,6 +338,14 @@ describe('3.5 map corner controls', () => {
     expect(seatLayerPickerMapZoomInRetired({ canZoomIn: false, canZoomOut: true })).toBe(true);
   });
 
+  it('stacks the wide column from the way back down to the zoom, at the map’s foot', async () => {
+    setup(); accessAvailable = true;
+    const renderer = await render({ compact: false, showAccessibilityControl: true, showOverview: true, showZoomControls: true });
+    const names = renderer.root.findAll((node) => ['AccessibilityFilters', 'Pressable'].includes(node.type as string))
+      .map((node) => (node.type as unknown) === 'AccessibilityFilters' ? 'accessibility' : node.props.accessibilityLabel);
+    expect(names).toEqual(['backToVenue', 'flat2dMap', 'interactive3dVenueView', 'accessibility', 'zoomIn', 'zoomOut']);
+  });
+
   it('heads the control column with the accessibility disc, on both compositions', async () => {
     // It used to stand alone in the map's bottom-left corner:
     // one control facing a stack of them, in the corner the floor rail owns.

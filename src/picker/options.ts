@@ -32,6 +32,12 @@ export interface SeatLayerPickerChromeOptions {
    * of the phone's map too; `false` draws it on neither.
    */
   readonly floorStrip?: boolean;
+  /**
+   * The list of the venue's sections in the side panel of the wide layout.
+   * Default false: a buyer reaches a section on the map. While a screen reader
+   * is on the list is drawn anyway, as it is the way to reach a section then.
+   */
+  readonly sectionNavigator?: boolean;
   readonly mapControls?: boolean;
   /** Auto: wide only. */
   readonly overview?: boolean | null;
@@ -141,6 +147,7 @@ export interface SeatLayerPickerResolvedChromeOptions {
   readonly priceLegend: boolean;
   readonly floorSelector: boolean;
   readonly floorStrip: boolean;
+  readonly sectionNavigator: boolean;
   readonly mapControls: boolean;
   readonly overview: boolean;
   readonly zoom: boolean;
@@ -329,6 +336,7 @@ export function resolveSeatLayerPickerChromeOptions(
     // A phone without the level button keeps the strip: a venue with levels
     // always has a way to change them.
     floorStrip: booleanOr(ownData(input, 'floorStrip'), !phone || !floorSelector),
+    sectionNavigator: booleanOr(ownData(input, 'sectionNavigator'), false),
     mapControls: booleanOr(ownData(input, 'mapControls'), true),
     overview: autoBoolean(ownData(input, 'overview'), phone),
     zoom: autoBoolean(ownData(input, 'zoom'), phone),

@@ -25,7 +25,9 @@ vi.mock('react-native', () => ({
 
 import { I18nManager } from 'react-native';
 import { SeatLayerPickerAccessIcon } from '../src/picker/accessibilityIcon';
-import { seatLayerPickerDrawnShape, seatLayerPickerJoinedLetters, seatLayerPickerScreenSides } from '../src/picker/drawnShape';
+import {
+  seatLayerPickerDrawnShape, seatLayerPickerJoinedLetters, seatLayerPickerLineInOrder, seatLayerPickerScreenSides,
+} from '../src/picker/drawnShape';
 import { SeatLayerPickerBackIcon, SeatLayerPickerFocusCornersIcon } from '../src/picker/mapControlIcons';
 import { SeatLayerVenue3DChromeView } from '../src/picker/SeatLayerVenue3DChrome';
 import { SeatLayerPickerSparkIcon } from '../src/picker/sparkIcon';
@@ -149,5 +151,17 @@ describe('the phone’s own sides', () => {
     rtl(true);
     expect(seatLayerPickerScreenSides(camera)).toEqual({ paddingLeft: 0, paddingRight: 59 });
     expect(seatLayerPickerScreenSides(camera, 16)).toEqual({ paddingLeft: 16, paddingRight: 75 });
+  });
+});
+
+describe('a place in the order of the interface', () => {
+  it('starts with a mark where its letters read both ways', () => {
+    const english = 'القاعة · Row D · Seat 6';
+    expect(seatLayerPickerLineInOrder(english)).toBe(`\u200e${english}`);
+    expect(seatLayerPickerLineInOrder('Stalls D · Row D · Seat 6')).toBe('Stalls D · Row D · Seat 6');
+    rtl(true);
+    const arabic = 'Stalls D · الصف D · مقعد 6';
+    expect(seatLayerPickerLineInOrder(arabic)).toBe(`\u200f${arabic}`);
+    expect(seatLayerPickerLineInOrder('Stalls D')).toBe('Stalls D');
   });
 });

@@ -224,6 +224,33 @@ describe('picker chrome pure plans', () => {
     expect(seatsLeftInPickerSection(section, snapshot)).toBe(87);
   });
 
+  it('gives the wide header a second line with the date and the venue', () => {
+    const theme = {
+      colors: { accent: '#111111', onAccent: '#ffffff', surface: '#ffffff', text: '#111111', mutedText: '#666666', divider: '#cccccc' },
+      fontFamily: undefined,
+    } as any;
+    const drawn = (props: object) => {
+      const reportInset = vi.fn();
+      let renderer!: TestRenderer.ReactTestRenderer;
+      act(() => {
+        renderer = TestRenderer.create(React.createElement(SeatLayerPickerHeaderView, {
+          title: 'Event', theme, closeLabel: 'Close', heldFor: vi.fn(), reportInset, removeInset: vi.fn(), reportError: vi.fn(),
+          hold: { active: false }, sessionId: 1, startsAtLabel: 'Fri 5 Jun 2026, 19:30', venue: 'Arena', ...props,
+        }));
+      });
+      const words = renderer.root.findAllByProps({ testID: 'seatlayer-header-details' }).filter((node) => (node.type as unknown) === 'Text')
+        .map((node) => node.props.children);
+      act(() => renderer.unmount());
+      return [words, reportInset.mock.calls[0]?.[0]];
+    };
+    expect(drawn({ compact: false })).toEqual([['Fri 5 Jun 2026, 19:30 · Arena'], 60]);
+    expect(drawn({ compact: false, startsAtLabel: undefined })).toEqual([['Arena'], 60]);
+    expect(drawn({ compact: false, startsAtLabel: undefined, venue: undefined })).toEqual([[], 60]);
+    expect(drawn({ compact: false, options: { hideEventDetails: true } })).toEqual([[], 60]);
+    // The phone keeps its one line.
+    expect(drawn({})).toEqual([[], 38]);
+  });
+
   it('publishes a first-frame header reservation and avoids hidden-hold formatters', () => {
     const reportInset = vi.fn();
     const removeInset = vi.fn();

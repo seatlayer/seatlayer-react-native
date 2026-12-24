@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: c04b87df761828c6bce977ae06723107e75ef171e0683264f4c2308c13e19753
+// Canonical token input SHA-256: cc2fbb5445370d35898b7583b159ee08caa0624418a87e2498dee3f33326e4f8
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'c04b87df761828c6bce977ae06723107e75ef171e0683264f4c2308c13e19753' as const;
+export const seatLayerPickerTokenSourceSha256 = 'cc2fbb5445370d35898b7583b159ee08caa0624418a87e2498dee3f33326e4f8' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -253,6 +253,7 @@ export const seatLayerPickerTokens = {
     "confirmCardSeatGap": 12,
     "confirmCardTopInset": 12,
     "confirmCardWideMaxWidth": 372,
+    "confirmCardWideMinHeight": 240,
     "confirmCardWideSeatGap": 56,
     "confirmDot": 10,
     "confirmHeadGap": 8,
@@ -643,6 +644,7 @@ export const seatLayerPickerTokens = {
     "ticketCountOne": "{count} ticket",
     "ticketCountOther": "{count} tickets",
     "ticketOptionNotApplicable": "That ticket choice is not available for the selected seat.",
+    "ticketPrices": "Ticket prices",
     "ticketType": "Ticket type",
     "ticketTypeSoldOut": "That ticket type is sold out. Try another ticket type.",
     "tierCompanionGuidance": "Requires the adjacent wheelchair place",
@@ -659,6 +661,7 @@ export const seatLayerPickerTokens = {
     "viewFromThisSeat": "View from this seat",
     "viewFromYourSeat": "view from your seat",
     "viewGroupTitle": "VIEW",
+    "yourSeats": "Your seats",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },

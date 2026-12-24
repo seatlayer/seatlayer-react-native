@@ -56,6 +56,10 @@ type HeaderSlots = Pick<
 >;
 
 export interface SeatLayerPickerHeaderProps {
+  /**
+   * `false` draws the wide layout's header: a larger mark and name, with the
+   * event's date and venue under the name. Everything else is the phone's one line.
+   */
   readonly compact?: boolean;
   readonly onClose?: () => void | Promise<void>;
   readonly topInset?: number;
@@ -86,6 +90,8 @@ export interface SeatLayerPickerHeaderProps {
 export interface SeatLayerPickerHeaderViewProps
   extends SeatLayerPickerHeaderProps {
   readonly title: string;
+  /** When it starts, as the page writes it in the event's own time zone. */
+  readonly startsAtLabel?: string;
   readonly venue?: string;
   readonly brandName?: string;
   readonly logoSource?: ImageSourcePropType | string;
@@ -185,6 +191,8 @@ export function SeatLayerPickerHeaderView(
     themeStyles,
     topInset,
   } = props;
+  const wide = props.compact === false;
+  const rowHeight = wide ? wideRowHeight : seatLayerPickerTokens.size.headerHeight;
   const reducedMotion = useSeatLayerPickerReducedMotion();
   const asyncFailure = useRef<unknown>(undefined);
   const failureReported = useRef(false);
@@ -331,18 +339,21 @@ export function SeatLayerPickerHeaderView(
     mounted.current = true;
     const lease = insetLease.current + 1;
     insetLease.current = lease;
-    try { reportInset(seatLayerPickerTokens.size.headerHeight + boundedInset(topInset)); } catch (error) { safelyReport(reportError, error); }
+    try { reportInset(rowHeight + boundedInset(topInset)); } catch (error) { safelyReport(reportError, error); }
     return () => {
       mounted.current = false;
     };
-  }, [reportError, reportInset, sessionId, topInset]);
+  }, [reportError, reportInset, rowHeight, sessionId, topInset]);
   useEffect(() => () => {
     const lease = insetLease.current;
     if (lease <= 0) return;
     try { removeInset(); } catch (error) { safelyReport(latestReportError.current, error); }
   }, [removeInset]);
   const showDetails = showEventDetails && options?.hideEventDetails !== true;
-  const logoSize = seatLayerPickerTokens.size.headerLogoSize;
+  const secondLine = wide
+    ? [props.startsAtLabel, props.venue].map((part) => part?.trim()).filter(Boolean).join(" \u00b7 ")
+    : "";
+  const logoSize = wide ? wideLogoSize : seatLayerPickerTokens.size.headerLogoSize;
   const logo = failedLogo || !logoSource
     ? (
       <LetterMark
@@ -377,7 +388,7 @@ export function SeatLayerPickerHeaderView(
   // With no close control after it, a pill stands clear of the bar's edge.
   const endsOnPill = !onClose && ((props.holdCountdown === undefined ? showHold : props.holdCountdown !== null && pillOwned) ||
     (props.salesClosed === true && Boolean(props.salesClosedLabel)));
-  const headerHeight = seatLayerPickerTokens.size.headerHeight + boundedInset(topInset);
+  const headerHeight = rowHeight + boundedInset(topInset);
   // The picker's own ground, through the header's own style slot: a ground and
   // the ink on it must be resolved as a PAIR, or a host that darkened
   // `color.*.background` for the map leaves the event name unreadable.
@@ -405,10 +416,11 @@ export function SeatLayerPickerHeaderView(
         },
         slots.headerContainer,
         safeStyle,
-        { height: headerHeight, minHeight: headerHeight },
+        // Two lines grow with the text size; the phone's one line has its height.
+        wide ? { minHeight: headerHeight } : { height: headerHeight, minHeight: headerHeight },
       ]}
     >
-      <View style={endsOnPill ? [styles.row, styles.rowEnd] : styles.row}>
+      <View style={[styles.row, wide ? styles.wideRow : null, endsOnPill ? wide ? styles.wideRowEnd : styles.rowEnd : null]}>
         {logo}
         {showDetails
           ? (
@@ -417,13 +429,26 @@ export function SeatLayerPickerHeaderView(
                 accessibilityRole="header"
                 numberOfLines={1}
                 ellipsizeMode="tail"
-                style={[styles.title, {
+                style={[styles.title, wide ? styles.wideTitle : null, {
                   color: ground.foreground,
                   fontFamily: theme.fontFamily,
                 }, slots.headerTitle]}
               >
                 {props.title}
               </Text>
+              {secondLine ? (
+                <Text
+                  ellipsizeMode="tail"
+                  numberOfLines={1}
+                  style={[styles.secondLine, {
+                    color: theme.colors.mutedText,
+                    fontFamily: theme.fontFamily,
+                  }]}
+                  testID="seatlayer-header-details"
+                >
+                  {secondLine}
+                </Text>
+              ) : null}
             </View>
           )
           : <View style={styles.titleWrap} />}
@@ -512,6 +537,8 @@ export function SeatLayerPickerHeaderView(
                   styles.closePaint,
                   {
                     borderColor: ground.border,
+                    // The wide header's cross has no ring round it.
+                    borderWidth: wide ? 0 : seatLayerPickerLineWidth,
                     backgroundColor: "transparent",
                   },
                   slots.headerAction,
@@ -522,7 +549,7 @@ export function SeatLayerPickerHeaderView(
                   },
                 ]}
               >
-                <SeatLayerPickerUiGlyph color={theme.colors.mutedText} name="close" size={closeGlyphSize} />
+                <SeatLayerPickerUiGlyph color={wide ? ground.foreground : theme.colors.mutedText} name="close" size={wide ? wideCloseGlyphSize : closeGlyphSize} />
               </View>
             </Pressable>
           )
@@ -599,6 +626,7 @@ export function SeatLayerPickerHeader(
       themeStyles={scope.styles}
       title={scope.snapshot?.event.name ?? props.options?.eventName?.trim() ??
         scope.strings.translate("chooseSeats")}
+      startsAtLabel={scope.snapshot?.event.startsAtLabel}
       venue={scope.snapshot?.event.venue}
     />
   );
@@ -606,6 +634,11 @@ export function SeatLayerPickerHeader(
 
 /** The cross fills a little under half of its box: about seven points across. */
 const closeGlyphSize = 14;
+const wideCloseGlyphSize = 24;
+/** The wide header's mark, and the room over and under it. */
+const wideLogoSize = 36;
+const wideRowPad = 12;
+const wideRowHeight = wideLogoSize + wideRowPad * 2;
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   root: {
@@ -624,6 +657,15 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     paddingRight: 0,
   },
   rowEnd: { paddingRight: 8 },
+  wideRow: {
+    gap: 12,
+    height: undefined,
+    minHeight: wideRowHeight,
+    paddingLeft: 16,
+    paddingRight: 4,
+    paddingVertical: wideRowPad,
+  },
+  wideRowEnd: { paddingRight: 16 },
   mark: { alignItems: "center", justifyContent: "center" },
   titleWrap: { flex: 1, minWidth: 0 },
   title: {
@@ -634,6 +676,8 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     fontWeight: "700",
     ...seatLayerPickerLineStart,
   },
+  wideTitle: { fontSize: 16, fontWeight: "800" },
+  secondLine: { fontSize: 12, marginTop: 2, ...seatLayerPickerLineStart },
   pill: {
     height: seatLayerPickerTokens.size.headerCloseSize,
     minHeight: seatLayerPickerTokens.size.headerCloseSize,
@@ -657,7 +701,6 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   },
   closePressed: { opacity: .72 },
   closePaint: {
-    borderWidth: seatLayerPickerLineWidth,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -131,7 +131,14 @@ describe('SeatLayerPickerSeatConfirmation', () => {
   it('bounds its height by the window and scrolls inside it', async () => {
     setup(); let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerSeatConfirmation)); });
-    expect(renderer.root.findByType('ScrollView' as any)).toBeTruthy();
+    const list = renderer.root.findByType('ScrollView' as any);
+    const inList = (testID: string) => list.findAllByProps({ testID }).length > 0;
+    expect(inList('seatLayerConfirmSeatNotes')).toBe(true);
+    // The seat's name and the answers never scroll away.
+    for (const fixed of ['seatLayerConfirmIdentity', 'seatConfirmationAnswers']) {
+      expect(inList(fixed)).toBe(false);
+      expect(renderer.root.findAllByProps({ testID: fixed }).length).toBeGreaterThan(0);
+    }
     expect(renderer.root.findByProps({ testID: 'seatLayerWideConfirmCard' }).props.style[1]).toMatchObject({ maxHeight: 648 });
   });
 

@@ -413,6 +413,11 @@ describe('§3.11 best-seats form', () => {
     runtime.controller.bestAvailable = () => new Promise<void>((done) => { resolve = () => done(); });
     const renderer = await render(React.createElement(SeatLayerBestSeatsForm));
     expect(JSON.stringify(renderer.toJSON())).toContain('findBestSeats');
+    // Large text takes another line, and the button grows with it.
+    const action = renderer.root.findByProps({ testID: 'seatlayer-best-seats-action' });
+    expect(action.findAllByType('Text' as never).every((node) => node.props.numberOfLines === undefined)).toBe(true);
+    const paint = Object.assign({}, ...[action.findAllByType('View' as never)[0]!.props.style].flat(3).filter(Boolean));
+    expect([paint.height, paint.minHeight]).toEqual([undefined, 44]);
     await act(async () => { renderer.root.findByProps({ testID: 'seatlayer-best-seats-action' }).props.onPress(); });
     expect(JSON.stringify(renderer.toJSON())).toContain('findingBestSeats');
     await act(async () => { resolve(); await Promise.resolve(); await Promise.resolve(); });

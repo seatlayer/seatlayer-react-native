@@ -7,7 +7,7 @@ import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { parseSeatLayerPickerColor, seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerFactSeparator, type SeatLayerPickerConfirmPlace } from './confirmCardIdentity';
 import type { ConfirmCardTheme } from './confirmCardParts';
-import { seatLayerPickerLineStart } from './drawnShape';
+import { seatLayerPickerLineInOrder, seatLayerPickerLineStart } from './drawnShape';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerTokens } from './tokens.g';
 
@@ -45,6 +45,19 @@ export function SeatLayerPickerCategoryDot({ color, diameter, divider, nodeID, s
 }
 
 /**
+ * "Row D · Seat 6" as one line that breaks only between its facts, with the
+ * dot at the end of the first line. A fact wider than the line has to break
+ * inside itself, and does so between its words.
+ */
+export function seatLayerPickerGluedPlace(place: string, fitsAlone: (fact: string) => boolean): string {
+  const facts = place.split(seatLayerPickerFactSeparator);
+  return facts.map((fact, index) => {
+    const whole = index < facts.length - 1 ? `${fact} \u00b7` : fact;
+    return fitsAlone(whole) ? whole.replace(/ /g, '\u00a0') : whole;
+  }).join(' ');
+}
+
+/**
  * The card's first lines: which seat this is and what it costs, then the
  * category's name.
  *
@@ -69,39 +82,44 @@ export function ConfirmCardHead(props: Readonly<{
     styles.name, { color: theme.text, fontFamily: theme.fontFamily }, props.identityStyle,
   ]) as TextStyle;
   const sentence = [section, place].filter(Boolean).join(seatLayerPickerFactSeparator);
-  const ruler = useSeatLayerCartBarRuler([{ text: sentence, style: name }], [], clamp);
+  const facts = place.split(seatLayerPickerFactSeparator).map((fact, index, all) => index < all.length - 1 ? `${fact} \u00b7` : fact);
+  const ruler = useSeatLayerCartBarRuler([sentence, ...facts].map((text) => ({ text, style: name })), [], clamp);
   const [room, setRoom] = React.useState<number>();
+  const glued = seatLayerPickerGluedPlace(place, (fact) => room === undefined || Math.ceil(ruler.width(fact, name)) <= room);
   const fits = section === '' || place === '' || room === undefined || Math.ceil(ruler.width(sentence, name)) <= room;
+  // In the order they are read: the seat, its price, its category.
   return <View style={styles.head} testID="seatLayerConfirmIdentity">
-    <View style={[styles.firstLine, { height: seatLayerPickerScaledExtent(nameLine, clamp) }]}>
-      <SeatLayerPickerCategoryDot
-        color={props.color} diameter={size.confirmDot} divider={theme.divider} nodeID="seatLayerConfirmDot" surface={theme.surface}
-      />
-    </View>
-    <View
-      onLayout={(event) => {
-        const next = event.nativeEvent.layout.width;
-        if (next > 0) setRoom((current) => current !== undefined && Math.abs(current - next) < .5 ? current : next);
-      }}
-      style={styles.words}
-    >
-      {ruler.box}
-      <View accessibilityLabel={props.spoken} accessibilityRole="header" accessible>
-        {(fits ? [sentence] : [section, place]).map((line, index) =>
-          <Text key={index} maxFontSizeMultiplier={clamp} style={name} testID={`seatLayerConfirmPlace-${index}`}>{line}</Text>)}
+    <View style={styles.seatLine}>
+      <View style={[styles.firstLine, { height: seatLayerPickerScaledExtent(nameLine, clamp) }]}>
+        <SeatLayerPickerCategoryDot
+          color={props.color} diameter={size.confirmDot} divider={theme.divider} nodeID="seatLayerConfirmDot" surface={theme.surface}
+        />
       </View>
-      {props.categoryName ? <Text
+      <View
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.width;
+          if (next > 0) setRoom((current) => current !== undefined && Math.abs(current - next) < .5 ? current : next);
+        }}
+        style={styles.words}
+      >
+        {ruler.box}
+        <View accessibilityLabel={props.spoken} accessibilityRole="header" accessible>
+          {(section === '' ? [glued] : fits ? [sentence] : [section, glued]).map((line, index) =>
+            <Text key={index} maxFontSizeMultiplier={clamp} style={name} testID={`seatLayerConfirmPlace-${index}`}>{seatLayerPickerLineInOrder(line)}</Text>)}
+        </View>
+      </View>
+      {props.price === undefined ? null : <Text
         maxFontSizeMultiplier={clamp}
-        style={[styles.category, { color: theme.mutedText, fontFamily: theme.fontFamily }]}
-        testID="seatLayerConfirmCategory"
-      >{props.categoryName}</Text> : null}
+        numberOfLines={1}
+        style={[styles.price, { color: theme.text, fontFamily: theme.fontFamily }]}
+        testID="seatLayerConfirmPrice"
+      >{props.price}</Text>}
     </View>
-    {props.price === undefined ? null : <Text
+    {props.categoryName ? <Text
       maxFontSizeMultiplier={clamp}
-      numberOfLines={1}
-      style={[styles.price, { color: theme.text, fontFamily: theme.fontFamily }]}
-      testID="seatLayerConfirmPrice"
-    >{props.price}</Text>}
+      style={[styles.category, { color: theme.mutedText, fontFamily: theme.fontFamily }]}
+      testID="seatLayerConfirmCategory"
+    >{props.categoryName}</Text> : null}
   </View>;
 }
 
@@ -140,12 +158,11 @@ export function ConfirmCardSurface(props: Readonly<{
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   dotRoom: { margin: -3 },
   head: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
     minHeight: size.confirmIdentityHeight,
     paddingHorizontal: size.confirmHeadPadX,
     paddingTop: size.confirmHeadPadTop,
   },
+  seatLine: { alignItems: 'flex-start', flexDirection: 'row' },
   firstLine: { justifyContent: 'center', marginEnd: size.confirmHeadGap },
   words: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
   name: { ...seatLayerPickerLineStart, fontSize: size.confirmNameFontSize, fontWeight: '700', lineHeight: nameLine },
@@ -154,6 +171,8 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     fontSize: size.confirmMetaFontSize,
     fontWeight: '600',
     lineHeight: size.confirmMetaFontSize * 1.3,
+    // In line with the seat's name.
+    marginStart: size.confirmDot + size.confirmHeadGap,
     marginTop: size.confirmMetaGap,
   },
   price: {

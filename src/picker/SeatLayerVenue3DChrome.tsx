@@ -24,7 +24,7 @@ import {
   seatLayerImmersiveInsetPlan,
   seatLayerImmersiveRequestIsCurrent,
   seatLayerVenue3DCaption,
-  seatLayerVenue3DCaptionInTwoLines,
+  seatLayerVenue3DCaptionInRoom,
   seatLayerVenue3DIsOwned,
   seatLayerVenue3DNavigationIsOwned,
   seatLayerVenue3DNeighbours,
@@ -34,6 +34,7 @@ import {
   seatLayerPickerImmersiveCaptionGlass,
   seatLayerPickerImmersiveGlass,
 } from './immersiveGlass';
+import { seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerDrawnShape } from './drawnShape';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { usePickerSingleFlight } from './pickerNavigation';
@@ -74,7 +75,6 @@ export interface SeatLayerVenue3DChromeViewProps {
   readonly topInset: number;
   readonly bottomInset: number;
   readonly caption?: string;
-  readonly captionSection?: string;
   readonly captionView?: string;
   readonly backVisible: boolean;
   readonly backLabel: string;
@@ -109,6 +109,8 @@ const paint = size.immersiveNavChipHeight;
  *  text size 1. Where both do not fit, the worded button stands over the rest. */
 const deckWidth = 212;
 const deckLetters = 88;
+/** The scene's buttons grow as far as the map's own, so all of them stay on the screen. */
+const deckClamp = seatLayerPickerTypeScaleClamp('rail');
 /** The caption's share of the width, and what its own sides take of that. A map
  *  beside a panel is narrower than the window, so a wide one counts as this. */
 const captionShare = 0.9;
@@ -227,7 +229,7 @@ function VenueButton({
       },
     ]}>
       <Icon color={glass.ink} kind={kind} rtl={rtl} />
-      {labelled ? <Text numberOfLines={kind === 'back' ? 2 : undefined} style={[styles.buttonText, { color: glass.ink, fontFamily: theme.fontFamily, fontSize: kind === 'back' ? size.immersiveBackFontSize : size.immersiveNavChipFontSize }, slots?.immersiveChromeButtonText]}>{label}</Text> : null}
+      {labelled ? <Text maxFontSizeMultiplier={deckClamp} numberOfLines={kind === 'back' ? 2 : undefined} style={[styles.buttonText, { color: glass.ink, fontFamily: theme.fontFamily, fontSize: kind === 'back' ? size.immersiveBackFontSize : size.immersiveNavChipFontSize }, slots?.immersiveChromeButtonText]}>{label}</Text> : null}
     </View>
   </Pressable>;
 }
@@ -238,7 +240,7 @@ export function SeatLayerVenue3DChromeView(props: SeatLayerVenue3DChromeViewProp
   const slots = resolveSeatLayerPickerStyles({}, props.slots);
   const { fontScale, width } = useWindowDimensions();
   const onBackSize = useContext(SeatLayerVenue3DBackSizeContext);
-  const primaryAbove = width < deckWidth + deckLetters * fontScale;
+  const primaryAbove = width < deckWidth + deckLetters * Math.min(fontScale, deckClamp);
   const primary = !props.targeted || props.primaryVisible
     ? <VenueButton enabled={!props.disabled} kind={props.targeted ? 'seatView' : 'fit'} label={props.primaryLabel} labelled onPress={props.onPrimary} rtl={rtl} slots={slots} theme={props.theme} />
     : null;
@@ -253,9 +255,9 @@ export function SeatLayerVenue3DChromeView(props: SeatLayerVenue3DChromeViewProp
     </View>
     {props.cardAsking === true ? null : <View pointerEvents="box-none" style={[styles.deck, { bottom: props.bottomInset }]}>
       {props.caption ? <View pointerEvents="none" style={[styles.caption, { backgroundColor: captionGlass.ground, borderColor: captionGlass.border }]}>
-        <Text accessibilityLabel={props.caption} numberOfLines={2} style={[styles.captionText, { color: captionGlass.ink, fontFamily: props.theme.fontFamily }]}>{
-          seatLayerVenue3DCaptionInTwoLines(
-            props.caption, props.captionSection, props.captionView ?? '',
+        <Text accessibilityLabel={props.caption} style={[styles.captionText, { color: captionGlass.ink, fontFamily: props.theme.fontFamily }]}>{
+          seatLayerVenue3DCaptionInRoom(
+            props.caption, props.captionView ?? '',
             Math.min(width, captionMaxWidth) * captionShare - captionSides, fontScale,
           )
         }</Text>
@@ -395,7 +397,6 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
       backLabel={scope.strings.translate('backToVenue')}
       bottomInset={bottomInset}
       caption={seatLayerVenue3DCaption(seats.target, sectionId, scope.strings.translate, scope.strings.translate('viewFromYourSeat'))}
-      captionSection={seats.target?.sectionLabel}
       captionView={scope.strings.translate('viewFromYourSeat')}
       disabled={scope.isBusy || busy}
       nextEnabled={seats.nextSeatId !== undefined}

@@ -39,7 +39,7 @@ describe('the words the package carries', () => {
     expect(Object.keys(seatLayerPickerTokens.strings).filter((key) => !keep.english(key))).toEqual([]);
     const carried = new Set(locales.flatMap((locale) => Object.keys(seatLayerPickerLocaleWords(locale))));
     expect([...carried].filter((key) => !keep.dictionary(key))).toEqual([]);
-    for (const name of ['yourSeats', 'notAWord']) {
+    for (const name of ['totalWord', 'notAWord']) {
       expect(keep.english(name)).toBe(false);
       expect(keep.dictionary(name)).toBe(false);
     }

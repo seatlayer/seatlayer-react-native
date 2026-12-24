@@ -16,7 +16,8 @@ import {
 import { formatSeatLayerPickerMoney, type SeatLayerPickerMoneyFormatter } from './format';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
-import { blendSeatLayerPickerColor, usePickerSingleFlight } from './pickerNavigation';
+import { blendSeatLayerPickerColor } from './pickerNavigation';
+import { seatLayerPickerEveryPrice, useSeatLayerPickerPriceFilter } from './priceFilter';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import {
   resolveSeatLayerPickerStyles,
@@ -190,35 +191,7 @@ export function SeatLayerPriceLegend(props: SeatLayerPriceLegendProps): React.Re
     [props.slots, scope.styles],
   );
   const categories = snapshot?.categories.filter((category) => !category.notForSale) ?? [];
-  const canFilter = supportsSeatLayerPickerSurface(
-    scope.controller,
-    ['native-chrome-contract-v1'],
-    ['picker.setCategoryFilter'],
-  );
-  const selectedKeyRef = useRef<Readonly<{ key: string; sessionId: number }> | undefined>(undefined);
-  const [localBusy, toggle] = usePickerSingleFlight(
-    scope.sessionId,
-    scope.reportError,
-    async () => {
-      const request = selectedKeyRef.current;
-      const key = request?.key;
-      const controller = scope.controller;
-      const sessionId = scope.sessionId;
-      const latest = controller.getSnapshot();
-      if (key === undefined || request?.sessionId !== sessionId || controller !== scope.controller || latest === undefined ||
-        !supportsSeatLayerPickerSurface(
-          controller, ['native-chrome-contract-v1'], ['picker.setCategoryFilter'],
-        )) return undefined;
-      // Both exits carry the framing. Turning a band ON frames that band's
-      // seats; turning it OFF — by `All prices` or by re-pressing the lit chip —
-      // frames the WHOLE venue. The unframed path strands the buyer inside
-      // their drill-in while the block melt runs underneath.
-      const selected = key !== '' && latest.map.categoryFilter.includes(key);
-      await controller.setCategoryFilter(selected || key === '' ? [] : [key], true);
-      if (controller !== scope.controller || sessionId !== scope.sessionId) return undefined;
-      return undefined;
-    },
-  );
+  const { disabled, toggle } = useSeatLayerPickerPriceFilter(scope);
   const [bandHeight, setBandHeight] = useState(scope.resolvedTheme.layout.minimumHitTarget);
   // The rail explains the map even where this runtime does not permit filtering.
   const nativeOwned = supportsSeatLayerPickerSurface(
@@ -268,7 +241,7 @@ export function SeatLayerPriceLegend(props: SeatLayerPriceLegendProps): React.Re
       {...props}
       categories={categories}
       currency={snapshot.currency}
-      disabled={scope.isBusy || localBusy || !canFilter}
+      disabled={disabled}
       selectedKeys={snapshot.map.categoryFilter}
       measurementToken={measurementToken}
       moneyFormatter={moneyFormatter}
@@ -283,11 +256,7 @@ export function SeatLayerPriceLegend(props: SeatLayerPriceLegendProps): React.Re
           : height);
       }}
       strings={scope.strings}
-      onToggle={(key) => {
-        if (!canFilter) return;
-        selectedKeyRef.current = Object.freeze({ key, sessionId: scope.sessionId });
-        toggle();
-      }}
+      onToggle={toggle}
     />
   );
 }
@@ -482,7 +451,7 @@ function SeatLayerPriceLegendView({
             slots={slots}
             target={target}
             theme={theme}
-            onPress={() => onToggle('')}
+            onPress={() => onToggle(seatLayerPickerEveryPrice)}
           />
         </View>
         {(edges.leading || edges.trailing) ? (

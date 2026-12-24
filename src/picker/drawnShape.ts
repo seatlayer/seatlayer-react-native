@@ -31,6 +31,20 @@ export function seatLayerPickerScreenSides(
  */
 export const seatLayerPickerLineStart: Readonly<{ textAlign: 'left' }> = { textAlign: 'left' };
 
+/** Hebrew and Arabic script, and Arabic presentation forms. */
+const rightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+
+/**
+ * A line in the reading order of the interface. A line takes its order from its
+ * first letter, and in a place that letter is the section's own. The mark in
+ * front keeps a section named in Latin letters from turning an Arabic line
+ * around, and the other way round. A line that reads one way needs none.
+ */
+export function seatLayerPickerLineInOrder(line: string): string {
+  if (!rightToLeft.test(line)) return line;
+  return `${I18nManager.isRTL ? '\u200f' : '\u200e'}${line}`;
+}
+
 /** Arabic script, its supplements and presentation forms. */
 const joined = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 

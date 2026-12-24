@@ -275,6 +275,8 @@ describe('wide section and floor navigation', () => {
     const row = renderer.root.findByProps({ accessibilityLabel: 'Upper' });
     expect(drawn(row.findAllByType('View' as any)[0]).backgroundColor).toBe('#fedcba');
     expect(drawn(row.findByType('Text' as any)).color).toBe('#abcdef');
+    // A long name takes another line, and is never cut.
+    expect(renderer.root.findByProps({ testID: 'seatlayer-level-list' }).findAllByType('Text' as any).every((node) => node.props.numberOfLines === undefined)).toBe(true);
   });
 
   it('keeps the chosen level’s name readable on a dark plate', async () => {

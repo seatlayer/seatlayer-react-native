@@ -47,7 +47,7 @@ async function render(element: React.ReactElement) {
 function hasPaint(node: { props: { style?: unknown } }): boolean {
   const styles = Array.isArray(node.props.style) ? node.props.style : [node.props.style];
   return styles.some((style) => Boolean(style) && typeof style === 'object' &&
-    (style as { height?: unknown }).height === 44 && (style as { borderRadius?: unknown }).borderRadius === 9);
+    ((style as { height?: unknown; minHeight?: unknown }).height ?? (style as { minHeight?: unknown }).minHeight) === 44 && (style as { borderRadius?: unknown }).borderRadius === 9);
 }
 
 function setup(hostHold = false) {

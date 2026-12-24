@@ -39,7 +39,7 @@ import {
   seatLayerVenue3DHasFocusedView,
   seatLayerVenue3DNavigationIsOwned,
   seatLayerVenue3DCaption,
-  seatLayerVenue3DCaptionInTwoLines,
+  seatLayerVenue3DCaptionInRoom,
   seatLayerVenue3DNeighbours,
 } from '../src/picker/immersiveChrome';
 import { translateSeatLayerPickerString } from '../src/picker/locale';
@@ -165,23 +165,20 @@ describe('immersive venue and panorama chrome', () => {
     expect(caption('ku')).toMatch(/^Stalls · Rêza A · Cihê 2 · /);
   });
 
-  it('never cuts the row or the seat out of the caption: the view goes first and whole, then the section', () => {
+  it('never cuts the section, the row or the seat out of the caption: only the view’s words go', () => {
     const view = 'view from your seat';
-    const fit = (section: string, width: number, scale: number) => seatLayerVenue3DCaptionInTwoLines(
-      `${section} · Row T22 · Seat 2 · ${view}`, section, view, width, scale,
+    const fit = (section: string, width: number, scale: number) => seatLayerVenue3DCaptionInRoom(
+      `${section} · Row T22 · Seat 2 · ${view}`, view, width, scale,
     );
     expect(fit('Stalls', 325, 1)).toBe('Stalls · Row T22 · Seat 2 · view from your seat');
     // At 320 and text 2 the name stands in two lines, and the view's words do not: none of them.
     expect(fit('Guest Tables', 262, 2)).toBe('Guest Tables · Row T22 · Seat 2');
     for (const section of ['North Stand Upper Tier Hospitality Boxes', 'Haupttribünenobergeschoss', '二階席中央特別指定席エリア北側']) {
-      const drawn = fit(section, 262, 2);
-      expect(drawn).toMatch(/^.+… · Row T22 · Seat 2$/);
-      expect(section.startsWith(drawn.split('…')[0]!)).toBe(true);
+      expect(fit(section, 262, 2)).toBe(`${section} · Row T22 · Seat 2`);
     }
-    expect(fit('North', 40, 2)).toContain('Seat 2');
     const arabic = '\u200fالمدرج الشمالي العلوي الكبير · الصف T22 · المقعد 2 · المنظر من مقعدك';
-    expect(seatLayerVenue3DCaptionInTwoLines(arabic, 'المدرج الشمالي العلوي الكبير', 'المنظر من مقعدك', 262, 2))
-      .toMatch(/^\u200f.+… · الصف T22 · المقعد 2$/);
+    expect(seatLayerVenue3DCaptionInRoom(arabic, 'المنظر من مقعدك', 262, 2))
+      .toBe('\u200fالمدرج الشمالي العلوي الكبير · الصف T22 · المقعد 2');
   });
 
   it('quarantines retained immersive work across controller, scope, and runtime-session replacement', () => {
@@ -234,7 +231,7 @@ describe('immersive venue and panorama chrome', () => {
     [390, 2, ['Previous', 'View from here', 'Next', 'Recentre']],
     [320, 1, ['Previous', 'View from here', 'Next', 'Recentre']],
     [320, 2, ['View from here', 'Previous', 'Next', 'Recentre']],
-  ])('keeps every control on a screen of %s at text size %s, and a caption of two lines', (width, scale, order) => {
+  ])('keeps every control on a screen of %s at text size %s, and the caption whole', (width, scale, order) => {
     Object.assign(device, { scale, width });
     let renderer: TestRenderer.ReactTestRenderer;
     act(() => {
@@ -250,7 +247,11 @@ describe('immersive venue and panorama chrome', () => {
     Object.assign(device, { scale: 1, width: 390 });
     expect(renderer!.root.findAllByType('Pressable' as any).map((node) => node.props.accessibilityLabel)).toEqual(order);
     const caption = renderer!.root.findAllByType('Text' as any).find((node) => node.children[0] === 'Stalls · A · 2');
-    expect(caption?.props).toMatchObject({ accessibilityLabel: 'Stalls · A · 2', numberOfLines: 2 });
+    expect(caption?.props.accessibilityLabel).toBe('Stalls · A · 2');
+    expect(caption?.props.numberOfLines).toBeUndefined();
+    // The worded button grows as far as the map's own controls do.
+    const worded = renderer!.root.findAllByType('Text' as any).find((node) => node.children[0] === 'View from here');
+    expect(worded?.props.maxFontSizeMultiplier).toBe(seatLayerPickerTokens.type.scaleClamp.rail);
     act(() => renderer!.unmount());
   });
 

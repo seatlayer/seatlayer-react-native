@@ -25,7 +25,7 @@ export function SeatLayerPickerWideSummary(): React.ReactElement | null {
     testID="seatlayer-wide-summary"
   >
     <Text maxFontSizeMultiplier={clamp} numberOfLines={2} style={[summaryStyles.count, {
-      color: summary.count === 0 ? colors.mutedText : colors.text,
+      color: colors.text,
       fontFamily, fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.footTotalLabel.weight),
     }, slot]}>{summary.first}</Text>
     {summary.total === '' ? null : <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[summaryStyles.total, {

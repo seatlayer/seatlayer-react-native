@@ -1,6 +1,7 @@
 import type { ViewStyle } from 'react-native';
 
 import { parseSeatLayerPickerColor, seatLayerPickerColorAlpha } from './colors';
+import { seatLayerPickerMarkContrast, seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { useSeatLayerPickerIncreasedContrast } from './increasedContrast';
 import { seatLayerPickerMapChromeGround } from './mapChromeTheme';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
@@ -54,6 +55,15 @@ export function seatLayerPickerMapPlate(
       }
       : { elevation: 0, shadowOpacity: 0 }),
   };
+}
+
+/**
+ * The ink of a mark on a map button that is on: the accent, as far toward the
+ * text colour as the tinted plate asks for the mark to stay in sight.
+ */
+export function seatLayerPickerMapPlateMark(theme: SeatLayerPickerThemeData): string {
+  const ground = String(seatLayerPickerMapPlate(theme, false, { active: true }).backgroundColor);
+  return seatLayerPickerReadableAccent(theme.colors.accent, ground, ground, theme.colors.text, seatLayerPickerMarkContrast);
 }
 
 export function useSeatLayerPickerMapPlate(

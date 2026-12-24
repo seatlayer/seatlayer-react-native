@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type
 import { seatLayerPickerBoldStyles } from './boldText';
 import { blendSeatLayerPickerColor } from './colors';
 import { seatLayerPickerInnerCorners } from './confirmCardFace';
+import { seatLayerPickerMarkContrast, seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { seatLayerPickerLineStart } from './drawnShape';
 import type { SeatLayerPickerThemeData } from './theme';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -30,26 +31,28 @@ export function SeatLayerPickerTierRow(props: Readonly<{
 }>): React.ReactElement {
   const { compact, disabled, guidance, selected, theme: { colors, fontFamily } } = props;
   const words = [props.name, props.price, guidance].filter(Boolean).join(' · ');
+  const chosenGround = blendSeatLayerPickerColor(colors.accent, colors.surface, 0.13, colors.surface);
+  // A pale brand colour, or a dark one on a dark card, still marks the choice.
+  const mark = seatLayerPickerReadableAccent(colors.accent, chosenGround, chosenGround, colors.text, seatLayerPickerMarkContrast);
   const paint = StyleSheet.flatten([styles.paint, compact ? styles.paintCompact : null, {
     backgroundColor: selected
-      ? blendSeatLayerPickerColor(colors.accent, colors.surface, 0.13, colors.surface)
+      ? chosenGround
       // A shade off the surface, so the rows read as choices on the card
       // rather than as lines ruled across it.
       : blendSeatLayerPickerColor(colors.background, colors.surface, 0.72, colors.surface),
-    borderColor: selected ? colors.accent : colors.divider,
+    borderColor: selected ? mark : colors.divider,
   }, props.paintStyle]) as ViewStyle;
   const edge = typeof paint.borderWidth === 'number' ? paint.borderWidth : 0;
   return <Pressable
     accessibilityLabel={words}
     accessibilityRole="radio"
     accessibilityState={{ checked: selected, disabled }}
-    accessibilityValue={{ text: words }}
     disabled={disabled}
     onPress={props.onPress}
     style={styles.hit}
   ><View style={paint}>
       {selected ? <View pointerEvents="none" style={[styles.railRoom, seatLayerPickerInnerCorners(paint, edge)]}>
-        <View style={[styles.rail, { backgroundColor: colors.accent }]} />
+        <View style={[styles.rail, { backgroundColor: mark }]} />
       </View> : null}
       <View style={styles.words}>
         <Text style={[styles.name, { color: colors.text, fontFamily }, props.textStyle]}>{props.name}</Text>

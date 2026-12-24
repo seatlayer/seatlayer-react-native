@@ -36,16 +36,22 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   },
   dockRail: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   wideMapOverlays: absoluteFillObject,
-  wideTestRail: { position: 'absolute', top: seatLayerPickerTokens.size.mapAnchorInset, left: seatLayerPickerTokens.size.mapAnchorInset },
-  wideControlsRail: { position: 'absolute', top: seatLayerPickerTokens.size.mapAnchorInset, right: seatLayerPickerTokens.size.mapAnchorInset },
-  wideFloorSelectorRail: { position: 'absolute', left: seatLayerPickerTokens.size.mapAnchorInset, bottom: seatLayerPickerTokens.size.mapAnchorInset },
+  wideTestRail: { position: 'absolute', start: size.mapAnchorInset, top: size.mapAnchorInset },
+  // The buttons grow up from the corner of the map's foot, so the way back joins
+  // them at the top and nothing under it moves.
+  wideControlsRail: { bottom: size.mapAnchorInset, end: size.mapAnchorInset, position: 'absolute' },
+  // The 3D scene has a row of its own at the foot.
+  wideControlsOverDeck: { bottom: size.mapAnchorInset + size.minimumHitTarget + size.mapAnchorGap },
+  // Its small plan of the venue is always at the left, where the controls are
+  // when the interface reads from right to left: 104 high and 12 from the foot.
+  wideControlsOverPlan: { bottom: 12 + 104 + size.mapAnchorGap },
+  wideFloorSelectorRail: { bottom: size.mapAnchorInset, position: 'absolute', start: size.mapAnchorInset },
   wideFloors: { paddingTop: 8 },
   wideAssist: { gap: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingTop: 8, paddingBottom: 0 },
   wideCart: { flex: 1 },
   wideCartContent: { flexGrow: 1 },
   wideTickets: { paddingBottom: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX },
   wideFoot: {
-    borderTopWidth: seatLayerPickerLineWidth,
     gap: seatLayerPickerTokens.size.footTotalGap,
     paddingBottom: 12,
     paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX,

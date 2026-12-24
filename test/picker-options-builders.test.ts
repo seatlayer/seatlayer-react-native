@@ -32,7 +32,7 @@ describe('ready-made picker options and part builders', () => {
     expect(phone.chrome).toEqual({
       header: true, priceLegend: true, floorSelector: true, floorStrip: false, mapControls: true,
       overview: false, zoom: false, colorblind: false, fit: true, map3D: true,
-      accessibility: true, cartSheet: true, showDockBar: false, dock: false, confirmCard: true,
+      accessibility: true, cartSheet: true, showDockBar: false, dock: false, sectionNavigator: false, confirmCard: true,
       showExtendHoldPrompt: false,
       venue3D: true, seatViewChrome: true, holdPill: true, systemBars: true,
     });
@@ -52,6 +52,9 @@ describe('ready-made picker options and part builders', () => {
       .toMatchObject({ showDockBar: false, dock: false });
     expect(resolveSeatLayerPickerChromeOptions({ overview: null, zoom: true }, 'phone'))
       .toMatchObject({ overview: false, zoom: true });
+    // The list of sections in the side panel is only there for who asks.
+    expect(wide.chrome.sectionNavigator).toBe(false);
+    expect(resolveSeatLayerPickerChromeOptions({ sectionNavigator: true }, 'wide')).toMatchObject({ sectionNavigator: true });
   });
 
   it('uses only supported explicit modes and the generated responsive thresholds', () => {

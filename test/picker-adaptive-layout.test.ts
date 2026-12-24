@@ -2,13 +2,13 @@ import React, { useEffect } from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ width: 320, height: undefined as number | undefined, scope: undefined as any, chartMounts: 0, scopeReads: 0, accessibility: false, showToast: vi.fn() }));
+const state = vi.hoisted(() => ({ width: 320, height: undefined as number | undefined, scope: undefined as any, chartMounts: 0, scopeReads: 0, accessibility: false, fontScale: 1, screenReader: false, showToast: vi.fn() }));
 
 vi.mock('react-native', () => ({
   I18nManager: { isRTL: false },
-  View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, flatten: (value: unknown) => Object.assign({}, ...[value].flat(9).filter(Boolean)), hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ width: state.width, height: state.height }),
+  View: 'View', ScrollView: 'ScrollView', StyleSheet: { create: (value: unknown) => value, flatten: (value: unknown) => Object.assign({}, ...[value].flat(9).filter(Boolean)), hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} }, useWindowDimensions: () => ({ fontScale: state.fontScale, width: state.width, height: state.height }),
   StatusBar: 'StatusBar', Text: 'Text',
-  AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }) },
+  AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(false), addEventListener: () => ({ remove: () => undefined }), isScreenReaderEnabled: () => Promise.resolve(state.screenReader) },
 }));
 vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => { state.scopeReads += 1; return state.scope; } }));
 vi.mock('../src/picker/SeatLayerPickerChart', () => ({
@@ -16,6 +16,11 @@ vi.mock('../src/picker/SeatLayerPickerChart', () => ({
 }));
 vi.mock('../src/picker/header', () => ({ SeatLayerPickerHeader: 'header' }));
 vi.mock('../src/picker/SeatLayerPriceLegend', () => ({ SeatLayerPriceLegend: 'legend' }));
+vi.mock('../src/picker/SeatLayerPickerWidePriceList', () => ({ SeatLayerPickerWidePriceList: 'price-list' }));
+vi.mock('../src/picker/widePanelParts', () => ({
+  SeatLayerBestSeatsBesideProvider: ({ children, value }: { children: React.ReactNode; value: boolean }) => React.createElement('best-seats-beside', { value }, children),
+  SeatLayerPickerWidePanelHeading: 'panel-heading', SeatLayerPickerWidePanelLoading: 'panel-loading',
+}));
 vi.mock('../src/picker/SeatLayerFloorStrip', () => ({ SeatLayerMeasuredFloorStrip: 'floors' }));
 vi.mock('../src/picker/SeatLayerPickerFloorSelector', () => ({ SeatLayerPickerFloorSelector: 'floor-selector' }));
 vi.mock('../src/picker/SeatLayerPickerWideSummary', () => ({ SeatLayerPickerWideSummary: 'wide-summary' }));
@@ -313,7 +318,7 @@ describe('adaptive picker composition', () => {
     const builders = { header: () => { throw new Error('host builder'); }, map: () => React.createElement('replacement-map') } as any;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
-      builders, onCheckout: checkout, onSeatRemoved, onSectionFocused,
+      builders, onCheckout: checkout, onSeatRemoved, onSectionFocused, options: { chrome: { sectionNavigator: true } },
     })); });
     await act(async () => { measure(tree, 920); });
     const rail = tree.root.findByProps({ testID: 'seatlayer-wide-rail' });
@@ -341,7 +346,10 @@ describe('adaptive picker composition', () => {
       button: { words: `Opens in ${clock}`, fill: null, joins: false }, note: { heading: 'On sale at 5 PM', sentence },
     }));
     line('0:10');
-    const base = scope({ resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', text: '#111111' }, roles: {} } });
+    const base = scope({
+      resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', text: '#111111' }, roles: {} },
+      snapshot: { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' } },
+    });
     state.scope = { ...base, controller: { ...base.controller, getLine: () => store.line, subscribeLine: store.subscribe } };
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
@@ -604,6 +612,9 @@ describe('adaptive picker composition', () => {
     expect(glass.props.screenPoint).toEqual({ x: 10, y: 20 });
     // Nothing has panned yet, so the hole is exactly on the reported point.
     expect(glass.props.anchorDy).toBe(0);
+    // The veil is drawn after the map's controls, so they rest under it too.
+    const order = tree.root.findAll((node) => ['controls', 'spotlight', 'confirm'].includes(node.type as string)).map((node) => node.type);
+    expect(order).toEqual(['controls', 'spotlight', 'confirm']);
     await act(async () => { tree.unmount(); });
   });
 
@@ -1439,6 +1450,18 @@ describe('a seat asked about inside the 3D venue', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('stands the remove question beside its seat on the open map next to the panel', async () => {
+    const page = venue({ pending: false, view: 'map' });
+    const { tree, again } = await draw(920);
+    await act(async () => { page.retap(); });
+    await again();
+    const beside = tree.root.findByProps({ testID: 'seatLayerBesideSeat' });
+    expect(beside.findAllByType('confirm' as any)).toHaveLength(1);
+    // Nothing is washed over the map: the card does not cover its seat.
+    expect(layer(tree)).toMatchObject({ anchor: 'centre', scrimColor: 'transparent' });
+    await act(async () => { tree.unmount(); });
+  });
+
   it('asks how many people and how many tickets inside the venue too', async () => {
     const page = venue();
     const table = { id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 };
@@ -1458,11 +1481,11 @@ describe('a seat asked about inside the 3D venue', () => {
 });
 
 describe('the wide layout’s side panel', () => {
-  async function panel(buyerView: string, props: object = {}) {
+  async function panel(buyerView: string, props: object = {}, snapshot: object | null = {}) {
     state.width = 920;
     state.scope = scope({
       resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', divider: '#dddddd', text: '#111111' }, roles: {} },
-      snapshot: { sessionId: 'runtime', revision: 1, categories: [], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView } },
+      snapshot: snapshot === null ? undefined : { sessionId: 'runtime', revision: 1, categories: [{ key: 'gold', label: 'Gold' }], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView }, ...snapshot },
     });
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
@@ -1479,10 +1502,8 @@ describe('the wide layout’s side panel', () => {
     expect(list.type).toBe('ScrollView');
     expect(list.findAllByType('cart-list' as any)).toHaveLength(1);
     expect(list.findAllByType('checkout' as any)).toHaveLength(0);
-    // Both the list and the box it stands in fill, so the foot is pushed down.
+    // The list fills what the parts over it leave, so the foot is pushed down.
     expect(flat(list.props.style).flex).toBe(1);
-    const box = list.parent!;
-    expect(flat(box.props.style).flex).toBe(1);
     const foot = tree.root.findByProps({ testID: 'seatlayer-wide-foot' });
     expect(foot.children.map((child) => typeof child === 'string' ? child : child.type)).toEqual(
       ['hold-ownership', 'action-error', 'sales-closed', 'wide-summary', 'checkout'],
@@ -1491,6 +1512,89 @@ describe('the wide layout’s side panel', () => {
     expect(flat(foot.props.style)).toMatchObject({ paddingHorizontal: inset, gap: seatLayerPickerTokens.size.footTotalGap });
     expect(flat(tree.root.findByType('cart-list' as any).parent!.props.style).paddingHorizontal).toBe(inset);
     await act(async () => { tree.unmount(); });
+  });
+
+  const drawn = (tree: TestRenderer.ReactTestRenderer) => tree.root.findByProps({ testID: 'seatlayer-wide-rail' })
+    .findAll((node) => typeof node.type === 'string').map((node) => node.type as string);
+  const headings = (tree: TestRenderer.ReactTestRenderer) =>
+    tree.root.findAllByType('panel-heading' as any).map((node) => node.props.children);
+
+  it('heads the prices and the buyer’s seats, with the levels between them', async () => {
+    const tree = await panel('map', {}, { map: { floors: [{ id: 'ground' }, { id: 'upper' }], buyerView: 'map' } });
+    expect(headings(tree)).toEqual(['ticketPrices', 'yourSeats']);
+    const parts = ['panel-heading', 'price-list', 'floors', 'best-seats', 'cart-list', 'wide-summary', 'checkout'];
+    expect(drawn(tree).filter((name) => parts.includes(name)))
+      .toEqual(['panel-heading', 'price-list', 'floors', 'panel-heading', 'best-seats', 'cart-list', 'wide-summary', 'checkout']);
+    // The prices are a list in the panel, and no row of chips over the map.
+    expect(tree.root.findAllByType('legend' as any)).toHaveLength(0);
+    await act(async () => { tree.unmount(); });
+  });
+
+  it('keeps an app’s own price list, and draws none where the app wants none', async () => {
+    const own = await panel('map', { builders: { legend: () => React.createElement('own-prices') } });
+    expect(own.root.findByProps({ testID: 'seatlayer-wide-rail' }).findAllByType('own-prices' as any)).toHaveLength(1);
+    expect(own.root.findAllByType('price-list' as any)).toHaveLength(0);
+    await act(async () => { own.unmount(); });
+    const none = await panel('map', { options: { chrome: { priceLegend: false } } });
+    expect(headings(none)).toEqual(['yourSeats']);
+    await act(async () => { none.unmount(); });
+  });
+
+  it('lists the sections only for an app that asks, or while a screen reader is on', async () => {
+    const lists = async (props: object = {}) => {
+      const tree = await panel('map', props);
+      const found = tree.root.findAll((node) => (node.type as unknown) === 'section-navigator' || (node.type as unknown) === 'own-sections')
+        .map((node) => node.type);
+      await act(async () => { tree.unmount(); });
+      return found;
+    };
+    expect(await lists()).toEqual([]);
+    expect(await lists({ options: { chrome: { sectionNavigator: true } } })).toEqual(['section-navigator']);
+    expect(await lists({ builders: { sectionNavigator: () => React.createElement('own-sections') } })).toEqual(['own-sections']);
+    state.screenReader = true;
+    try { expect(await lists()).toEqual(['section-navigator']); } finally { state.screenReader = false; }
+  });
+
+  it('has the shape it is about to take until the first snapshot is there', async () => {
+    const tree = await panel('map', {}, null);
+    expect(tree.root.findAllByType('panel-loading' as any)).toHaveLength(1);
+    expect(tree.root.findAllByProps({ testID: 'seatlayer-wide-foot' })).toHaveLength(0);
+    await act(async () => { tree.unmount(); });
+    const loaded = await panel('map');
+    expect(loaded.root.findAllByType('panel-loading' as any)).toHaveLength(0);
+    await act(async () => { loaded.unmount(); });
+  });
+
+  it('scrolls as one list over its foot at large text', async () => {
+    const inList = async (fontScale: number) => {
+      state.fontScale = fontScale;
+      const tree = await panel('map');
+      const list = tree.root.findByProps({ testID: 'seatlayer-wide-cart' });
+      const parts = ['price-list', 'cart-list', 'checkout'].filter((name) => list.findAllByType(name as any).length > 0);
+      await act(async () => { tree.unmount(); });
+      state.fontScale = 1;
+      return parts;
+    };
+    expect(await inList(1.3)).toEqual(['cart-list']);
+    expect(await inList(1.4)).toEqual(['price-list', 'cart-list']);
+  });
+
+  it('raises the way back to the map over the scene’s own row, and over its plan at the left', async () => {
+    const native = await import('react-native');
+    const foot = async (view: string, rtl = false) => {
+      (native.I18nManager as { isRTL: boolean }).isRTL = rtl;
+      try {
+        const tree = await panel(view, {}, { capabilities: ['venue3d'] });
+        const { bottom } = flat(tree.root.findByType('controls' as any).parent!.props.style);
+        await act(async () => { tree.unmount(); });
+        return bottom as number;
+      } finally { (native.I18nManager as { isRTL: boolean }).isRTL = false; }
+    };
+    const row = seatLayerPickerTokens.size.minimumHitTarget;
+    expect(await foot('map')).toBeLessThan(row);
+    expect(await foot('map', true)).toBeLessThan(row);
+    expect(await foot('venue3d')).toBeGreaterThanOrEqual(row + seatLayerPickerTokens.size.mapAnchorInset);
+    expect(await foot('venue3d', true)).toBeGreaterThan(12 + 104);
   });
 
   it('keeps the picker’s own look beside the 3D venue', async () => {

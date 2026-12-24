@@ -4,14 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('react-native', () => ({
-  I18nManager: { isRTL: false }, View: 'View', StyleSheet: { create: <T,>(value: T) => value, absoluteFill: { position: 'absolute' } },
+  I18nManager: { isRTL: false }, View: 'View', useWindowDimensions: () => ({ height: 820, width: 1180 }), StyleSheet: { create: <T,>(value: T) => value, absoluteFill: { position: 'absolute' } },
 }));
 
-import { SeatLayerPickerBesideSeat, seatLayerPickerBesideSeat, useSeatLayerPickerBesideSeat } from '../src/picker/besideSeat';
+import {
+  SeatLayerPickerBesideSeat, seatLayerPickerBesideSeat, seatLayerPickerBesideSeatRoom, useSeatLayerPickerBesideSeat, useSeatLayerPickerBesideSeatRoom,
+} from '../src/picker/besideSeat';
 import { SeatLayerPickerFocusPoints } from '../src/picker/focusPoint';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
-const { confirmCardTopInset: edge, confirmCardWideMaxWidth: widest, confirmCardWideSeatGap: gap } = seatLayerPickerTokens.size;
+const { confirmCardTopInset: edge, confirmCardWideMaxWidth: widest, confirmCardWideMinHeight: least, confirmCardWideSeatGap: gap } = seatLayerPickerTokens.size;
 const map = { width: 820, height: 700 };
 const card = { width: 372, height: 112 };
 
@@ -29,15 +31,34 @@ describe('where the tablet’s seat card stands', () => {
     expect(seatLayerPickerBesideSeat({ at: { x: 800, y: 400 }, card, map }).left).toBe(820 - edge - 372);
   });
 
-  it('stands in the middle where the map has room neither above nor below', () => {
-    expect(seatLayerPickerBesideSeat({ at: { x: 400, y: 150 }, card: { width: 372, height: 240 }, map: { width: 820, height: 300 } }))
-      .toEqual({ left: 224, top: 30 });
+  it('is as tall as the larger room at most, and then stands in it', () => {
+    const at = { x: 400, y: 420 };
+    const room = seatLayerPickerBesideSeatRoom(at, map);
+    expect(room).toBe(420 - gap - edge);
+    expect(seatLayerPickerBesideSeat({ at, card: { width: 372, height: room! }, map }).top).toBe(edge);
+    expect(seatLayerPickerBesideSeatRoom({ x: 400, y: 100 }, map)).toBe(600 - gap - edge);
+    // A room too low to scroll in caps nothing.
+    const low = { width: 820, height: 2 * (least + gap + edge) - 2 };
+    expect(seatLayerPickerBesideSeatRoom({ x: 400, y: low.height / 2 }, low)).toBeUndefined();
+  });
+
+  it('stands at the side with more room where it is too tall for over and under', () => {
+    const tall = { width: 372, height: 280 };
+    const low = { width: 820, height: 400 };
+    expect(seatLayerPickerBesideSeat({ at: { x: 200, y: 200 }, card: tall, map: low })).toEqual({ left: 200 + gap, top: 60 });
+    expect(seatLayerPickerBesideSeat({ at: { x: 700, y: 330 }, card: tall, map: low })).toEqual({ left: 700 - gap - 372, top: 400 - 280 - edge });
+  });
+
+  it('stands in the middle where the map has room on no side', () => {
+    expect(seatLayerPickerBesideSeat({ at: { x: 250, y: 150 }, card: { width: 372, height: 240 }, map: { width: 500, height: 300 } }))
+      .toEqual({ left: 64, top: 30 });
   });
 
   it('follows the seat as the page reports it, and says where it is before it is drawn', async () => {
     const points = new SeatLayerPickerFocusPoints({ supportsPickerCapability: () => true });
     let told: boolean | undefined;
-    const Card = () => { told = useSeatLayerPickerBesideSeat(); return null; };
+    let room: number | undefined;
+    const Card = () => { told = useSeatLayerPickerBesideSeat(); room = useSeatLayerPickerBesideSeatRoom(); return null; };
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(React.createElement(SeatLayerPickerBesideSeat, {
@@ -53,6 +74,7 @@ describe('where the tablet’s seat card stands', () => {
     await act(async () => { outer().props.onLayout({ nativeEvent: { layout: map } }); });
     await act(async () => { inner().props.onLayout({ nativeEvent: { layout: card } }); });
     expect(place()).toMatchObject({ left: 214, opacity: 1, top: 232, width: widest });
+    expect(room).toBe(400 - gap - edge);
     await act(async () => { points.heard('picker.focusPoint', { seatId: 'seat-a', x: 500, y: 450 }); });
     expect(place()).toMatchObject({ left: 314, top: 282 });
     await act(async () => { points.heard('picker.focusPoint', { seatId: 'seat-b', x: 10, y: 10 }); });

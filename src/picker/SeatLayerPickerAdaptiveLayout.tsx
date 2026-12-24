@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { I18nManager, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { canRenderSeatLayerPickerAccessibilityFilters, SeatLayerPickerAccessibilityFilters } from './accessibility';
 import {
@@ -55,6 +55,8 @@ import type { SeatLayerPickerHapticAdapter } from './hapticPlayer';
 import { SeatLayerHoldLapseNotice } from './SeatLayerHoldLapseNotice';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { SeatLayerPriceLegend } from './SeatLayerPriceLegend';
+import { SeatLayerPickerWidePriceList } from './SeatLayerPickerWidePriceList';
+import { useSeatLayerPickerScreenReader } from './screenReader';
 import { SeatLayerSeatPanoramaChrome } from './SeatLayerSeatPanoramaChrome';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { SeatLayerPickerScopeBackHandler } from './scopeBackHandler';
@@ -174,6 +176,7 @@ export function SeatLayerPickerAdaptiveLayout({
     [bounds, safeAreaInsets],
   );
   const windowSize = useWindowDimensions();
+  const screenReader = useSeatLayerPickerScreenReader();
   const shortestSide = Math.min(windowSize.width, windowSize.height);
   const plan = useMemo(
     () => planSeatLayerPickerAdaptiveLayout(safeLayout.usableWidth, options, shortestSide),
@@ -337,7 +340,11 @@ export function SeatLayerPickerAdaptiveLayout({
   // The panel's own card is laid out for the open map. Inside the venue, and
   // for the remove question, both widths ask with the one compact card.
   const wideMapCard = wide && seatActive && !venueMode;
-  const cardAtFoot = cardActive && !wideMapCard;
+  // On the open map beside the panel either question stands beside its seat and
+  // leaves the map its colours; without a place for the seat an add is asked in
+  // the middle, over a wash.
+  const besideSeat = wide && cardActive && !venueMode ? cardSeat?.screenPoint : undefined;
+  const cardAtFoot = cardActive && !wideMapCard && besideSeat === undefined;
   const confirmationAction = ({ action, seat }: { action: string; seat: unknown }) => {
     if (action === 'confirm') invokeSeatLayerPickerCallback(onSeatSelected, seat as never, scope.reportError);
     if (action === 'seatView' || action === 'venue3d') invokeSeatLayerPickerCallback(onSeatViewOpened, seat as never, scope.reportError);
@@ -386,9 +393,6 @@ export function SeatLayerPickerAdaptiveLayout({
             maxHeight={seatLayerPickerConfirmCardRoom(mapHeight, wide ? 0 : phoneBands.top, bottomInset)}
           />)
           : null;
-  // The panel's card stands beside its seat and leaves the map its colours;
-  // without a place for the seat it is asked in the middle, over a wash.
-  const besideSeat = wideMapCard ? cardSeat?.screenPoint : undefined;
   const prompt = promptPart === null || besideSeat === undefined ? promptPart
     : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id}>{promptPart}</SeatLayerPickerBesideSeat>;
   const promptVisible = prompt !== null && !tableEnded;
@@ -536,8 +540,9 @@ export function SeatLayerPickerAdaptiveLayout({
     />)
     : null;
   const legend = legendVisible
-    ? part(builders, scope, 'legend', <SeatLayerPriceLegend
-      compact={!wide}
+    // A panel beside the map has the room to name every price.
+    ? part(builders, scope, 'legend', wide ? <SeatLayerPickerWidePriceList /> : <SeatLayerPriceLegend
+      compact
       edgeFadeColor={panoramaUp ? seatLayerPickerTokens.color.dark.mapBackground : undefined}
       reserveInset={false}
     />)
@@ -548,11 +553,12 @@ export function SeatLayerPickerAdaptiveLayout({
   const floorSelector = floorSelectorVisible
     ? part(builders, scope, 'floorSelector', withSafeArea(SeatLayerPickerFloorSelector, safeLayout.insets))
     : null;
-  const sections = wide && nativeChrome
+  const sections = wide && nativeChrome &&
+    (plan.options.chrome.sectionNavigator || builders?.sectionNavigator !== undefined || screenReader)
     ? part(builders, scope, 'sectionNavigator', <SeatLayerPickerSectionNavigator onSectionFocused={onSectionFocused} />)
     : null;
   const accessibility = accessibilityVisible
-    ? part(builders, scope, 'accessibilityFilters', withSafeArea(SeatLayerPickerAccessibilityFilters, safeLayout.insets, { compact: !wide }))
+    ? part(builders, scope, 'accessibilityFilters', withSafeArea(SeatLayerPickerAccessibilityFilters, safeLayout.insets, { compact: true }))
     : null;
   // Panorama owns the complete gesture surface and its web close button. The
   // Map / 3D switch occupies that same top-right slot, so leaving it mounted
@@ -651,13 +657,11 @@ export function SeatLayerPickerAdaptiveLayout({
   const readingOrder = seatLayerPickerAccessibilityOrder([
     { rung: 'header', mounted: header !== null },
     { rung: 'rail', mounted: !wide && legend !== null },
-    { rung: 'rail', mounted: wide && legend !== null, suffix: 'wide' },
     { rung: 'map', mounted: true },
     { rung: 'mapChrome', mounted: true },
     { rung: 'mapChrome', mounted: venueVisible, suffix: 'venue3d' },
     { rung: 'mapChrome', mounted: plan.options.chrome.seatViewChrome && chromeEligibility.panorama, suffix: 'seat-view' },
     { rung: 'dock', mounted: dock !== null },
-    { rung: 'dock', mounted: wide && sections !== null },
     { rung: 'prompt', mounted: status === null && !panoramaUp },
     { rung: 'notice', mounted: !wide, suffix: 'sold-out' },
     { rung: 'notice', mounted: true, suffix: 'toast' },
@@ -665,7 +669,7 @@ export function SeatLayerPickerAdaptiveLayout({
     { rung: 'notice', mounted: !wide, suffix: 'foot' },
     { rung: 'notice', mounted: true, suffix: 'states' },
     { rung: 'sheet', mounted: !wide && cartSheet !== null },
-    { rung: 'sheet', mounted: wide && ticketPanelVisible, suffix: 'wide' },
+    { rung: 'sheet', mounted: wide, suffix: 'wide' },
   ]);
 
   return (
@@ -702,7 +706,6 @@ export function SeatLayerPickerAdaptiveLayout({
           setMapHeight((current) => Math.abs(current - next) < .5 ? current : next);
         }} style={[styles.map, !wide && cartSheet !== null ? { minHeight: seatLayerPickerMapTopLine } : null]}>
           {chart}
-          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
           {wide ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.phoneOverlays} {...underDialog(decisionUp)}>
             <View pointerEvents="box-none" style={styles.controlsOverlay}>{controls}</View>
             {venueMode ? null : <View pointerEvents="box-none" style={[styles.floorRail, floorRail]}>{floors}</View>}
@@ -712,14 +715,16 @@ export function SeatLayerPickerAdaptiveLayout({
                 the corner opposite is the level button's alone. */}
             {venueMode ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
+          {/* Over the controls as well: they rest with the map while a card asks. */}
+          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
           {/* §4.10 — the dock is its own rung, so it is never read between two
               halves of the map's chrome. It is absolutely positioned either
               way, so lifting it out of the overlay stack paints identically. */}
           {dock === null ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('dock')} pointerEvents="box-none" style={styles.dockRail} {...underDialog(decisionUp)}>{dock}</View>}
           {wide ? <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.wideMapOverlays} {...underDialog(decisionUp)}>
             {testBadgeVisible ? <View onLayout={measureBadge} pointerEvents="box-none" style={[styles.wideTestRail, { top: badgeCleared ? 62 : 12 }]}><SeatLayerPickerTestModeIndicator compact={false} /></View> : null}
-            {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, viewModeWidth)} />}
-            <View pointerEvents="box-none" style={styles.wideControlsRail}>{controls}</View>
+            {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, 0)} />}
+            <View pointerEvents="box-none" style={[styles.wideControlsRail, venueMode ? I18nManager.isRTL ? styles.wideControlsOverPlan : styles.wideControlsOverDeck : null]}>{controls}</View>
             <SeatLayerPickerControlsWhileAsking asking={cardActive} style={styles.wideFloorSelectorRail}>{floorSelector}</SeatLayerPickerControlsWhileAsking>
           </View> : null}
           {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardActive} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
@@ -755,7 +760,7 @@ export function SeatLayerPickerAdaptiveLayout({
         </View>
         {wide ? <SeatLayerPickerWidePanel
           actionError={actionError} bestAvailable={bestAvailable} cartList={cartList} checkout={checkout}
-          floors={floors} holdLapse={holdLapse} legend={legend} sections={sections}
+          floors={floors} holdLapse={holdLapse} legend={legend} loading={snapshot === undefined && !fatal} sections={sections}
           tickets={ticketPanelVisible} width={plan.sideRailWidth}
         /> : <>{ordered('sheet', cartSheet, { shrinks: true })}<View collapsable={false} nativeID={seatLayerPickerReadingOrderId('notice', 'foot')} pointerEvents="box-none" style={[styles.phoneFooter, { paddingBottom: cartSheet === null ? safeLayout.insets.bottom : 0 }]} testID="seatlayer-phone-footer">{cartSheet === null ? <>{holdLapse}{actionError}</> : null}</View></>}
         </View>

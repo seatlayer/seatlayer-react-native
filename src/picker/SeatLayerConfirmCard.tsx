@@ -1,11 +1,13 @@
 import React from 'react';
 import {
-  AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, View,
+  AccessibilityInfo, Animated, Easing, StyleSheet, View,
   findNodeHandle, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle,
 } from 'react-native';
 
 import type { SelectedSeat } from '../types';
+import { useSeatLayerPickerBesideSeatRoom } from './besideSeat';
 import { invokeSeatLayerPickerCallback } from './callback';
+import { SeatLayerPickerCardScroll } from './cardScroll';
 import { chartSeatLayerPickerColor } from './chartColor';
 import {
   ConfirmCardAnswers, ConfirmPrimaryAnswer, ConfirmPrimaryFill, type ConfirmCardLook,
@@ -265,6 +267,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   const notePalette = seatLayerPickerSeatNotePalette(scope.resolvedTheme.colors, scope.resolvedTheme.themeMode);
   // A choice between several ticket types, or the one type's guidance.
   const tierContent = seatLayerPickerHasTierContent(scope, candidate);
+  const [typesScroll, setTypesScroll] = React.useState(false);
   const bodyContent = tierContent || notes.length > 0;
   const passportUp = immersive && evidence.confidence !== undefined && props.onSeatConfidence !== undefined;
   const seatView = immersive && seatViewPill !== undefined ? () => run('seatView') : undefined;
@@ -297,7 +300,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       const next = key === 'above' ? event.nativeEvent.layout.y ?? 0 : event.nativeEvent.layout.height;
       setMeasured((current) => Math.abs((current[key] ?? -1) - next) < .5 ? current : { ...current, [key]: next });
     };
-  const room = props.maxHeight ?? viewportHeight * seatLayerPickerConfirmCardMaxHeightShare;
+  const besideRoom = useSeatLayerPickerBesideSeatRoom();
+  const room = besideRoom ?? props.maxHeight ?? viewportHeight * seatLayerPickerConfirmCardMaxHeightShare;
   const fixed = measured.above !== undefined && measured.answers !== undefined
     ? measured.above + measured.answers + (inspectUp ? measured.inspect ?? 0 : 0) + seatLayerPickerLineWidth * 2
     : undefined;
@@ -361,8 +365,9 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
         color={categoryColor}
         identityStyle={styles.confirmCardIdentityText}
         place={place}
-        // Several ticket types carry a price each, and the first line none.
-        price={candidate !== undefined && (seat.tiers?.length ?? 0) > 1 ? undefined : price}
+        // Several ticket types carry a price each, and the first line none,
+        // unless some of them are out of view.
+        price={candidate !== undefined && (seat.tiers?.length ?? 0) > 1 && !typesScroll ? undefined : price}
         spoken={scope.strings.translate('seatIdentity', { values: { parts: [place.section, place.place].filter(Boolean).join(' \u00b7 ') } })}
         theme={theme}
       />
@@ -385,10 +390,12 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
           price list instead of as facts about the seat. */}
       {/* The notes and the tiers are the part that scrolls once the card
           reaches its height; the seat's name and the answers stay. */}
-      {bodyContent ? <ScrollView
+      {bodyContent ? <SeatLayerPickerCardScroll
+        ground={theme.surface}
+        maxHeight={bodyMax}
+        nodeID="seatLayerConfirmCardBody"
         onLayout={remember('above')}
-        style={[nativeStyles.body, bodyMax === undefined ? null : { maxHeight: bodyMax }]}
-        testID="seatLayerConfirmCardBody"
+        onOverflow={setTypesScroll}
       >
         {notes.length === 0 ? null : <View style={nativeStyles.part}>
           <ConfirmSeatNotes fontFamily={theme.fontFamily} onFirstRowLayout={remember('row')} palette={notePalette} rows={notes} />
@@ -398,7 +405,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
         {tierContent ? <View style={nativeStyles.tiers}>
           <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
         </View> : null}
-      </ScrollView> : null}
+      </SeatLayerPickerCardScroll> : null}
       {inspectUp ? <ConfirmInspection
         {...inspect}
         disabled={busy}
@@ -456,7 +463,6 @@ const nativeStyles = StyleSheet.create({
   hit: { alignSelf: 'center', width: '100%' },
   // The room between the seat's name and what stands under it.
   part: { marginTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
-  body: { flexGrow: 0, flexShrink: 1 },
   tiers: { paddingHorizontal: 10, paddingTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
   // The breath is the button SWELLING, not a ripple leaving it: the
   // reference strokes a ring `inviteHaloSpread` wide over a box inflated by

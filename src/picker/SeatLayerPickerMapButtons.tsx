@@ -11,6 +11,7 @@ import {
   SeatLayerPickerPlusIcon,
   SeatLayerPickerViewModeControlView,
 } from './SeatLayerMapControls';
+import { seatLayerPickerMapPlateMark } from './mapPlate';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, type SeatLayerPickerStyles } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
@@ -175,7 +176,7 @@ function StandaloneButton({
     selected={action === 'colorblind' || action === 'toggleView' ? active : undefined}
     target={scope.resolvedTheme.layout.minimumHitTarget}
     theme={theme}
-  >{actionIcon(scope, action, active ? theme.colors.accent : theme.colors.text)}</SeatLayerMapControlButtonView>;
+  >{actionIcon(scope, action, active ? seatLayerPickerMapPlateMark(theme) : theme.colors.text)}</SeatLayerMapControlButtonView>;
 }
 
 /** Map / real venue-3D segmented control for custom compositions. */
