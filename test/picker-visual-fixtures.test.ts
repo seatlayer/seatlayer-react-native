@@ -197,7 +197,7 @@ describe('deterministic native picker visual fixtures', () => {
     const tree = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'filters' }));
     const gold = tree.root.findAll((node) =>
       typeof node.props.accessibilityLabel === 'string' &&
-      node.props.accessibilityLabel.startsWith('Gold,'),
+      node.props.accessibilityLabel.startsWith('Gold —'),
     )[0];
     expect(gold).toBeDefined();
 

@@ -87,10 +87,10 @@ describe('the side panel’s price list', () => {
     setup();
     const tree = await list();
     expect(['one', 'two', 'box', 'gone'].map((key) => texts(row(tree, key)))).toEqual([
-      ['Category 1', '€169'], ['Category 2', '€99+'], ['Boxes'], ['Gods', '€15'],
+      ['Category 1', '€169'], ['Category 2', '€99–€129'], ['Boxes'], ['Gods', '€15'],
     ]);
     expect(tree.root.findAllByProps({ testID: 'seatlayer-wide-price-shut' })).toHaveLength(0);
-    expect(row(tree, 'gone').props.accessibilityLabel).toBe('Gods, €15, soldOutTitle');
+    expect(row(tree, 'gone').props.accessibilityLabel).toBe('Gods — €15, soldOutTitle');
     expect(flat(row(tree, 'gone').findAllByType('Text' as never)[1]!.props.style).textDecorationLine).toBe('line-through');
   });
 

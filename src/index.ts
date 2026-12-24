@@ -176,7 +176,7 @@ export {
   seatLayerWholeSuitesCapability,
 } from './bridge/protocol';
 export { seatLayerPriceOfferOf, type SeatLayerTicketOffer } from './picker/offer';
-export type { SeatLayerPickerSuite } from './picker/suites';
+export type { SeatLayerCategorySuites, SeatLayerPickerSuite } from './picker/suites';
 export type {
   SeatLayerPickerSuiteRequest,
   SeatLayerSuiteRequestAnswer,

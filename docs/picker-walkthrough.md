@@ -53,7 +53,11 @@ and stays over the 3D scene. `chrome.priceLegend` removes it.
 
 The wide layout has no such band. Its side panel lists the prices under the
 heading `Ticket prices`, one row for each category with its colour, its name and
-its price, and a row filters the map as a chip does. Under it come the levels,
+its price, and a row filters the map as a chip does. A chip has room for the
+lowest price, `€30+`; a row has both ends, `€30–€40`. Whole suites have a chip and
+a row of their own where single seats of their category sell too. A price of 0
+reads `Free`, and where everything is free the categories stand there by name,
+under the heading `Seat categories`. Under the prices come the levels,
 the heading `Your seats`, the best-seats card and the tickets, and at the foot
 always the total and the checkout button. `chrome.sectionNavigator` adds a list
 of the venue's sections, which is there without it while a screen reader is on.

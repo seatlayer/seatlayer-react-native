@@ -50,9 +50,23 @@
   `controller.getSuiteRequest()` (`SeatLayerPickerSuiteRequest`),
   `subscribeSuiteRequest()`, `sendSuiteRequest()` and `dismissSuiteRequest()`.
   `builders.suiteRequest` replaces the card in the ready-made layout.
+- **Prices as the web picker lists them,** with a page that names
+  `category-prices-v1`. A category's price now covers the seats that have a price
+  of their own, private channels and whole suites, and follows what is still on
+  sale. The list beside the map prints both ends, "€30–€40"; a chip keeps "€30+".
+  Whole suites have a line of their own where single seats of their category sell
+  too, and read "On request" while buyers ask the organizer. For your own layout:
+  `SeatLayerPickerCategory.wholeSuites` (`SeatLayerCategorySuites`) and
+  `hasPrice`.
+- **A price of 0 reads "Free",** in the prices, on the seat card, in the ticket
+  types and in the cart. Where everything is free the prices name the categories
+  only, under "Seat categories". An app with its own price formatter still writes
+  0 itself. The words are the strings `free` and `seatCategories`.
 
 **Fixed**
 
+- A long price in large text goes under its name in the price list beside the map.
+  It pushed the name off the row.
 - **The level button opens its list every time.** After a level was chosen, or the
   list was closed with a press beside it, the button opened nothing until the
   picker was opened again.

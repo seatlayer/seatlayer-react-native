@@ -37,6 +37,30 @@ export interface SeatLayerPickerSuite {
   readonly seatIds: readonly string[];
 }
 
+/**
+ * What a price list says of a category's whole suites (`category-prices-v1`):
+ * suites that are sold to one buyer, all seats together.
+ */
+export interface SeatLayerCategorySuites {
+  /** What they are, for a line of their own: "Whole suite". */
+  readonly label: string;
+  /**
+   * Single seats of the category sell too, so the suites have a line of their
+   * own under the category's. Otherwise this stands in the place of the
+   * category's price.
+   */
+  readonly beside: boolean;
+  /** The lowest price of a suite; null while buyers ask for all of them. */
+  readonly priceMin: number | null;
+  /** The highest price of a suite; null while buyers ask for all of them. */
+  readonly priceMax: number | null;
+  /**
+   * What stands in the place of a price while buyers ask for all of them: "On
+   * request", in the page's language.
+   */
+  readonly priceText: string | null;
+}
+
 const words = (value: unknown): string => asString(value)?.trim() ?? '';
 
 const texts = (value: unknown): readonly string[] => Object.freeze(asArray(value)
@@ -64,6 +88,22 @@ export function decodeSeatLayerPickerSuite(value: unknown): SeatLayerPickerSuite
     currency: asString(item?.currency) ?? 'USD',
     labels,
     seatIds: texts(item?.seatIds),
+  });
+}
+
+/** `wholeSuites` of a category; undefined without a label, and without both a price and a text. */
+export function decodeSeatLayerCategorySuites(value: unknown): SeatLayerCategorySuites | undefined {
+  const item = asObject(value);
+  const label = words(item?.label);
+  const priceMin = asFiniteNumber(item?.priceMin) ?? null;
+  const priceText = words(item?.priceText) || null;
+  if (label === '' || (priceMin === null && priceText === null)) return undefined;
+  return Object.freeze({
+    label,
+    beside: item?.beside === true,
+    priceMin,
+    priceMax: asFiniteNumber(item?.priceMax) ?? priceMin,
+    priceText,
   });
 }
 

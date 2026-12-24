@@ -13,13 +13,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import type { SeatLayerPriceOffer } from '../types';
-import { formatSeatLayerPickerMoney, type SeatLayerPickerMoneyFormatter } from './format';
+import type { SeatLayerPickerMoneyFormatter } from './format';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { seatLayerPickerColorAlpha } from './colors';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
+import type { SeatLayerPickerCategory } from './models';
 import { seatLayerPickerEveryPrice, useSeatLayerPickerPriceFilter } from './priceFilter';
+import {
+  seatLayerPickerLegendSoldOut,
+  seatLayerPickerPriceFloor,
+  seatLayerPickerPriceLines,
+  seatLayerPickerSpokenPrice,
+  type SeatLayerPickerPriceLine,
+} from './priceLines';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import {
   resolveSeatLayerPickerStyles,
@@ -31,6 +38,8 @@ import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerBold } from './boldText';
+
+export { seatLayerPickerLegendSoldOut };
 
 export interface SeatLayerPriceLegendProps {
   /**
@@ -82,10 +91,11 @@ const dotRing = 1.5;
 const dotWash = 0.32;
 
 /**
- * §3.2 amount rule. A single price prints as itself; equal minimum and maximum
- * print once; otherwise `{min}+`. A category with no configured price shows its
- * NAME instead of an amount — a chip with no answer is worse than a chip that
- * names its band.
+ * §3.2 amount rule, for a chip of an app's own. A single price prints as itself;
+ * equal minimum and maximum print once; otherwise `{min}+`. A category with no
+ * price above 0 shows its NAME instead of an amount — a chip with no answer is
+ * worse than a chip that names its band. It knows neither whole suites nor
+ * "Free", which the picker's own chips have from `priceLines.ts`.
  */
 export function seatLayerPickerLegendChipText(
   category: Readonly<{ label: string; priceMin: number; priceMax?: number }>,
@@ -99,17 +109,6 @@ export function seatLayerPickerLegendChipText(
   return max <= min ? format(min) : `${format(min)}+`;
 }
 
-/**
- * §3.2 / §4.9. Only `category-availability-v1`'s `free` is trustworthy: an
- * ABSENT figure means unknown, never zero, and is never struck. `available`
- * reports 0 for a count that has not landed yet, so it can never say sold out.
- */
-export function seatLayerPickerLegendSoldOut(
-  category: Readonly<{ free?: number }>,
-): boolean {
-  return typeof category.free === 'number' && Number.isFinite(category.free) &&
-    category.free <= 0;
-}
 function clamp(value: number, maximum: number): number {
   return Math.max(0, Math.min(maximum, value));
 }
@@ -165,8 +164,8 @@ export function priceLegendFadeSteps(leading: boolean, rtl: boolean): readonly n
 
 /** Stable data-only key for every snapshot field that changes legend width. */
 export function priceLegendMeasurementSignature(
-  categories: ReadonlyArray<Readonly<{
-    key: string; label: string; priceMin: number; onOffer?: Readonly<{ previousPrice: number | null }>;
+  categories: ReadonlyArray<Pick<SeatLayerPickerCategory, 'key' | 'label' | 'priceMin' | 'hasPrice' | 'wholeSuites'> & Readonly<{
+    priceMax?: number; onOffer?: Readonly<{ previousPrice: number | null }>;
   }>>,
   currency: string,
   compact: boolean,
@@ -176,7 +175,8 @@ export function priceLegendMeasurementSignature(
   legendChipFontSize: number,
 ): string {
   return JSON.stringify({
-    categories: categories.map(({ key, label, onOffer, priceMin }) => [key, label, priceMin, onOffer?.previousPrice]),
+    categories: categories.map(({ hasPrice, key, label, onOffer, priceMax, priceMin, wholeSuites }) =>
+      [key, label, priceMin, priceMax, hasPrice, wholeSuites, onOffer?.previousPrice]),
     compact,
     currency,
     legendChipFontSize,
@@ -243,13 +243,10 @@ export function SeatLayerPriceLegend(props: SeatLayerPriceLegendProps): React.Re
     <SeatLayerPriceLegendView
       key={scope.sessionId}
       {...props}
-      categories={categories}
-      currency={snapshot.currency}
+      lines={seatLayerPickerPriceLines(scope, moneyFormatter)}
       disabled={disabled}
       selectedKeys={snapshot.map.categoryFilter}
       measurementToken={measurementToken}
-      moneyFormatter={moneyFormatter}
-      onFormatterError={scope.reportError}
       slots={styles}
       theme={scope.resolvedTheme}
       onHeight={(event, token) => {
@@ -269,11 +266,9 @@ function SeatLayerPriceLegendView({
   edgeFadeColor,
   style,
   slots,
-  moneyFormatter,
   rtl = I18nManager.isRTL,
   rtlOffsetMode = 'auto',
-  categories,
-  currency,
+  lines,
   selectedKeys,
   disabled,
   theme,
@@ -281,25 +276,14 @@ function SeatLayerPriceLegendView({
   onToggle,
   onHeight,
   measurementToken,
-  onFormatterError,
-}: SeatLayerPriceLegendProps & {
-  readonly categories: ReadonlyArray<{
-    readonly key: string;
-    readonly label: string;
-    readonly color: string;
-    readonly priceMin: number;
-    readonly priceMax?: number;
-    readonly free?: number;
-    readonly onOffer?: Readonly<SeatLayerPriceOffer>;
-  }>;
-  readonly currency: string;
+}: Omit<SeatLayerPriceLegendProps, 'moneyFormatter'> & {
+  readonly lines: readonly SeatLayerPickerPriceLine[];
   readonly selectedKeys: readonly string[];
   readonly disabled: boolean;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
   readonly onToggle: (key: string) => void;
   readonly strings: ReturnType<typeof useSeatLayerPickerScope>['strings'];
   readonly measurementToken: object;
-  readonly onFormatterError: (error: unknown) => void;
   readonly onHeight: (event: LayoutChangeEvent, token: object) => void;
 }): React.ReactElement {
   // A row already runs the way the app reads: only a host that asks for the
@@ -390,33 +374,26 @@ function SeatLayerPriceLegendView({
           onScroll={onScroll}
           scrollEventThrottle={16}
         >
-          {categories.map((category) => {
-            const selected = selectedKeys.includes(category.key);
-            const format = (amount: number) => formatSeatLayerPickerMoney(
-              amount, currency, moneyFormatter, onFormatterError, strings.locale,
-            );
-            const money = seatLayerPickerLegendChipText(category, format);
-            const soldOut = seatLayerPickerLegendSoldOut(category);
-            // Only beside a price that stands: a chip without one says its name.
-            const before = soldOut || money === category.label ? null : category.onOffer?.previousPrice ?? null;
+          {lines.map((line) => {
+            const { before, category, ofSuites, soldOut } = line;
+            const amount = seatLayerPickerPriceFloor(line);
             return (
               <LegendChip
-                key={category.key}
+                key={`${category.key} ${ofSuites}`}
                 // A sold-out price keys the grey the map paints on a seat nobody can
                 // take, not a colour there is nothing left of.
                 color={soldOut ? theme.colors.mutedText : chartSeatLayerPickerColor(category.color, theme.colors.accent)}
                 disabled={disabled}
-                label={category.label}
-                money={money}
-                offerName={category.onOffer?.name ?? undefined}
+                // A chip that is only a dot says nothing: without a price it has the name.
+                money={amount ?? line.label}
                 paintHeight={paintHeight}
-                selected={selected}
+                selected={selectedKeys.includes(category.key)}
                 soldOut={soldOut}
-                soldOutLabel={strings.translate('soldOutTitle')}
+                spoken={seatLayerPickerSpokenPrice(line, amount, strings.translate('soldOutTitle'))}
                 slots={slots}
                 target={target}
                 theme={theme}
-                was={before === null ? undefined : format(before)}
+                was={before}
                 onPress={() => onToggle(category.key)}
               />
             );
@@ -450,11 +427,11 @@ function SeatLayerPriceLegendView({
             allPrices
             color={theme.colors.accent}
             disabled={disabled}
-            label={strings.translate('allPrices')}
             money={strings.translate('allPrices')}
             paintHeight={paintHeight}
             selected={allSelected}
             soldOut={false}
+            spoken={strings.translate('allPrices')}
             slots={slots}
             target={target}
             theme={theme}
@@ -508,11 +485,9 @@ function LegendChip({
   selected,
   disabled,
   soldOut,
-  soldOutLabel,
   allPrices = false,
-  label,
   money,
-  offerName,
+  spoken,
   was,
   color,
   theme,
@@ -529,13 +504,11 @@ function LegendChip({
    * off with the chip they put it on with.
    */
   readonly soldOut: boolean;
-  readonly soldOutLabel?: string;
   /** The pinned first chip: the band's own ground, no colour key, never struck. */
   readonly allPrices?: boolean;
-  readonly label: string;
   readonly money: string;
-  /** The ticket offer that sets the price; read out, not drawn. */
-  readonly offerName?: string;
+  /** What a screen reader says: the name, the price and the offer that sets it. */
+  readonly spoken: string;
   /** The price before that offer, struck through beside the price now. */
   readonly was?: string;
   readonly color: string;
@@ -575,9 +548,7 @@ function LegendChip({
       : blendSeatLayerPickerColor(color, theme.colors.surface, dotWash, color);
   return (
     <Pressable
-      accessibilityLabel={[
-        label, ...(allPrices ? [] : [money]), offerName, soldOut ? soldOutLabel : undefined,
-      ].filter(Boolean).join(', ')}
+      accessibilityLabel={spoken}
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
       disabled={disabled}

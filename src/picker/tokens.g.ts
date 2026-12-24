@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: fd5d428c135b768d57a3eccf33c4520bc782960b99f2d290b0a66c2ba8dfcd98
+// Canonical token input SHA-256: c3843fafced2cbe1b4bb5913223f3d35c07d4a080c5359e55df9f2d72b22d3d2
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'fd5d428c135b768d57a3eccf33c4520bc782960b99f2d290b0a66c2ba8dfcd98' as const;
+export const seatLayerPickerTokenSourceSha256 = 'c3843fafced2cbe1b4bb5913223f3d35c07d4a080c5359e55df9f2d72b22d3d2' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -499,6 +499,7 @@ export const seatLayerPickerTokens = {
     "fitWholeVenue": "Show whole venue",
     "flat2dMap": "Flat 2D map",
     "floorWord": "Floor",
+    "free": "Free",
     "fromPrice": "From {price}",
     "generalAdmission": "General admission",
     "guestChoiceClosed": "Seat choice isn’t open right now.",
@@ -594,6 +595,7 @@ export const seatLayerPickerTokens = {
     "salesClosedPill": "Sales are closed",
     "salesClosedToast": "Sales are closed for this event.",
     "savedSeatsNotRestored": "Your earlier seats could not be restored. Please choose again.",
+    "seatCategories": "Seat categories",
     "seatHeldForRenewal": "One of these seats is kept for a season ticket holder who can still renew it. Choose another seat.",
     "seatIdentity": "{parts}",
     "seatJustTakenByAnother": "Seat {label} was just taken by another buyer.",

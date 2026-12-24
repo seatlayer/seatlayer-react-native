@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SeatLayerError } from '../../src/errors';
-import { formatSeatLayerPickerCompactMoney } from '../../src/picker/format';
+import { formatSeatLayerPickerMoney } from '../../src/picker/format';
 import type { CategoryTier, SelectedSeat } from '../../src/types';
 import { SeatLayerPickerAdaptiveLayout } from '../../src/picker/SeatLayerPickerAdaptiveLayout';
 import { SeatLayerPickerHoldCountdown } from '../../src/picker/SeatLayerPickerHoldCountdown';
@@ -16,6 +16,7 @@ import {
 } from '../../src/picker/SeatLayerPickerMapButtons';
 import type { SeatLayerPickerController } from '../../src/picker/controller';
 import type { SeatLayerPickerScopeValue } from '../../src/picker/SeatLayerPickerScope';
+import { decodeSeatLayerPickerSnapshot } from '../../src/picker/decode';
 import { createSeatLayerPickerStringResolver } from '../../src/picker/locale';
 import {
   reduceSeatLayerPickerPresentationState,
@@ -38,6 +39,7 @@ import {
 
 import { FixtureScopeProvider } from './FixtureScopeProvider';
 import { NeutralMapSurface } from './NeutralMapSurface';
+import { pricesHall, pricesSnapshot } from './prices';
 import { suiteAsk } from './suiteRequest';
 
 /** Fixed dimensions keep component rendering deterministic in automated tests. */
@@ -95,6 +97,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'table-card',
   'notes-card',
   'offer',
+  'prices',
   'suite-card',
   'suite-form',
   'suite-sent',
@@ -132,6 +135,9 @@ const fixtureOffer = Object.freeze({
   detail: 'Seats at this price are limited.',
   detailLabel: 'How the Early bird offer works',
 });
+
+/** One category for every kind of price: a spread, a free one, whole suites beside seats, suites on request, none. */
+const fixturePriceCategories = decodeSeatLayerPickerSnapshot(pricesSnapshot(pricesHall))!.categories;
 
 const fixtureFloors = Object.freeze([
   Object.freeze({ id: 'ground', name: 'Ground floor', level: 0 }),
@@ -390,6 +396,7 @@ function scenarioSeats(
     fixtureSeat(3, { categoryKey: 'premium', price: 165, rowLabel: 'T24' }),
     fixtureSeat(4, { categoryKey: 'gallery', price: 70, rowLabel: 'G1', sectionLabel: 'Gallery Tables' }),
   ]);
+  if (scenario === 'prices') return Object.freeze([fixtureSeat(1, { categoryKey: 'balcony', price: 0, sectionLabel: 'Balcony' })]);
   if (scenario === 'venue-3d') {
     return Object.freeze([fixtureSeat(1), fixtureSeat(2), fixtureSeat(3)]);
   }
@@ -409,7 +416,7 @@ function fixtureSnapshot(
   const selection = scenarioSeats(scenario, tierId);
   const cartLines = Object.freeze(selection.map(fixtureCartLine));
   const overview = scenario === 'overview' || scenario === 'best-seats' || scenario === 'loading' ||
-    scenario === 'error' || scenario === 'empty' || scenario === 'general-admission';
+    scenario === 'error' || scenario === 'empty' || scenario === 'general-admission' || scenario === 'prices';
   const floors = scenario === 'floors' || scenario === 'wide'
     ? fixtureFloors
     : Object.freeze([fixtureFloors[0]!]);
@@ -454,6 +461,8 @@ function fixtureSnapshot(
       ? Object.freeze([fixtureGoldCategory])
       : scenario === 'offer'
       ? fixtureOfferCategories
+      : scenario === 'prices'
+      ? fixturePriceCategories
       : scenario === 'price-gone'
       ? Object.freeze(fixtureCategories.map((category, index) =>
         Object.freeze({ ...category, free: index < 2 ? 0 : category.available })))
@@ -683,6 +692,14 @@ function fixtureScope(
     themeMode: mode,
     organizerBranding: snapshot.branding,
   });
+  const strings = createSeatLayerPickerStringResolver({
+    locale: locale ?? (rtl ? 'ar' : 'en'),
+    ...(scenario === 'long-copy' ? { overrides: {
+      accessibility: 'Accessibility, colour and visibility preferences',
+      fitVenue: 'Fit the complete venue to the available screen',
+      holdAndCheckout: 'Hold these selected places and continue securely',
+    } } : {}),
+  });
   const expanded = scenario === 'cart-expanded' || scenario === 'cart-dense' || scenario === 'best-seats' ||
     scenario === 'hold-lapse' || scenario === 'action-error' || scenario === 'offer';
   const overview = snapshot.map.rung !== 'seats';
@@ -701,15 +718,8 @@ function fixtureScope(
     resolvedTheme: theme,
     styles: Object.freeze({}),
     pricing: undefined,
-    formatMoney: (amount: number, currency: string) => formatSeatLayerPickerCompactMoney(amount, currency),
-    strings: createSeatLayerPickerStringResolver({
-      locale: locale ?? (rtl ? 'ar' : 'en'),
-      ...(scenario === 'long-copy' ? { overrides: {
-        accessibility: 'Accessibility, colour and visibility preferences',
-        fitVenue: 'Fit the complete venue to the available screen',
-        holdAndCheckout: 'Hold these selected places and continue securely',
-      } } : {}),
-    }),
+    formatMoney: (amount: number, currency: string) => formatSeatLayerPickerMoney(amount, currency, undefined, undefined, undefined, strings.translate('free')),
+    strings,
     presentation: Object.freeze({
       ...seatLayerPickerInitialPresentationState,
       sheet: expanded ? 'expanded' : 'collapsed',

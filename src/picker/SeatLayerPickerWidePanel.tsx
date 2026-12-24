@@ -6,6 +6,7 @@ import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { SeatLayerPickerOfferBanner } from './SeatLayerPickerOfferBanner';
+import { seatLayerPickerAllFree } from './priceLines';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { SeatLayerPickerWideSummary } from './SeatLayerPickerWideSummary';
@@ -49,7 +50,9 @@ export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): 
   const above = <>
     {scope.snapshot?.offer === undefined ? null : <View style={styles.wideOffer}><SeatLayerPickerOfferBanner /></View>}
     {props.legend ? <>
-      <SeatLayerPickerWidePanelHeading>{scope.strings.translate('ticketPrices')}</SeatLayerPickerWidePanelHeading>
+      <SeatLayerPickerWidePanelHeading>{scope.strings.translate(
+        seatLayerPickerAllFree(scope.snapshot) ? 'seatCategories' : 'ticketPrices',
+      )}</SeatLayerPickerWidePanelHeading>
       {props.legend}
     </> : null}
     {props.floors ? <View style={styles.wideFloors}>{props.floors}</View> : null}

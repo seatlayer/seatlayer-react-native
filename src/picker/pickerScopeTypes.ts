@@ -47,7 +47,7 @@ export interface SeatLayerPickerScopeValue {
   readonly resolvedTheme: SeatLayerPickerThemeData;
   readonly styles: SeatLayerPickerThemeStyles;
   readonly pricing?: SeatLayerPickerPricing;
-  /** Formats every amount in scoped native chrome through the same host policy. */
+  /** Formats every amount in scoped native chrome through the same host policy. 0 reads "Free" without a host formatter. */
   readonly formatMoney: (amount: number, currency: string) => string;
   /** Immutable native-chrome wording resolved for the active locale. */
   readonly strings: SeatLayerPickerStringResolver;
