@@ -19,6 +19,7 @@ export type SeatLayerPickerPartName =
   | 'confirmCard'
   | 'generalAdmissionPrompt'
   | 'tablePrompt'
+  | 'suiteRequest'
   | 'cartList'
   | 'cartSheet'
   | 'venue3D'
@@ -60,6 +61,12 @@ export interface SeatLayerPickerBuilders {
   readonly confirmCard?: SeatLayerPickerPartBuilder;
   readonly generalAdmissionPrompt?: SeatLayerPickerPartBuilder;
   readonly tablePrompt?: SeatLayerPickerPartBuilder;
+  /**
+   * The card of a suite that buyers ask the organizer for. It reads the
+   * controller's `getSuiteRequest`, sends the answers with `sendSuiteRequest`
+   * and leaves with `dismissSuiteRequest`.
+   */
+  readonly suiteRequest?: SeatLayerPickerPartBuilder;
   readonly cartList?: SeatLayerPickerPartBuilder;
   readonly selectionTray?: SeatLayerPickerPartBuilder;
   readonly cartSheet?: SeatLayerPickerPartBuilder;
@@ -90,6 +97,7 @@ const aliases: Readonly<Record<SeatLayerPickerPartName, readonly string[]>> = Ob
   confirmCard: Object.freeze(['confirmCard', 'seatConfirmation']),
   generalAdmissionPrompt: Object.freeze(['generalAdmissionPrompt']),
   tablePrompt: Object.freeze(['tablePrompt']),
+  suiteRequest: Object.freeze(['suiteRequest']),
   cartList: Object.freeze(['cartList', 'selectionTray']),
   cartSheet: Object.freeze(['cartSheet']),
   venue3D: Object.freeze(['venue3D']),

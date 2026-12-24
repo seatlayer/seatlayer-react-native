@@ -169,6 +169,7 @@ export {
 } from './picker/waitingLine';
 export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
 export {
+  seatLayerSuiteRequestCapability,
   seatLayerTicketOfferCapability,
   seatLayerVenuePlacesCapability,
   seatLayerWaitingLineCapability,
@@ -176,6 +177,14 @@ export {
 } from './bridge/protocol';
 export { seatLayerPriceOfferOf, type SeatLayerTicketOffer } from './picker/offer';
 export type { SeatLayerPickerSuite } from './picker/suites';
+export type {
+  SeatLayerPickerSuiteRequest,
+  SeatLayerSuiteRequestAnswer,
+  SeatLayerSuiteRequestAnswers,
+  SeatLayerSuiteRequestField,
+  SeatLayerSuiteRequestForm,
+} from './picker/suiteRequest';
+export { useSeatLayerSuiteRequest } from './picker/suiteRequestHooks';
 export {
   SeatLayerPickerLineNote,
   type SeatLayerPickerLineNoteProps,
@@ -339,6 +348,10 @@ export {
   type SeatLayerConfirmCardInsets,
   type SeatLayerConfirmCardProps,
 } from './picker/SeatLayerConfirmCard';
+export {
+  SeatLayerSuiteRequestCard,
+  type SeatLayerSuiteRequestCardProps,
+} from './picker/SeatLayerSuiteRequestCard';
 export {
   SpotlightGlass,
   seatLayerPickerSpotlightAnchor,

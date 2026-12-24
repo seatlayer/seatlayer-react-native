@@ -18,7 +18,9 @@ const update = process.env.UPDATE_KNOWN === '1';
 const found: Counts = {};
 
 /** Where the picker asks over the map, what is under it is out of reach. */
-const asking = new Set(['confirmation', 'table-card', 'notes-card', 'general-admission', 'variable-table']);
+const asking = new Set([
+  'confirmation', 'table-card', 'notes-card', 'general-admission', 'variable-table', 'suite-form', 'suite-sent',
+]);
 
 for (const screen of [...upright, ...sideways]) {
   test(`layout ${screen.name}`, async ({ page }) => {

@@ -3,7 +3,8 @@ import { act, create } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
-  ActivityIndicator: 'ActivityIndicator', Image: 'Image', Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', StatusBar: 'StatusBar', Text: 'Text', View: 'View',
+  ActivityIndicator: 'ActivityIndicator', Image: 'Image', Keyboard: { addListener: () => ({ remove: () => undefined }), dismiss: () => undefined }, KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', StatusBar: 'StatusBar', Text: 'Text', TextInput: 'TextInput', View: 'View',
   Animated: {
     View: 'AnimatedView',
     Text: 'AnimatedText',
@@ -31,6 +32,7 @@ import { SeatLayerPickerAdaptiveLayout } from '../src/picker/SeatLayerPickerAdap
 import { SeatLayerCartSheet } from '../src/picker/SeatLayerCartSheet';
 import { SeatLayerBestSeatsForm } from '../src/picker/SeatLayerBestSeatsForm';
 import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
+import { SeatLayerSuiteRequestCard } from '../src/picker/SeatLayerSuiteRequestCard';
 import { SeatLayerSeatPanoramaChrome } from '../src/picker/SeatLayerSeatPanoramaChrome';
 import { SeatLayerVenue3DChrome } from '../src/picker/SeatLayerVenue3DChrome';
 import { SeatLayerPickerAccessibilityFilters } from '../src/picker/accessibility';
@@ -145,6 +147,12 @@ describe('deterministic native picker visual fixtures', () => {
     const table = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'variable-table' }));
     expect(table.root.findAllByType(SeatLayerPickerTablePrompt)).toHaveLength(1);
     expect(table.root.findAllByProps({ accessibilityRole: 'adjustable' })).toHaveLength(1);
+
+    const suite = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'suite-form' }));
+    expect(suite.root.findAllByType(SeatLayerSuiteRequestCard)).toHaveLength(1);
+    expect(suite.root.findAllByType('TextInput' as never)).toHaveLength(4);
+    const sent = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'suite-sent' }));
+    expect(sent.root.findAllByProps({ testID: 'seatLayerSuiteFormSent' }).length).toBeGreaterThan(0);
 
     const wide = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'wide' }));
     expect(wide.root.findByProps({ testID: 'seatlayer-visual-fixture-light-wide' }).props.style).toEqual(expect.arrayContaining([

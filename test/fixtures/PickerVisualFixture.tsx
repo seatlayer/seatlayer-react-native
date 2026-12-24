@@ -25,6 +25,8 @@ import {
   type SeatLayerPickerPromptKind,
 } from '../../src/picker/presentationState';
 import { SeatLayerPickerPromptOwnership } from '../../src/picker/promptOwnership';
+import { decodeSeatLayerPickerSuiteRequest } from '../../src/picker/suiteRequest';
+import { seatLayerSuiteFormOf } from '../../src/picker/suiteRequestFormState';
 import { resolveSeatLayerPickerTheme, type SeatLayerResolvedThemeMode } from '../../src/picker/theme';
 import {
   seatLayerPickerSnapshotSchema,
@@ -36,6 +38,7 @@ import {
 
 import { FixtureScopeProvider } from './FixtureScopeProvider';
 import { NeutralMapSurface } from './NeutralMapSurface';
+import { suiteAsk } from './suiteRequest';
 
 /** Fixed dimensions keep component rendering deterministic in automated tests. */
 export const seatLayerVisualFixtureWidth = 390;
@@ -92,6 +95,9 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'table-card',
   'notes-card',
   'offer',
+  'suite-card',
+  'suite-form',
+  'suite-sent',
   'wide',
   'rtl',
 ] as const);
@@ -200,6 +206,10 @@ const fixtureSilverCategory = Object.freeze({
   notForSale: false,
   tiers: Object.freeze([]),
 });
+
+/** A suite the organizer sells on request, and the buyer has pressed. */
+const fixtureSuite = decodeSeatLayerPickerSuiteRequest(suiteAsk({ categoryKey: 'premium' }))!;
+const suiteScenarios: ReadonlySet<SeatLayerVisualFixtureScenario> = new Set(['suite-card', 'suite-form', 'suite-sent']);
 
 interface FixtureFilterState {
   readonly categoryKeys: readonly string[];
@@ -586,6 +596,7 @@ function fixtureScope(
   );
   const seatView = immersiveValidation?.state.seatView ?? fixtureSeatView(scenario);
   const gaCandidate = scenario === 'general-admission' ? fixtureGACandidate : undefined;
+  const suite = suiteScenarios.has(scenario) ? fixtureSuite : null;
   const mapController = {
     isReady: true,
     supportsPickerCapability: () => true,
@@ -605,6 +616,11 @@ function fixtureScope(
     subscribeSeatRetap: () => noOp,
     subscribeBooked: () => noOp,
     getBookedHandoff: () => undefined,
+    getSuiteRequest: () => suite,
+    subscribeSuiteRequest: () => noOp,
+    sendSuiteRequest: async () => ({ sent: true, nameText: null, emailText: null, messageText: null }),
+    dismissSuiteRequest: asyncNoOp,
+    leaveSuiteRequestByPress: noOp,
     getCheckoutHandoff: () => undefined,
     supportsFloorStack: true,
     supportsViewportInsets: true,
@@ -658,6 +674,11 @@ function fixtureScope(
     undoRemoveCartLine: asyncNoOp,
     selectObjects: asyncNoOp,
   } as unknown as SeatLayerPickerController;
+  if (suite !== null && scenario !== 'suite-card') {
+    const form = seatLayerSuiteFormOf(controller);
+    form?.open();
+    if (scenario === 'suite-sent') void form?.send({ emitHaptic: noOp, strings: createSeatLayerPickerStringResolver({}) });
+  }
   const theme = resolveSeatLayerPickerTheme({
     themeMode: mode,
     organizerBranding: snapshot.branding,

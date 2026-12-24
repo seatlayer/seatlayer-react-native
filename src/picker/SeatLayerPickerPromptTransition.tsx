@@ -28,6 +28,8 @@ export interface SeatLayerPickerPromptTransitionProps {
    * this is what happens when it cannot. Without it such a tap does nothing.
    */
   readonly onOutsidePress?: () => void;
+  /** The map beside the prompt keeps its touches. The prompt reports the place it takes itself. */
+  readonly mapStaysLive?: boolean;
 }
 
 type TransitionState = Readonly<{ current: ReactNode | null; currentKey: string | number | null; outgoing: ReactNode | null }>;
@@ -39,6 +41,7 @@ const promptScale = 0.965;
 export function SeatLayerPickerPromptTransition({
   anchor = 'centre',
   bottomInset = 0,
+  mapStaysLive = false,
   onOutsidePress,
   prompt,
   promptKey,
@@ -48,7 +51,7 @@ export function SeatLayerPickerPromptTransition({
 }: SeatLayerPickerPromptTransitionProps): React.ReactElement {
   // The raised prompt layer is native chrome over the map: it reports its own
   // rectangle so the runtime stops routing touches under it (§2.4).
-  const blocked = useSeatLayerPickerBlockedRegion(prompt !== null);
+  const blocked = useSeatLayerPickerBlockedRegion(prompt !== null && !mapStaysLive);
   const reducedMotion = useSeatLayerPickerReducedMotion();
   const [surfaces, setSurfaces] = useState<TransitionState>(() => (
     prompt === null ? empty : { current: prompt, currentKey: promptKey, outgoing: null }
@@ -108,7 +111,7 @@ export function SeatLayerPickerPromptTransition({
   const present = surfaces.current !== null || surfaces.outgoing !== null;
   const interactive = prompt !== null;
   const outsideAnswer = useRef<(() => void) | undefined>(undefined);
-  const outside = interactive ? onOutsidePress : undefined;
+  const outside = interactive && !mapStaysLive ? onOutsidePress : undefined;
   const surfaceStyle = anchor === 'foot'
     ? [styles.surface, styles.footSurface, {
       paddingBottom: restInset + Math.max(0, bottomInset),
@@ -121,10 +124,10 @@ export function SeatLayerPickerPromptTransition({
       if (sessionRef.current !== sessionId) return;
       const next = event.nativeEvent.layout.height;
       if (typeof next === 'number' && Number.isFinite(next)) setHeight(Math.max(0, next));
-    }} pointerEvents={interactive ? 'auto' : 'none'} ref={blocked.ref as never} style={[styles.root, { backgroundColor: present ? scrimColor : 'transparent' }]}>
+    }} pointerEvents={!interactive ? 'none' : mapStaysLive ? 'box-none' : 'auto'} ref={blocked.ref as never} style={[styles.root, { backgroundColor: present ? scrimColor : 'transparent' }]}>
       {outside === undefined ? null : <SeatLayerPickerPromptOutside onPress={() => (outsideAnswer.current ?? outside)()} promptKey={promptKey} />}
       {surfaces.outgoing === null ? null : <Animated.View pointerEvents="none" style={[surfaceStyle, exitStyle(exit, height * promptProjectionRatio)]}>{surfaces.outgoing}</Animated.View>}
-      {surfaces.current === null ? null : <Animated.View pointerEvents={outside === undefined ? 'auto' : 'box-none'} style={[surfaceStyle, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
+      {surfaces.current === null ? null : <Animated.View pointerEvents={outside === undefined && !mapStaysLive ? 'auto' : 'box-none'} style={[surfaceStyle, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
     </View>
     </SeatLayerPickerOutsideAnswerContext.Provider>
   );

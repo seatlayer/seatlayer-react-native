@@ -17,13 +17,19 @@ export function seatLayerPickerPromptOrientations(
     ? ['landscape', 'landscape-left', 'landscape-right'] : undefined;
 }
 
-/** Shared modal shell: every Android request-close enters the scope back ladder. */
+/** Shared modal shell: every Android request-close enters the scope back ladder, or `onBack`. */
 export function SeatLayerPickerPromptModal({
   visible,
   children,
+  onBack,
+  onShow,
 }: {
   readonly visible: boolean;
   readonly children: ReactNode;
+  /** The system's Back, for a surface that is a step of its own. */
+  readonly onBack?: () => void;
+  /** The modal is on screen; a field can take the keyboard from here on. */
+  readonly onShow?: () => void;
 }): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const orientations = seatLayerPickerPromptOrientations(useWindowDimensions());
@@ -36,7 +42,8 @@ export function SeatLayerPickerPromptModal({
       visible={visible}
       accessibilityViewIsModal
       {...(orientations === undefined ? {} : { supportedOrientations: orientations })}
-      onRequestClose={() => { void scope.back(); }}
+      {...(onShow === undefined ? {} : { onShow })}
+      onRequestClose={onBack ?? (() => { void scope.back(); })}
     >
       <SeatLayerPickerScopeReprovider>{children}</SeatLayerPickerScopeReprovider>
     </Modal>

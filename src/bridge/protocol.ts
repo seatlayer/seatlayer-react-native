@@ -84,3 +84,10 @@ export const seatLayerWaitingLineEvent = 'picker.line';
 export const seatLayerJoinLineCommand = 'picker.joinLine';
 /** A message the page asks the shell to show for a moment. */
 export const seatLayerPickerNoticeEvent = 'picker.notice';
+/**
+ * A suite without a price, which buyers ask the organizer for. The page sends
+ * `suite.ask` for a press on one only where `init.config.askForSuites` is true.
+ */
+export const seatLayerSuiteRequestCapability = 'suite-ask-v1';
+export const seatLayerSuiteAskEvent = 'suite.ask';
+export const seatLayerRequestSuiteCommand = 'picker.requestSuite';

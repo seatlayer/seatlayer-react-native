@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { AppState, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { SeatLayerRenderer } from '../SeatLayerRenderer';
@@ -24,6 +24,7 @@ import {
 import { seatLayerHostPricesPayload } from './hostPricing';
 import { useSeatLayerHostPricingSync } from './hostPricingSync';
 import { useSeatLayerPickerMapReader } from './mapReader';
+import { SeatLayerSuiteAskingContext, seatLayerSuiteAskingConfig } from './suiteAsking';
 
 export interface SeatLayerPickerChartProps {
   readonly style?: StyleProp<ViewStyle>;
@@ -40,13 +41,15 @@ function PickerChartInstance({
 }: SeatLayerPickerChartProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const bootRef = useRef<SeatLayerPickerChartBootResult | undefined>(undefined);
+  const askForSuites = useContext(SeatLayerSuiteAskingContext);
   const lostError = scope.controller.getPageLostError?.();
   if (lostError !== undefined) return <PickerChartBootError scope={scope} style={style} error={lostError} />;
   if (bootRef.current === undefined) {
     const prices = seatLayerHostPricesPayload(scope.pricing);
+    const config = seatLayerSuiteAskingConfig(scope.bridgeConfig, askForSuites);
     bootRef.current = tryCreateSeatLayerPickerChartBoot(
       scope.configuration,
-      prices === null ? scope.bridgeConfig : { ...scope.bridgeConfig, pricing: prices },
+      prices === null ? config : { ...config, pricing: prices },
       scope.resolvedTheme.mapTheme as JsonObject,
       scope.resolvedTheme.themeMode,
       scope.readOnly,

@@ -144,6 +144,14 @@ A seat of a **whole suite** opens one card for all of it: the suite's name and
 its number of guests, `Whole suite` with the price of the whole suite, where
 its seats are, what comes with it, and `Add suite`.
 
+A **suite sold on request** has no price: its card says `Price on request`, and its
+button, `Ask for this suite`, opens a form with a name, an email address, a phone
+number and a message. On a phone the form is a sheet over the keyboard, on a tablet
+a dialog in the middle. What is wrong with a field stands under it, and the buyer's
+words stay. `Back` brings the card again. Once the request is sent the form says
+that the organizer answers by email. Nothing joins the cart. The map stays bright
+behind the card, and a tap on another seat closes it and opens that seat's card.
+
 ## 6. Tapping a carted seat again
 
 The same card comes up in its **Remove** state — failure colour, a bin rather

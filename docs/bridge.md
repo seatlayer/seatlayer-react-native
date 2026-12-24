@@ -80,6 +80,22 @@ An event can sell a section as one: all of its seats go to one buyer.
   its hold when it has one. `picker.deselectObjects` gives back only a suite
   that is not held yet.
 
+### A suite without a price: `suite-ask-v1`
+
+An organizer can let buyers ask for a suite instead of selling it online. The page
+says so only to an app that starts it with `init.config.askForSuites: true`;
+without that a press on such a suite does nothing.
+
+- `evt suite.ask` carries `{ suite }` for a press on one, and the page lights all
+  of its seats. It has the words of the card and, in `form`, those of the form
+  that asks for it, ready to print. `seatId` is the seat that was pressed.
+- `cmd picker.requestSuite` with `{ suiteId, name, email, phone, message }` asks the
+  organizer. It answers `{ sent: true }`, or `{ sent: false, fields, messageText }`
+  with what is wrong with `name` or `email` in `fields`.
+- `picker.deselectObjects` with one of its seats takes the light off it. Another
+  suite without a price does that by itself.
+- It is in no selection and in no cart, and no limit counts it.
+
 ### The first view: `first-view-v1`
 
 `init.config.initialBuyerView` is `"map"`, `"venue3d"`, or `"chart"` for the view

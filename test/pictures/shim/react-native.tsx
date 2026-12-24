@@ -122,6 +122,21 @@ export const Text = forwardRef<unknown, AnyProps>(function ScaledText(props, ref
   );
 });
 
+/** A field grows with the system text size, as Text does. */
+export const TextInput = forwardRef<unknown, AnyProps>(function ScaledInput(props, ref) {
+  const { cursorColor: _cursorColor, selectionColor: _selectionColor, submitBehavior: _submitBehavior, underlineColorAndroid: _line, ...rest } = props;
+  const style = directed(props.style);
+  const size = typeof style.fontSize === 'number' ? style.fontSize : 14;
+  return (
+    <Web.TextInput
+      {...(rest as object)}
+      ref={ref as never}
+      style={{ ...style, fontFamily: picturesSetup.fontFamily, fontSize: size * picturesSetup.fontScale } as never}
+    />
+  );
+});
+export const KeyboardAvoidingView = wrap(Web.KeyboardAvoidingView as React.ElementType);
+
 export const Animated = {
   ...Web.Animated,
   Image: Web.Animated.createAnimatedComponent(Image as never),

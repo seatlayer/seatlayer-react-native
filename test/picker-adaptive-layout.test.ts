@@ -34,6 +34,7 @@ vi.mock('../src/picker/SeatLayerConfirmCard', () => ({
   SeatLayerConfirmCard: 'confirm',
   seatLayerPickerConfirmCardRoom: (mapHeight: number, chromeTop: number, dock: number) => ({ mapHeight, chromeTop, dock }),
 }));
+vi.mock('../src/picker/SeatLayerSuiteRequestCard', () => ({ SeatLayerSuiteRequestCard: 'suite-request' }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
 vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
