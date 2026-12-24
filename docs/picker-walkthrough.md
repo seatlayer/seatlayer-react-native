@@ -224,11 +224,16 @@ The designed full states are:
 | --- | --- |
 | Sold out | An overlay saying so, over the map. |
 | Sales closed | A statement in the tray, and a pill in the header — not an error and not a toast. |
-| Buyer session expired or unavailable | An access panel with its own retry, over a veiled picker. |
+| Buyer session expired or unavailable, or sales paused | An access panel with its own retry, over a veiled picker. |
 | Hold lapsed | A counted sentence with an action, matching what the toast said. |
 | Seats already in checkout | `Your seats are already in checkout`, with `Release and change seats` — which gives the hold back so the seats go on sale again and the buyer picks afresh. The cart line keeps its `×` throughout. |
 | A second hold on a picker-owned one | `Your seats are already held`, with the way on to checkout. |
 | Booked | `You're all set`, with the seat list and a way back — shown after your server has booked and you call `controller.markBooked`, not when the hold was handed over. `showBookedOverlay: false` keeps it down for a host with its own confirmation screen; `onBooked` fires either way. |
+
+Each of them but the sold-out and sales-closed statements can be your own:
+`builders.accessPanel`, `builders.holdLapse`, `builders.actionError` and
+`builders.bookedOverlay`, and `builders.toast` for the messages on the map. The
+README lists every part.
 
 ## 9. Accessibility
 

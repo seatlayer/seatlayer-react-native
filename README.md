@@ -375,9 +375,10 @@ The customization layers have distinct ownership:
 - `styles` provides 62 typed, aesthetic-only slots. Colour, type, borders,
   radii, shadows, and opacity may change; SDK-owned placement, safe areas,
   viewport insets, and 44-point minimum targets remain intact.
-- `builders` replaces any of 26 complete parts (29 builder keys, three of them
-  alternative names) and receives the live scope plus `defaultChild`. Use a
-  builder when structure or placement must change.
+- `builders` replaces, wraps or removes any of 29 complete parts (32 builder
+  keys, three of them alternative names) and receives the live scope plus
+  `defaultChild`. Use a builder when structure or placement must change. See
+  [The parts you can replace](#the-parts-you-can-replace).
 
 An app that wants the picker set in its own typeface passes
 `themeOptions.theme.fontFamily` and loads the face itself (with `expo-font`,
@@ -465,6 +466,62 @@ with two or more.
 
 **Telemetry.** `configuration={{ event, telemetry: false }}` stops the map page
 sending SeatLayer its load and error reports. `onChartLoad` is still called.
+
+#### The parts you can replace
+
+A builder gets the ready-made part as `defaultChild`. Return it inside your own
+view to wrap it, leave it out to replace it, and return `null` to remove it.
+
+```tsx
+builders={{
+  checkoutBar: ({ defaultChild }) => <Framed>{defaultChild}</Framed>,
+  error: ({ scope }) => <MyError onAgain={() => scope.retry()} />,
+  toast: () => null,
+}}
+```
+
+| Builder | Phone | Wide | The part |
+| --- | --- | --- | --- |
+| `header` | yes | yes | The bar at the top, with the hold's clock and the way out. |
+| `holdCountdown` | yes | yes | The hold's clock in the ready-made header. |
+| `legend` or `priceRail` | yes | yes | The prices: chips over a phone's map, a list in the side panel. |
+| `map` or `chart` | yes | yes | The map itself. |
+| `mapControls` | yes | yes | The buttons on the map. |
+| `accessibilityFilters` | yes | yes | The accessibility button, one of `mapControls`. |
+| `floorSelector` | yes | in 3D | The level button on the map. With `chrome.floorStrip: false` the wide layout has it on the flat map too. |
+| `floorStrip` | yes | yes | The strip of levels. Your own is drawn on a phone too, where the ready-made one needs `chrome.floorStrip: true`. |
+| `sectionNavigator` | no | yes | The list of sections. Your own needs no option. |
+| `dockBar` | yes | yes | The bar of the section the buyer is in. It needs `chrome.showDockBar: true`, your own too. |
+| `venue3D` | yes | yes | The controls over the 3D venue. |
+| `seatViewChrome` | yes | yes | The frame around the view from a seat. |
+| `seatConfirmation` | without `confirmCard` | yes | The card that asks about a seat to add. |
+| `confirmCard` | yes | to remove a seat | The card that asks about a seat, to add or to remove. The wide layout asks about a seat to add with `seatConfirmation`. |
+| `generalAdmissionPrompt` | yes | yes | How many tickets for a standing area. |
+| `tablePrompt` | yes | yes | How many guests at a table. |
+| `suiteRequest` | yes | yes | The card of a suite sold on request. |
+| `cartSheet` | yes | no | A phone's whole cart, with the five parts below in it. The wide layout has a side panel, whose parts are replaced one by one. |
+| `cartList` or `selectionTray` | yes | yes | The tickets in the cart. |
+| `bestAvailable` | yes | yes | The best-seats form, while the cart is empty. |
+| `checkoutBar` | yes | yes | The checkout button. On a phone with an empty cart it opens the best-seats form. |
+| `holdLapse` | yes | yes | The notice that a hold ran out. `scope.reselectHoldLapse()` takes the seats back, `scope.dismissHoldLapse()` puts it away. |
+| `actionError` | yes | yes | What a refused action says. `scope.clearError()` puts it away. |
+| `toast` | yes | yes | The short messages on the map. Wrap or remove them: the text itself is not handed over. Removed, they are not said to a screen reader either. |
+| `loading` | yes | yes | The picture while the map loads. |
+| `error` | yes | yes | The map did not load. |
+| `empty` | yes | yes | Nothing is on sale. An event that is sold out has a statement of its own, which has no builder. |
+| `accessPanel` | yes | yes | Why the map is closed to this buyer: the access ran out, was taken back or could not be checked, or sales are paused. `snapshot.accessStatus` and `snapshot.accessReason` say which. |
+| `bookedOverlay` | yes | yes | The thank-you after a completed sale. `controller.getBookedHandoff()` has the sale, `controller.dismissBookedOverlay()` gives the map back. |
+
+What a builder returns is drawn while the option that shows its part is on, and
+for a part that comes and goes only while it is up. `holdCountdown`, `holdLapse`,
+`actionError` and, in the wide layout, `cartList` are drawn at other times too:
+read the scope in them, and return `null` where it has nothing to say.
+
+**Loading the map again.** `scope.retry()` and `controller.retry()` open the page
+afresh, from an error view, an access panel or a paused panel of your own, and in
+a layout of your own as well. Pressed twice, they still open one page. While the
+phone is offline the ready-made error view also tries again by itself; your own
+has to do that itself.
 
 ### 3. Compose a custom layout
 
@@ -555,6 +612,8 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `subscribeNotice(listener)` | A message of the page to show for a moment: `{ message, tone }`. |
 | `subscribeBooked(listener)` | Fires once per sale, with the handoff that became it. |
 | `getCheckoutHandoff()` / `getBookedHandoff()` | The handoff this picker made, and the one the page said is booked. |
+| `dismissBookedOverlay()` | Puts "You're all set" away, so the map is there again. `getBookedHandoff()` has no sale after it. |
+| `retry()` | Loads the map again in a new page. The scope's `retry()` is the same. |
 | `releaseHandoffAndChangeSeats()` | Gives a handed-off hold back so the seats go on sale again and the buyer picks afresh. Answers `false` where there is no handoff or the runtime does not offer the reject. |
 | `releasePickerOwnedHold()` | Releases a picker-owned hold after earlier queued mutations have settled. |
 | `refreshAvailability()` / `holdSelection({ ttlMs })` | Re-reads live availability; holds the current selection. |

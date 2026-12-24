@@ -24,10 +24,8 @@ import {
   seatLayerPickerUnanswered,
   type SeatLayerPickerReloadHold,
 } from './pageRecovery';
-import {
-  SeatLayerPickerBookedDetector,
-  seatLayerPickerHoldOwnershipStore,
-} from './holdOwnership';
+import { SeatLayerPickerBookedSale, type SeatLayerPickerBookedListener } from './bookedSale';
+import { seatLayerPickerHoldOwnershipStore } from './holdOwnership';
 import {
   decodeSeatLayerPickerAccessibleSectionStep,
   decodeSeatLayerPickerFrameSeatResult,
@@ -75,9 +73,7 @@ export type SeatLayerPickerSeatRetapListener = (
   seat: SeatLayerPickerSelectedSeat,
 ) => void;
 
-export type SeatLayerPickerBookedListener = (
-  handoff: SeatLayerPickerCheckoutHandoff,
-) => void;
+export type { SeatLayerPickerBookedListener } from './bookedSale';
 
 function badPayload(message: string): SeatLayerError {
   return new SeatLayerError('bad_payload', message);
@@ -146,6 +142,7 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     readonly mapTheme: SeatLayerPickerMapTheme | null | undefined;
   } | undefined;
   private readonly reloadListeners = new Set<() => void>();
+  private reloadFlight: Promise<void> | undefined;
   private availabilityRefreshFlight: Promise<SeatLayerPickerLifecycleResult | undefined> | undefined;
   private readonly chartLoads = new SeatLayerPickerChartLoadSubscriptions(
     () => this.mapController.isReady &&
@@ -153,8 +150,7 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
       this.mapController.supportsPickerEvent('telemetry.chartLoad'),
   );
   private readonly seatRetapListeners = new Set<SeatLayerPickerSeatRetapListener>();
-  private readonly booked = new SeatLayerPickerBookedDetector();
-  private readonly bookedListeners = new Set<SeatLayerPickerBookedListener>();
+  private readonly booked = new SeatLayerPickerBookedSale();
   private readonly connectionWatch = new SeatLayerConnectionWatch();
   /** Where the card's seat is on screen, every camera frame (`seat-focus-point-v1`). */
   readonly focusPoints = new SeatLayerPickerFocusPoints(this.mapController);
@@ -379,8 +375,9 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     };
   }
 
+  /** Asked for again while it is under way, it is still one new page. */
   private reload(): Promise<void> {
-    return this.serial(async () => {
+    this.reloadFlight ??= this.serial(async () => {
       this.rememberHoldForReload();
       this.booked.reloaded();
       if (
@@ -399,13 +396,14 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
       this.connectionWatch.reset();
       this.reloadGenerationValue += 1;
       for (const listener of this.reloadListeners) listener();
-    });
+    }).finally(() => { this.reloadFlight = undefined; });
+    return this.reloadFlight;
   }
 
   override dispose(): void {
     this.forgetResume();
     this.unsubscribeBookedWatch();
-    this.bookedListeners.clear();
+    this.booked.dispose();
     this.unsubscribeChartLoad();
     this.chartLoads.dispose();
     this.reloadListeners.clear();
@@ -440,12 +438,19 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     this.booked.bookedHandoff;
 
   /** Fires once per sale, with the handoff that became it. */
-  subscribeBooked = (listener: SeatLayerPickerBookedListener): (() => void) => {
-    this.bookedListeners.add(listener);
-    return () => {
-      this.bookedListeners.delete(listener);
-    };
-  };
+  subscribeBooked = (listener: SeatLayerPickerBookedListener): (() => void) =>
+    this.booked.subscribe(listener);
+
+  /** @internal A sale, or its thank-you put away: what the thank-you is drawn from. */
+  subscribeBookedView = (listener: () => void): (() => void) => this.booked.subscribeView(listener);
+
+  /**
+   * Puts the thank-you of a completed sale away, so the map is there again.
+   * `getBookedHandoff` has no sale after it.
+   */
+  dismissBookedOverlay(): void {
+    this.booked.dismiss();
+  }
 
   get supportsHandoffReject(): boolean {
     return this.available('checkout-handoff-reject-v1', 'picker.rejectHandoff');
@@ -489,17 +494,6 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     }).then(() => undefined);
   }
 
-  private bookedByPage(handoff: SeatLayerPickerCheckoutHandoff): void {
-    if (!this.booked.said(handoff)) return;
-    for (const listener of [...this.bookedListeners]) {
-      try {
-        listener(handoff);
-      } catch {
-        // A host listener cannot break the call that booked.
-      }
-    }
-  }
-
   /** Whether the open page can be told that a hold is booked. */
   get supportsMarkBooked(): boolean {
     return this.available(seatLayerMarkBookedCapability, seatLayerMarkBookedCommand);
@@ -530,7 +524,7 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
       await this.applyMutationResult(result);
       const booked = ownData(result, 'booked') === true;
       const same = options.holdId === undefined || options.holdId === handoff?.holdId;
-      if (booked && handoff !== undefined && same) this.bookedByPage(handoff);
+      if (booked && handoff !== undefined && same) this.booked.report(handoff);
       return booked;
     });
   }
@@ -741,10 +735,11 @@ export class SeatLayerPickerController extends SeatLayerPickerVenueController {
     if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
     return this.serial(async () => {
       const raw = await this.command(command, payload);
-      const supplied = decodeSnapshot(ownData(raw, 'snapshot') ?? raw);
+      const answered = ownData(raw, 'snapshot') ?? raw;
+      const supplied = decodeSnapshot(answered);
       const revision = ownData(raw, 'revision');
       await this.applyMutationResult({
-        ...(supplied ? { snapshot: supplied } : {}),
+        ...(supplied ? { snapshot: answered } : {}),
         ...(typeof revision === 'number' ? { revision } : {}),
       } as JsonValue);
       const outcome = decodeSeatLayerPickerAvailabilityOutcome(ownData(raw, 'outcome') ?? raw);

@@ -174,6 +174,13 @@ export class SeatLayerPickerBookedDetector {
     this.booked = handoff;
     return true;
   }
+
+  /** Forgets the sale once the buyer has read of it. True where there was one. */
+  dismissBooked(): boolean {
+    if (this.booked === undefined) return false;
+    this.booked = undefined;
+    return true;
+  }
 }
 
 /**

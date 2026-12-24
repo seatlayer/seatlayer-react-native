@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   Pressable, ScrollView, StyleSheet, Text, type StyleProp, View, type ViewStyle,
 } from "react-native";
 
+import { useSeatLayerPickerBookedHandoff } from "./bookedSaleHooks";
 import { isSeatLayerPickerSoldOut } from "./emptyState";
 import { seatLayerPickerColorAlpha } from "./colors";
 import { seatLayerPickerHoldOwnershipStore } from "./holdOwnership";
@@ -86,11 +87,7 @@ export function SeatLayerPickerBookedOverlay(
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
   const controller = scope.controller;
-  const booked = useSyncExternalStore(
-    controller.subscribeBooked,
-    controller.getBookedHandoff,
-    controller.getBookedHandoff,
-  );
+  const booked = useSeatLayerPickerBookedHandoff(controller);
   const backRef = useRef<View | null>(null);
   useEffect(() => {
     if (booked === undefined) return;
@@ -102,7 +99,8 @@ export function SeatLayerPickerBookedOverlay(
     return () => clearTimeout(handle);
   }, [booked]);
   const back = useCallback(() => {
-    props.onBackToMap?.();
+    if (props.onBackToMap === undefined) controller.dismissBookedOverlay();
+    else props.onBackToMap();
     seatLayerPickerHoldOwnershipStore(controller).clear();
   }, [controller, props]);
   if (booked === undefined) return null;
