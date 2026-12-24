@@ -346,6 +346,38 @@ describe('3.5 map corner controls', () => {
     expect(names).toEqual(['backToVenue', 'flat2dMap', 'interactive3dVenueView', 'accessibility', 'zoomIn', 'zoomOut']);
   });
 
+  it('stands over a 3D view that names its places, on both compositions', async () => {
+    const names = (renderer: ReactTestRenderer) => renderer.root
+      .findAll((node) => ['AccessibilityFilters', 'Pressable'].includes(node.type as string))
+      .map((node) => (node.type as unknown) === 'AccessibilityFilters' ? 'accessibility' : node.props.accessibilityLabel);
+    const both = ['flat2dMap', 'interactive3dVenueView'];
+    const scene = { buyerView: 'venue3d', view3DPlaces: { floors: [], areas: [] }, canZoomIn: false, canZoomOut: false };
+    const props = { showAccessibilityControl: true, showOverview: true, showZoomControls: true };
+    const phone = setup('light', scene); accessAvailable = true;
+    const compact = await render(props);
+    expect(names(compact)).toEqual(expect.arrayContaining(['accessibility', 'zoomIn', 'fitWholeVenue', ...both]));
+    // The map's camera has rungs, the scene's has none: + is live there.
+    const zoomIn = compact.root.findByProps({ accessibilityLabel: 'zoomIn' });
+    expect(zoomIn.props.accessibilityState.disabled).toBe(false);
+    await act(async () => { zoomIn.props.onPress(); });
+    await act(async () => { compact.root.findByProps({ accessibilityLabel: 'fitWholeVenue' }).props.onPress(); });
+    expect([phone.zoomIn, phone.overview].map((command) => command.mock.calls.length)).toEqual([1, 1]);
+
+    const wide = setup('light', scene); accessAvailable = true;
+    const column = await render({ ...props, compact: false });
+    expect(names(column)).toEqual(['fitWholeVenue', ...both, 'accessibility', 'zoomIn', 'zoomOut']);
+    await act(async () => { column.root.findByProps({ accessibilityLabel: 'zoomOut' }).props.onPress(); });
+    expect(wide.zoomOut).toHaveBeenCalledOnce();
+
+    // An older page, and a seat as the target, leave the Map | 3D control alone.
+    for (const map of [{ buyerView: 'venue3d' }, { ...scene, view3DTargetSeatId: 'seat-1' }]) {
+      for (const layoutProps of [props, { ...props, compact: false }]) {
+        setup('light', map); accessAvailable = true;
+        expect(names(await render(layoutProps))).toEqual(both);
+      }
+    }
+  });
+
   it('heads the control column with the accessibility disc, on both compositions', async () => {
     // It used to stand alone in the map's bottom-left corner:
     // one control facing a stack of them, in the corner the floor rail owns.

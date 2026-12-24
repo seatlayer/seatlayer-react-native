@@ -104,6 +104,24 @@ counts it down and says it in the buyer's language; the app prints the words.
   where the price was not higher, and on a category whose ticket types alone are
   on offer.
 
+### Levels and zones in 3D: `venue-3d-places-v1`
+
+`snapshot.map.view3dPlaces` says where a buyer can go in the 3D view. It is
+`null` on the map, and in 3D until the page has read the places.
+
+- `floors` (`{ id, name }`, lowest first) and `areas` (`{ id, kind, label,
+  floorId?, note? }`): the chart's zones, or the sections of a chart without
+  zones. `note` is what an area starts at, in the page's words. A list that
+  offers no choice is empty.
+- `floorId` is the level shown alone and `areaId` the area last gone to. Each is
+  absent while there is none.
+- `picker.setFloor` with a level's id shows that level alone, and with `all`
+  every level. `picker.focusSection` with an area's id flies there, and
+  `picker.overview` shows the whole venue again.
+- The filters for prices, accessible seats and seats with a limited view work in
+  3D as on the map, with the same commands. The level goes along when the buyer
+  changes between the map and 3D.
+
 ## Transport
 
 Web to React Native uses:

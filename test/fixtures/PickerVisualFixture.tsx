@@ -66,6 +66,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'best-seats',
   'floors',
   'venue-3d',
+  'venue-places',
   'seat-view',
   'loading',
   'error',
@@ -131,6 +132,14 @@ const fixtureFloors = Object.freeze([
   Object.freeze({ id: 'balcony', name: 'Balcony', level: 1 }),
   Object.freeze({ id: 'gallery', name: 'Gallery', level: 2 }),
 ]);
+
+const fixtureVenuePlaces = Object.freeze({
+  floors: Object.freeze(fixtureFloors.slice(0, 2)),
+  areas: Object.freeze([
+    Object.freeze({ id: 'main', kind: 'zone', label: 'Main room', note: 'From €95' }),
+    Object.freeze({ id: 'gallery', kind: 'zone', label: 'Gallery', note: 'From €70' }),
+  ]),
+});
 
 const fixtureGAArea = Object.freeze({
   id: 'standing-floor',
@@ -394,7 +403,7 @@ function fixtureSnapshot(
   const floors = scenario === 'floors' || scenario === 'wide'
     ? fixtureFloors
     : Object.freeze([fixtureFloors[0]!]);
-  const venue3D = scenario === 'venue-3d';
+  const venue3D = scenario === 'venue-3d' || scenario === 'venue-places';
   const buyerView = venue3D ? immersive?.buyerView ?? 'venue3d' : 'map';
   const targetSeatId = venue3D
     ? immersive === undefined ? selection[1]?.id : immersive.targetSeatId
@@ -480,6 +489,7 @@ function fixtureSnapshot(
           ? selection[targetIndex + 1]?.id
           : null,
       } : {}),
+      ...(scenario === 'venue-places' ? { view3DPlaces: fixtureVenuePlaces } : {}),
       activeFloorId: floors[0]!.id,
       ...(overview ? {} : {
         focusedSectionId: 'guest-tables',
@@ -504,7 +514,7 @@ function fixtureSnapshot(
           Object.freeze({ key: 'wheelchair', count: 0 }),
           Object.freeze({ key: 'companion', count: 4 }),
         ]),
-      } : scenario === 'accessibility' ? {
+      } : scenario === 'accessibility' || scenario === 'venue-places' ? {
         accessNeeds: Object.freeze([
           Object.freeze({ key: 'wheelchair', count: 14 }),
           Object.freeze({ key: 'companion', count: 8 }),
@@ -532,7 +542,7 @@ function fixtureSnapshot(
       'seatView',
       ...(scenario === 'seat-tier' ? ['tiers'] : []),
       ...(scenario === 'general-admission' ? ['ga'] : []),
-      ...(scenario === 'accessibility' || scenario === 'filters'
+      ...(scenario === 'accessibility' || scenario === 'filters' || scenario === 'venue-places'
         ? ['accessibilityFilter', 'limitedViewFilter']
         : []),
     ]),
@@ -963,7 +973,7 @@ function SeatLayerPickerVisualFixtureSession({
           state={immersiveValidation.state}
           theme={scope.resolvedTheme}
         />
-      : <NeutralMapSurface immersive={scenario === 'seat-view'} theme={scope.resolvedTheme} />,
+      : <NeutralMapSurface immersive={scenario === 'seat-view' || scenario === 'venue-places'} theme={scope.resolvedTheme} />,
     ...(scenario === 'hold-countdown' ? {
       holdCountdown: () => <SeatLayerPickerHoldCountdown clock={() => seatLayerVisualFixtureClock} />,
     } : {}),

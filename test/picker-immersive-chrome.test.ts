@@ -299,6 +299,10 @@ describe('immersive venue and panorama chrome', () => {
     expect(renderer!.root.findAllByType('Pressable' as any)).toHaveLength(3);
     act(() => renderer!.root.findByProps({ accessibilityLabel: 'Fit to screen' }).props.onPress());
     expect(onFit).toHaveBeenCalledOnce();
+    // Where the map's own buttons stand over the scene, this row would be a second one.
+    const shown = renderer!.root.findByType(SeatLayerVenue3DChromeView).props;
+    act(() => renderer!.update(React.createElement(SeatLayerVenue3DChromeView, { ...shown, showSceneControls: false } as never)));
+    expect(renderer!.root.findAllByType('Pressable' as any)).toHaveLength(0);
     act(() => renderer!.unmount());
   });
 

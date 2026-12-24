@@ -12,6 +12,9 @@ const size = seatLayerPickerTokens.size;
 export const seatLayerPickerLevelButtonFoot =
   size.mapAnchorInset - (size.minimumHitTarget - size.mapControlSize) / 2;
 
+/** How much higher it stands where the 3D view keeps its own row of buttons at the foot. */
+export const seatLayerPickerSceneRowRise = size.minimumHitTarget + size.mapAnchorGap;
+
 /**
  * Holds a control of the map that leaves for as long as a card asks about a
  * seat. It keeps its place, so nothing jumps when it comes back.

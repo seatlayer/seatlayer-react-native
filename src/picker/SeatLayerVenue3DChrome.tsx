@@ -25,6 +25,7 @@ import {
   seatLayerImmersiveRequestIsCurrent,
   seatLayerVenue3DCaption,
   seatLayerVenue3DCaptionInRoom,
+  seatLayerVenue3DCornerTaken,
   seatLayerVenue3DIsOwned,
   seatLayerVenue3DNavigationIsOwned,
   seatLayerVenue3DNeighbours,
@@ -43,6 +44,7 @@ import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
+import { seatLayerPickerScenePlaces } from './venuePlaces';
 import { seatLayerPickerBold } from './boldText';
 import { SeatLayerVenue3DBackSizeContext } from './venue3DBackSize';
 
@@ -65,10 +67,18 @@ export interface SeatLayerVenue3DChromeProps {
    * caption and the scene's buttons stand down: the card has their place.
    */
   readonly cardAsking?: boolean;
+  /**
+   * False where the map's own buttons stand beside this: with a page that names
+   * the scene's places they stand over the scene too, and the row of zoom buttons
+   * is left out while no seat is the target. True by default.
+   */
+  readonly showSceneControls?: boolean;
 }
 
 export interface SeatLayerVenue3DChromeViewProps {
   readonly cardAsking?: boolean;
+  /** False leaves out the zoom buttons that stand here without a target. */
+  readonly showSceneControls?: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly slots?: VenueSlots;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
@@ -253,7 +263,7 @@ export function SeatLayerVenue3DChromeView(props: SeatLayerVenue3DChromeViewProp
       {props.backVisible ? <VenueButton enabled={!props.disabled} kind="back" label={props.backLabel} labelled onPress={props.onBack} rtl={rtl} slots={slots} theme={props.theme} /> : null}
       {props.navigationLabel && props.onNavigation ? <VenueButton enabled={!props.disabled && props.navigationEnabled === true} kind="navigation" label={props.navigationLabel} onPress={props.onNavigation} rtl={rtl} slots={slots} theme={props.theme} /> : null}
     </View>
-    {props.cardAsking === true ? null : <View pointerEvents="box-none" style={[styles.deck, { bottom: props.bottomInset }]}>
+    {props.cardAsking === true || !props.targeted && props.showSceneControls === false ? null : <View pointerEvents="box-none" style={[styles.deck, { bottom: props.bottomInset }]}>
       {props.caption ? <View pointerEvents="none" style={[styles.caption, { backgroundColor: captionGlass.ground, borderColor: captionGlass.border }]}>
         <Text accessibilityLabel={props.caption} style={[styles.captionText, { color: captionGlass.ink, fontFamily: props.theme.fontFamily }]}>{
           seatLayerVenue3DCaptionInRoom(
@@ -336,7 +346,11 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
     return undefined;
   });
   const lease = useMemo(() => props.reserveInset && visible ? scope.claimViewportInsetBand('immersive') : undefined, [props.reserveInset, scope.claimViewportInsetBand, scope.sessionId, visible]);
-  useSeatLayerPickerInsetLease(lease, seatLayerImmersiveInsetPlan(visible, topInset, bottomInset));
+  // With the map's own buttons over the scene, nothing of this stands on it without a target.
+  const showSceneControls = props.showSceneControls !== false || seatLayerPickerScenePlaces(snapshot) === undefined;
+  useSeatLayerPickerInsetLease(lease, seatLayerImmersiveInsetPlan(visible, topInset, bottomInset,
+    !showSceneControls
+      ? { corner: seatLayerVenue3DCornerTaken(snapshot, scope.bridgeConfig), deck: false } : undefined));
   const opacity = useRef(new Animated.Value(0)).current;
   useLayoutEffect(() => {
     const animation = Animated.timing(opacity, { duration: seatLayerImmersiveDuration(reducedMotion), easing: Easing.bezier(...theme.motion.curve.easeEnter.cubicBezier), toValue: visible ? 1 : 0, useNativeDriver: true });
@@ -394,6 +408,7 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
     <SeatLayerVenue3DChromeView
       backVisible={targeted}
       cardAsking={props.cardAsking}
+      showSceneControls={showSceneControls}
       backLabel={scope.strings.translate('backToVenue')}
       bottomInset={bottomInset}
       caption={seatLayerVenue3DCaption(seats.target, sectionId, scope.strings.translate, scope.strings.translate('viewFromYourSeat'))}

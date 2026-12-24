@@ -317,15 +317,17 @@ export function seatLayerImmersiveDuration(reducedMotion: boolean): number {
   return reducedMotion ? 0 : seatLayerPickerTokens.motion.duration.immersive;
 }
 
+/** `parts` says what stands over the scene; without it, both the corner and the row of buttons do. */
 export function seatLayerImmersiveInsetPlan(
   active: boolean,
   topInset: number,
   bottomInset: number,
+  parts?: Readonly<{ corner: boolean; deck: boolean }>,
 ): Readonly<{ top: number; bottom: number }> | undefined {
   if (!active) return undefined;
   const target = seatLayerPickerTokens.size.minimumHitTarget;
   return Object.freeze({
-    top: Math.max(0, topInset) + target,
-    bottom: Math.max(0, bottomInset) + target * 2,
+    top: parts?.corner === false ? 0 : Math.max(0, topInset) + target,
+    bottom: parts?.deck === false ? 0 : Math.max(0, bottomInset) + target * 2,
   });
 }
