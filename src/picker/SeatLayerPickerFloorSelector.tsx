@@ -118,8 +118,12 @@ function FloorSelectorCurrent({
   const selectedLabel = selectedAll ? scope.strings.translate('allFloors') : selectedFloor!.name;
   const actionBusy = scope.isBusy || busy;
   const close = () => {
+    // Let go here, not once the list is gone: both happen in one render, and a
+    // press on the button would find the list still claimed.
     const prompt = promptRef.current;
-    if (prompt?.dismiss()) setOpen(false);
+    promptRef.current = undefined;
+    prompt?.dismiss();
+    setOpen(false);
   };
   const show = () => {
     if (actionBusy || promptRef.current || !activeRef.current) return;
