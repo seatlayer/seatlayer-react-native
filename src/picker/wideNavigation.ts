@@ -1,6 +1,7 @@
 import type { SeatLayerPickerController } from './controller';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { seatLayerAllFloors, type SeatLayerPickerSnapshot } from './models';
+import { seatLayerPickerScenePlaces } from './venuePlaces';
 
 export type SeatLayerPickerWideNavigationLease = Readonly<{
   readonly controller: SeatLayerPickerController;
@@ -76,6 +77,26 @@ export function canChooseSeatLayerPickerWideFloor(
   }
   return snapshot.map.floors.some((floor) => floor.id === floorId) &&
     !(snapshot.map.floorMode !== 'all' && snapshot.map.activeFloorId === floorId);
+}
+
+/**
+ * Whether the 3D view can still go to this level or area. The one it was sent to
+ * last counts too: the buyer may have turned the scene since.
+ */
+export function canGoToSeatLayerPickerScenePlace(
+  scope: SeatLayerPickerScopeValue,
+  lease: SeatLayerPickerWideNavigationLease,
+  kind: 'floor' | 'area',
+  id: string,
+): boolean {
+  if (!hasSeatLayerPickerWideNavigationSnapshot(scope, lease)) return false;
+  const places = seatLayerPickerScenePlaces(lease.controller.getSnapshot());
+  if (places === undefined) return false;
+  return kind === 'floor'
+    ? (id === seatLayerAllFloors ? places.floors.length > 0 : places.floors.some((floor) => floor.id === id)) &&
+      supportsSeatLayerPickerWideNavigation(lease.controller, 'picker.setFloor')
+    : places.areas.some((area) => area.id === id) &&
+      supportsSeatLayerPickerWideNavigation(lease.controller, 'picker.focusSection');
 }
 
 export function canCompleteSeatLayerPickerWideFloor(

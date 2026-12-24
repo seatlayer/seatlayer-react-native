@@ -13,6 +13,10 @@ export async function openCell(page: Page, cell: Cell): Promise<void> {
   await page.clock.runFor(5_000);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await settle(page);
+  if (cell.levels) {
+    await page.getByTestId('seatlayer-level-button').click();
+    await settle(page);
+  }
 }
 
 /** Layout events arrive in real time, each may draw again, and the cart row

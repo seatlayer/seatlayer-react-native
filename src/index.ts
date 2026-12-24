@@ -170,6 +170,7 @@ export {
 export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
 export {
   seatLayerTicketOfferCapability,
+  seatLayerVenuePlacesCapability,
   seatLayerWaitingLineCapability,
   seatLayerWholeSuitesCapability,
 } from './bridge/protocol';
@@ -203,6 +204,8 @@ export {
   type SeatLayerPickerCheckoutHandoff,
   type SeatLayerPickerEventDetails,
   type SeatLayerPickerFloorInfo,
+  type SeatLayerPickerVenueArea,
+  type SeatLayerPickerVenuePlaces,
   type SeatLayerPickerFrameSeatOptions,
   type SeatLayerPickerFrameSeatResult,
   type SeatLayerPickerHold,

@@ -91,6 +91,7 @@ import {
 } from './adaptiveSafeLayout';
 import type { SeatLayerPickerSafeAreaInsetInput } from './safeAreaInsets';
 import { sanitizeSeatLayerPickerStyle } from './styles';
+import { seatLayerPickerSceneChoice, seatLayerPickerScenePlaces } from './venuePlaces';
 import { seatLayerPickerTokens } from './tokens.g';
 import { SeatLayerPickerConnectionStatus, seatLayerPickerWideConnectionPlace } from './connectionStatus';
 import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
@@ -220,6 +221,9 @@ export function SeatLayerPickerAdaptiveLayout({
   const askedSeatId = scope.pendingSeat?.id ?? removalSeat?.id;
   const panoramaUp = panoramaVisible || (askedSeatId !== undefined && seatView?.seatId === askedSeatId);
   const venueMode = snapshot?.map.buyerView === 'venue3d';
+  // The 3D view names its places: the map's own buttons stand over it while no seat is the target.
+  const scenePlaces = panoramaUp ? undefined : seatLayerPickerScenePlaces(snapshot);
+  const sceneControls = scenePlaces !== undefined && plan.options.chrome.mapControls;
   const dockVisible = !venueMode && !panoramaUp && plan.options.chrome.showDockBar && nativeChrome &&
     snapshot?.map.rung === 'seats' && focusedSection !== undefined;
   const phoneControls = !wide && !panoramaUp && plan.options.chrome.mapControls
@@ -241,8 +245,10 @@ export function SeatLayerPickerAdaptiveLayout({
   const ownFloorStrip = !wide && builders?.floorStrip !== undefined && options?.chrome?.floorStrip !== false;
   const floorStripVisible = !venueMode && !panoramaUp && (plan.options.chrome.floorStrip || ownFloorStrip) && floorsVisible && nativeChrome &&
     scope.controller.mapController.supportsPickerCommand('picker.setFloor');
-  const floorSelectorVisible = !venueMode && !panoramaUp && plan.options.chrome.floorSelector &&
-    (!plan.options.chrome.floorStrip || ownFloorStrip) && floorsVisible &&
+  // The strip is the map's alone, so in 3D the button is there beside it too.
+  const floorSelectorVisible = !panoramaUp && plan.options.chrome.floorSelector &&
+    (venueMode ? seatLayerPickerSceneChoice(scenePlaces) !== undefined
+      : (!plan.options.chrome.floorStrip || ownFloorStrip) && floorsVisible) &&
     scope.controller.mapController.isReady && nativeChrome &&
     scope.controller.mapController.supportsPickerCommand('picker.setFloor');
   const testBadgeVisible = snapshot?.event.mode === 'test' && nativeChrome;
@@ -260,7 +266,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // column to exist: a runtime that answers no zoom, fit or overview command
   // still filters seats, and gating the disc on the camera's eligibility took
   // the filter off that buyer's map entirely.
-  const accessibilityVisible = !venueMode && !panoramaUp && nativeChrome && plan.options.chrome.accessibility &&
+  const accessibilityVisible = (!venueMode || sceneControls) && !panoramaUp && nativeChrome && plan.options.chrome.accessibility &&
     plan.options.chrome.mapControls &&
     canRenderSeatLayerPickerAccessibilityFilters(scope.controller, snapshot);
   const priceRailAvailable = plan.options.chrome.priceLegend && categoriesVisible;
@@ -713,7 +719,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
             {/* The accessibility disc has moved into the control column, so
                 the corner opposite is the level button's alone. */}
-            {venueMode ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
+            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
           {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
@@ -724,10 +730,10 @@ export function SeatLayerPickerAdaptiveLayout({
           {wide ? <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.wideMapOverlays} {...underDialog(decisionUp)}>
             {testBadgeVisible ? <View onLayout={measureBadge} pointerEvents="box-none" style={[styles.wideTestRail, { top: badgeCleared ? 62 : 12 }]}><SeatLayerPickerTestModeIndicator compact={false} /></View> : null}
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, 0)} />}
-            <View pointerEvents="box-none" style={[styles.wideControlsRail, venueMode ? I18nManager.isRTL ? styles.wideControlsOverPlan : styles.wideControlsOverDeck : null]}>{controls}</View>
+            <View pointerEvents="box-none" style={[styles.wideControlsRail, !venueMode || sceneControls ? null : I18nManager.isRTL ? styles.wideControlsOverPlan : styles.wideControlsOverDeck]}>{controls}</View>
             <SeatLayerPickerControlsWhileAsking asking={cardActive} style={styles.wideFloorSelectorRail}>{floorSelector}</SeatLayerPickerControlsWhileAsking>
           </View> : null}
-          {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardActive} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
+          {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardActive} showSceneControls={!sceneControls} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
           {ordered('mapChrome', plan.options.chrome.seatViewChrome && chromeEligibility.panorama ? part(builders, scope, 'seatViewChrome', <SeatLayerSeatPanoramaChrome bottomInset={wide ? 12 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 12 : immersiveTopInset} />) : null, { overlay: true, suffix: 'seat-view' })}
           {ordered('prompt', status === null && !panoramaUp ? <SeatLayerPickerPromptTransition
             anchor={cardAtFoot ? 'foot' : 'centre'}

@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: 0c557096e372648bec8c09edaeed1194c2bef7dec3f6a600522802293a8bad01
+// Canonical token input SHA-256: fd5d428c135b768d57a3eccf33c4520bc782960b99f2d290b0a66c2ba8dfcd98
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = '0c557096e372648bec8c09edaeed1194c2bef7dec3f6a600522802293a8bad01' as const;
+export const seatLayerPickerTokenSourceSha256 = 'fd5d428c135b768d57a3eccf33c4520bc782960b99f2d290b0a66c2ba8dfcd98' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -449,6 +449,7 @@ export const seatLayerPickerTokens = {
     "allSetTitle": "You’re all set",
     "anyTicketType": "Any ticket type",
     "anyVenueZone": "Any venue zone",
+    "areas": "Zones",
     "backOnline": "Back online",
     "backToMap": "Back to map",
     "backToVenue": "Back to venue",
@@ -528,6 +529,8 @@ export const seatLayerPickerTokens = {
     "interactive3dVenueView": "Interactive 3D venue view",
     "labelNoLongerAvailable": "{labels} is no longer available. Choose another seat.",
     "labelsNoLongerAvailable": "{labels} are no longer available. Choose another group.",
+    "levels": "Levels",
+    "levelsAndAreas": "Levels & zones",
     "loading": "Loading seat map…",
     "loadingTakingLonger": "The seat map is taking longer to load. Please wait…",
     "maintenancePausedOne": "Booking is paused for maintenance. Please try again in about {count} minute.",
