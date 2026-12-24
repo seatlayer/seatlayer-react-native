@@ -81,6 +81,10 @@ The chart itself owns pan and pinch. Around it:
   The wide layout has the levels as a strip in its side panel. On a phone
   `chrome.floorStrip` puts that strip across the top of the map instead.
 
+The 3D view has the same buttons in the same places while no seat is the target.
+There the level button says `Levels & zones` and lists both, each zone with what
+it starts at. A choice flies there, and the button then says where the buyer is.
+
 There is no section dock by default on any width: the pinch and the one corner
 control are the way back out to the venue. A host that wants it sets
 `chrome.showDockBar`, and gets a bar that names the section the buyer is in,

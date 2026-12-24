@@ -34,6 +34,8 @@ import {
   type SeatLayerPickerSelectedSeat,
   type SeatLayerPickerSnapshot,
   seatLayerPickerSnapshotSchema,
+  type SeatLayerPickerVenueArea,
+  type SeatLayerPickerVenuePlaces,
   type SeatLayerPickerViewportInsets,
   type SeatLayerPickerZone,
   type SeatLayerSeatView,
@@ -304,6 +306,32 @@ function decodePickerFloor(
   });
 }
 
+function decodeFloors(value: unknown): SeatLayerPickerFloorInfo[] {
+  return asArray(value)
+    .map(decodePickerFloor)
+    .filter((entry): entry is SeatLayerPickerFloorInfo => entry !== undefined);
+}
+
+function decodeVenueArea(value: unknown): SeatLayerPickerVenueArea | undefined {
+  const area = asObject(value);
+  const id = asString(area?.id);
+  const label = asString(area?.label);
+  if (!id || !label) return undefined;
+  return freeze({ id, kind: asString(area?.kind) ?? 'zone', label, ...optionalStrings(area, ['floorId', 'note']) });
+}
+
+function decodeVenuePlaces(value: unknown): SeatLayerPickerVenuePlaces | undefined {
+  const places = asObject(value);
+  if (!places) return undefined;
+  return freeze({
+    floors: Object.freeze(decodeFloors(places.floors)),
+    areas: Object.freeze(asArray(places.areas)
+      .map(decodeVenueArea)
+      .filter((entry): entry is SeatLayerPickerVenueArea => entry !== undefined)),
+    ...optionalStrings(places, ['floorId', 'areaId']),
+  });
+}
+
 function decodeAccessNeed(value: unknown): SeatLayerPickerAccessNeed | undefined {
   const item = asObject(value);
   const key = asString(item?.key)?.trim();
@@ -438,9 +466,8 @@ export function decodeSeatLayerPickerSnapshot(
   const rung = asString(map?.rung) ?? 'overview';
   const focusedSectionId = asString(map?.focusedSectionId);
   const viewportInsets = decodeInsets(map?.viewportInsets);
-  const floors = asArray(map?.floors)
-    .map(decodePickerFloor)
-    .filter((entry): entry is SeatLayerPickerFloorInfo => entry !== undefined);
+  const floors = decodeFloors(map?.floors);
+  const view3DPlaces = decodeVenuePlaces(map?.view3dPlaces);
   const seenAccessNeeds = new Set<string>();
   const accessNeeds = asArray(map?.accessNeeds)
     .map(decodeAccessNeed)
@@ -508,6 +535,7 @@ export function decodeSeatLayerPickerSnapshot(
       ...(reportsView3DFocus
         ? { view3DFocusedSectionId: view3DFocusedSectionId ?? null }
         : {}),
+      ...(view3DPlaces === undefined ? {} : { view3DPlaces }),
       ...optionalStrings(map, [
         'focusedSectionId',
         'floorMode',

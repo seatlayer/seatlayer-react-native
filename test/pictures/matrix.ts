@@ -17,6 +17,8 @@ export interface Cell {
   readonly rtl: boolean;
   /** The picker's language, where it is not the page's own. */
   readonly locale?: string;
+  /** Whether the level button's list is open. */
+  readonly levels?: boolean;
 }
 
 /** Phones, upright. The insets are those of a common phone of that width. */
@@ -52,6 +54,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'sales-closed',
   'best-seats',
   'venue-3d',
+  'venue-places',
   'seat-view',
   'loading',
   'error',
@@ -67,7 +70,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
 function cells(
   screens: readonly Screen[],
   texts: readonly Cell['text'][],
-  options: Readonly<{ mode?: Cell['mode']; rtl?: boolean; only?: Cell['scenario'][] }> = {},
+  options: Readonly<{ mode?: Cell['mode']; rtl?: boolean; levels?: boolean; only?: Cell['scenario'][] }> = {},
 ): Cell[] {
   return screens.flatMap((screen) =>
     texts.flatMap((text) =>
@@ -77,6 +80,7 @@ function cells(
         text,
         mode: options.mode ?? 'light',
         rtl: options.rtl ?? false,
+        ...(options.levels ? { levels: true } : {}),
       }))));
 }
 
@@ -111,10 +115,13 @@ export const pictureCells: readonly Cell[] = [
   ...cells([tablet], [1], { only: ['overview', 'cart-expanded'] }),
   ...cells([...pick('390'), tablet], [1], { only: ['offer'] }),
   ...cells([...pick('390'), tablet], [1], { mode: 'dark', only: ['offer'] }),
+  ...cells([...pick('390'), tablet], [1], { only: ['venue-places'] }),
+  ...cells([...pick('390'), tablet], [1], { levels: true, only: ['venue-places'] }),
+  ...cells(pick('390'), [1], { levels: true, mode: 'dark', rtl: true, only: ['venue-places'] }),
 ];
 
-export function cellName({ mode, rtl, scenario, screen, text }: Cell): string {
-  return [screen.name, scenario, `text${text}`, rtl ? 'rtl' : '', mode]
+export function cellName({ levels, mode, rtl, scenario, screen, text }: Cell): string {
+  return [screen.name, scenario, levels ? 'list' : '', `text${text}`, rtl ? 'rtl' : '', mode]
     .filter(Boolean)
     .join('_');
 }

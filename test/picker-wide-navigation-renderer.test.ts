@@ -259,6 +259,86 @@ describe('wide section and floor navigation', () => {
     expect(scope.presentation.prompt).toBeNull();
   });
 
+  it('opens again after a choice, and after a press beside the list', async () => {
+    const runtime = setup(); let renderer!: ReactTestRenderer;
+    // The picker's own render follows a press, with the list let go in the same one.
+    const press = async (find: () => { props: any }) => {
+      await act(async () => { find().props.onPress(); renderer.update(React.createElement(SeatLayerPickerFloorSelector)); });
+    };
+    const button = () => renderer.root.findAllByProps({ testID: 'seatlayer-level-button' })[0]!;
+    const open = () => renderer.root.findByType('Modal' as any).props.visible;
+    await act(async () => { renderer = create(React.createElement(SeatLayerPickerFloorSelector)); });
+    await press(button);
+    await press(() => renderer.root.findByProps({ accessibilityLabel: 'Upper' }));
+    expect(open()).toBe(false);
+    await act(async () => { runtime.resolveFloor(); });
+    await press(button);
+    expect(open()).toBe(true);
+    await press(() => renderer.root.findByProps({ testID: 'seatlayer-level-list-beside' }));
+    expect(open()).toBe(false);
+    await press(button);
+    expect(open()).toBe(true);
+  });
+
+  it('lists the levels and the zones over the 3D view, and goes to each with its own command', async () => {
+    const places = {
+      floors: [{ id: 'ground', name: 'Ground' }, { id: 'upper', name: 'Upper' }],
+      areas: [
+        { id: 'north', kind: 'zone', label: 'North stand', note: 'From €60' },
+        { id: 'box-a', kind: 'section', label: 'Box A', floorId: 'upper' },
+      ],
+    };
+    const inScene = (view3DPlaces: object, overrides: object = {}) =>
+      snapshot({ buyerView: 'venue3d', view3DPlaces, ...overrides } as never);
+    const runtime = setup(inScene(places)); let renderer!: ReactTestRenderer;
+    const changed: string[] = [];
+    const render = async () => act(async () => {
+      const element = React.createElement(SeatLayerPickerFloorSelector, { onFloorChanged: (id: string) => { changed.push(id); } });
+      if (renderer) renderer.update(element); else renderer = create(element);
+    });
+    const open = async (label: string) => { await act(async () => { renderer.root.findByProps({ accessibilityLabel: label }).props.onPress(); }); await render(); };
+    const rows = () => renderer.root.findAllByProps({ accessibilityRole: 'menuitem' }).filter((row) => (row.type as unknown) === 'Pressable');
+    const press = async (label: string) => act(async () => { rows().find((row) => row.props.accessibilityLabel === label)!.props.onPress(); });
+    await render();
+
+    // With all of it on show the button says what there is to choose.
+    await open('levelsAndAreas');
+    expect(renderer.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.accessibilityRole === 'header').map((node) => node.props.children))
+      .toEqual(['levels', 'areas']);
+    expect(rows().map((row) => row.props.accessibilityLabel)).toEqual(['All levels', 'Ground', 'Upper', 'North stand, From €60', 'Box A']);
+    expect(rows().map((row) => row.props.accessibilityState.selected)).toEqual([true, false, false, false, false]);
+    await press('North stand, From €60');
+    expect([runtime.focus, runtime.floors]).toEqual([['north'], []]);
+    runtime.update(inScene({ ...places, areaId: 'north' })); runtime.resolveFocus();
+    await act(async () => { await Promise.resolve(); }); await render();
+
+    // Then it says where the buyer is. The same area again is a choice: the
+    // buyer may have turned the scene since.
+    await open('levelsAndAreas, North stand');
+    await press('North stand, From €60');
+    expect(runtime.focus).toEqual(['north', 'north']); runtime.resolveFocus();
+    await act(async () => { await Promise.resolve(); }); await render();
+    expect(changed).toEqual([]);
+
+    await open('levelsAndAreas, North stand');
+    await press('Ground');
+    expect(runtime.floors).toEqual(['ground']);
+    runtime.update(inScene({ ...places, floorId: 'ground' })); runtime.resolveFloor();
+    await act(async () => { await Promise.resolve(); }); await render();
+    expect(changed).toEqual(['ground']);
+    // An area of a level that is not on show is not in the list.
+    await open('levelsAndAreas, Ground');
+    expect(rows().map((row) => row.props.accessibilityLabel)).toEqual(['All levels', 'Ground', 'Upper', 'North stand, From €60']);
+    expect(runtime.errors).toEqual([]);
+
+    // A list with one kind has no titles, and a seat as the target no button.
+    runtime.update(inScene({ floors: [], areas: places.areas }), 2); await render();
+    await open('areas');
+    expect(renderer.root.findAllByProps({ accessibilityRole: 'header' })).toEqual([]);
+    runtime.update(inScene(places, { view3DTargetSeatId: 'seat-1', floors: [] }), 3); await render();
+    expect(renderer.toJSON()).toBeNull();
+  });
+
   it('keeps the app’s own styles on the button and in the list', async () => {
     setup(); let renderer!: ReactTestRenderer;
     scope.styles = { floorChip: { backgroundColor: '#fedcba' }, floorChipText: { color: '#abcdef' }, floorStripContainer: { backgroundColor: '#123456' } };

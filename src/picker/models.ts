@@ -150,6 +150,26 @@ export interface SeatLayerPickerFloorInfo {
   readonly name: string;
   readonly level?: number;
 }
+/** A zone, or a section of a venue without zones, that a buyer can go to in the 3D view. */
+export interface SeatLayerPickerVenueArea {
+  readonly id: string;
+  readonly kind: string;
+  readonly label: string;
+  /** The level it is on; absent for a zone, which can be on several. */
+  readonly floorId?: string;
+  /** What it starts at, in the page's words: "From \u20ac140". */
+  readonly note?: string;
+}
+/** Where a buyer can go in the 3D view. A list that offers no choice is empty. */
+export interface SeatLayerPickerVenuePlaces {
+  /** Lowest first. */
+  readonly floors: readonly SeatLayerPickerFloorInfo[];
+  /** The level shown alone; absent while all of them are. */
+  readonly floorId?: string;
+  readonly areas: readonly SeatLayerPickerVenueArea[];
+  /** The area last gone to; absent once the camera went elsewhere. */
+  readonly areaId?: string;
+}
 export interface SeatLayerPickerAccessNeed {
   readonly key: string;
   readonly count: number;
@@ -164,6 +184,8 @@ export interface SeatLayerPickerMapState {
   readonly view3DPreviousSeatId?: string | null;
   readonly view3DNextSeatId?: string | null;
   readonly view3DFocusedSectionId?: string | null;
+  /** The 3D view's levels and areas (`venue-3d-places-v1`); absent while the map is up. */
+  readonly view3DPlaces?: SeatLayerPickerVenuePlaces;
   readonly activeFloorId?: string;
   readonly focusedSectionId?: string;
   readonly focusedSection?: SeatLayerPickerSectionSummary;

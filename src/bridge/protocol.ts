@@ -71,6 +71,11 @@ export const seatLayerWholeSuitesCapability = 'whole-suites-v1';
 /** `snapshot.offer`, and `onOffer` on the categories and ticket types it sets. */
 export const seatLayerTicketOfferCapability = 'ticket-offer-v1';
 /**
+ * `snapshot.map.view3dPlaces`: the levels and areas of the 3D view. `picker.setFloor`
+ * and `picker.focusSection` go to them, and the filters work in 3D as on the map.
+ */
+export const seatLayerVenuePlacesCapability = 'venue-3d-places-v1';
+/**
  * An event with a waiting line: `snapshot.line`, and the same object as
  * `picker.line` whenever it changes in between.
  */

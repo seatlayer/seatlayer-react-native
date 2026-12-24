@@ -9,7 +9,12 @@ import {
 } from 'react-native';
 
 import { SeatLayerPickerBlockedRegion } from './blockedRegionsContext';
-import { SeatLayerPickerLevelList, seatLayerPickerLevelTextClamp, type SeatLayerPickerLevelAnchor } from './levelList';
+import {
+  SeatLayerPickerLevelList,
+  seatLayerPickerLevelTextClamp,
+  type SeatLayerPickerLevelAnchor,
+  type SeatLayerPickerLevelGroup,
+} from './levelList';
 import { seatLayerPickerMapPlateLine, useSeatLayerPickerMapPlate } from './mapPlate';
 import { seatLayerAllFloors } from './models';
 import { SeatLayerPickerPromptModal } from './promptModal';
@@ -24,6 +29,7 @@ import { seatLayerPickerTokens } from './tokens.g';
 import {
   canChooseSeatLayerPickerWideFloor,
   canCompleteSeatLayerPickerWideFloor,
+  canGoToSeatLayerPickerScenePlace,
   canOfferSeatLayerPickerWideAllFloors,
   observeSeatLayerPickerWideNavigation,
   reportSeatLayerPickerWideNavigation,
@@ -34,6 +40,7 @@ import {
 } from './wideNavigation';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { SeatLayerPickerUiGlyph } from './uiGlyph';
+import { seatLayerPickerSceneChoice, seatLayerPickerScenePlaces, type SeatLayerPickerSceneChoice } from './venuePlaces';
 
 export interface SeatLayerPickerFloorSelectorProps {
   readonly safeAreaInsets?: SeatLayerPickerSafeAreaInsetInput;
@@ -47,7 +54,8 @@ type Prompt = ReturnType<SeatLayerPickerScopeValue['claimPrompt']>;
 
 /**
  * The level button: it names the level the map shows, and a press opens the
- * list of them, "All levels" first where the page can stack them.
+ * list of them, "All levels" first where the page can stack them. In 3D it names
+ * the place the buyer is at, and lists the levels and the zones to go to.
  *
  * It draws nothing on a venue with fewer than two levels, or where the page
  * draws a level control of its own.
@@ -57,8 +65,14 @@ export function SeatLayerPickerFloorSelector(
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
   const snapshot = scope.snapshot;
-  if (!snapshot || snapshot.map.floors.length < 2 ||
-    !supportsSeatLayerPickerWideNavigation(scope.controller, 'picker.setFloor')) return null;
+  if (!snapshot || !supportsSeatLayerPickerWideNavigation(scope.controller, 'picker.setFloor')) return null;
+  const places = seatLayerPickerScenePlaces(snapshot);
+  if (places !== undefined) {
+    const scene = seatLayerPickerSceneChoice(places);
+    return scene === undefined ? null
+      : <FloorSelectorCurrent key={`${scope.sessionId}:${snapshot.sessionId}`} props={props} scene={scene} scope={scope} runtimeSession={snapshot.sessionId} />;
+  }
+  if (snapshot.map.floors.length < 2) return null;
   const selectedAll = canOfferSeatLayerPickerWideAllFloors(snapshot, scope.controller) && snapshot.map.floorMode === 'all';
   const active = selectedAll ? undefined : snapshot.map.floors.find((floor) => floor.id === snapshot.map.activeFloorId);
   if (!selectedAll && active === undefined) return null;
@@ -68,10 +82,13 @@ export function SeatLayerPickerFloorSelector(
 function FloorSelectorCurrent({
   props,
   runtimeSession,
+  scene,
   scope,
 }: Readonly<{
   props: SeatLayerPickerFloorSelectorProps;
   runtimeSession: string;
+  /** What there is to choose in 3D; absent on the map. */
+  scene?: SeatLayerPickerSceneChoice;
   scope: SeatLayerPickerScopeValue;
 }>): React.ReactElement {
   const [busy, setBusy] = useState(false);
@@ -115,11 +132,19 @@ function FloorSelectorCurrent({
   const offersAll = canOfferSeatLayerPickerWideAllFloors(snapshot, scope.controller);
   const selectedAll = offersAll && snapshot.map.floorMode === 'all';
   const selectedFloor = selectedAll ? undefined : snapshot.map.floors.find((floor) => floor.id === snapshot.map.activeFloorId);
-  const selectedLabel = selectedAll ? scope.strings.translate('allFloors') : selectedFloor!.name;
+  const words = scope.strings.translate;
+  const kindWord = words(scene?.word ?? 'floorWord');
+  // Where the buyer is; in 3D also what there is to choose, while they look at all of it.
+  const place = scene !== undefined ? scene.area?.label ?? scene.floor?.name
+    : selectedAll ? words('allFloors') : selectedFloor!.name;
   const actionBusy = scope.isBusy || busy;
   const close = () => {
+    // Let go here, not once the list is gone: both happen in one render, and a
+    // press on the button would find the list still claimed.
     const prompt = promptRef.current;
-    if (prompt?.dismiss()) setOpen(false);
+    promptRef.current = undefined;
+    prompt?.dismiss();
+    setOpen(false);
   };
   const show = () => {
     if (actionBusy || promptRef.current || !activeRef.current) return;
@@ -138,20 +163,25 @@ function FloorSelectorCurrent({
       show();
     });
   };
-  const choose = (floorId: string) => {
+  const choose = (kind: 'floor' | 'area') => (floorId: string) => {
     const current = scopeRef.current;
     const lease = leaseRef.current;
     close();
-    // The level the map is on already asks for nothing more than that.
-    if (!activeRef.current || flightRef.current || !canChooseSeatLayerPickerWideFloor(current, lease, floorId)) return;
+    const allowed = scene === undefined
+      // The level the map is on already asks for nothing more than that.
+      ? canChooseSeatLayerPickerWideFloor(current, lease, floorId)
+      : canGoToSeatLayerPickerScenePlace(current, lease, kind, floorId);
+    if (!activeRef.current || flightRef.current || !allowed) return;
     const flight = Object.freeze({ token: Object.freeze({}), target: floorId, lease });
     flightRef.current = flight;
     setBusy(true);
-    void Promise.resolve(lease.controller.setFloor(floorId)).then(
+    void Promise.resolve(kind === 'area' ? lease.controller.focusSection(floorId) : lease.controller.setFloor(floorId)).then(
       () => {
         const latest = scopeRef.current;
-        if (activeRef.current && sameSeatLayerPickerWideNavigationLease(flight.lease, leaseRef.current) &&
-          canCompleteSeatLayerPickerWideFloor(latest, flight.lease, floorId)) {
+        if (kind === 'floor' && activeRef.current && sameSeatLayerPickerWideNavigationLease(flight.lease, leaseRef.current) &&
+          (scene === undefined
+            ? canCompleteSeatLayerPickerWideFloor(latest, flight.lease, floorId)
+            : canGoToSeatLayerPickerScenePlace(latest, flight.lease, kind, floorId))) {
           observeSeatLayerPickerWideNavigation(propsRef.current.onFloorChanged, floorId);
         }
       },
@@ -169,13 +199,30 @@ function FloorSelectorCurrent({
     });
   };
   const visible = open && scope.presentation.prompt?.kind === 'floorSelector';
+  const all = { id: seatLayerAllFloors, name: words('allFloors') };
+  const groups: SeatLayerPickerLevelGroup[] = scene === undefined ? [{
+    chosen: selectedAll ? seatLayerAllFloors : selectedFloor?.id,
+    levels: [...(offersAll ? [all] : []), ...snapshot.map.floors],
+    onChoose: choose('floor'),
+    title: kindWord,
+  }] : [{
+    chosen: scene.floor?.id ?? seatLayerAllFloors,
+    levels: scene.floors.length === 0 ? [] : [all, ...scene.floors],
+    onChoose: choose('floor'),
+    title: words('levels'),
+  }, {
+    chosen: scene.area?.id,
+    levels: scene.areas.map(({ id, label, note }) => ({ id, name: label, note })),
+    onChoose: choose('area'),
+    title: words('areas'),
+  }].filter(({ levels }) => levels.length > 0);
   return (
     <>
       {/* A control on the map reports its own rectangle: a press on it is not one on a seat. */}
       <SeatLayerPickerBlockedRegion style={nativeStyles.region}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${scope.strings.translate('floorWord')}, ${selectedLabel}`}
+          accessibilityLabel={place === undefined ? kindWord : `${kindWord}, ${place}`}
           accessibilityState={{ expanded: visible, disabled: actionBusy, busy: actionBusy }}
           disabled={actionBusy}
           onPress={press}
@@ -189,7 +236,7 @@ function FloorSelectorCurrent({
               maxFontSizeMultiplier={seatLayerPickerLevelTextClamp}
               numberOfLines={1}
               style={[nativeStyles.name, { color: theme.colors.text, fontFamily: theme.fontFamily }, styles.floorChipText]}
-            >{selectedLabel}</Text>
+            >{place ?? kindWord}</Text>
             <SeatLayerPickerUiGlyph color={theme.colors.mutedText} name="unfold" size={size.levelButtonIconSize - 1} style={nativeStyles.unfold} />
           </View>
         </Pressable>
@@ -198,14 +245,9 @@ function FloorSelectorCurrent({
         <SeatLayerPickerLevelList
           anchor={anchor}
           busy={actionBusy}
-          chosen={selectedAll ? seatLayerAllFloors : selectedFloor?.id}
-          closeLabel={scope.strings.translate('close')}
+          closeLabel={words('close')}
+          groups={groups}
           insets={normalizeSeatLayerPickerSafeAreaInsets(props.safeAreaInsets)}
-          levels={[
-            ...(offersAll ? [{ id: seatLayerAllFloors, name: scope.strings.translate('allFloors') }] : []),
-            ...snapshot.map.floors,
-          ]}
-          onChoose={choose}
           onClose={close}
           styles={styles}
           theme={theme}
