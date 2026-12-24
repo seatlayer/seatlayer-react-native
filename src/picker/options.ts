@@ -86,12 +86,25 @@ export interface SeatLayerPickerChromeOptions {
 /** How fingers move the 3D venue. */
 export type SeatLayer3DTouchNavigation = 'map' | 'classic';
 
+/**
+ * What the picker opens on: `chart` is the view the chart's author chose
+ * ("Opens in", under Venue look in the Designer), `map` the seat map, and
+ * `venue3d` the venue in 3D.
+ */
+export type SeatLayerInitialBuyerView = 'chart' | 'map' | 'venue3d';
+
 /** Session behaviour owned by the ready-made picker. */
 export interface SeatLayerPickerBehaviorOptions {
   readonly readOnly?: boolean;
   readonly confirmSelection?: boolean;
   readonly enableBestAvailable?: boolean;
   readonly enable3D?: boolean;
+  /**
+   * What the picker opens on. Default `chart`. The map is drawn first, and the
+   * buyer can always go back to it. Where 3D cannot be shown the map stays, as
+   * it does on a runtime without `first-view-v1`.
+   */
+  readonly initialBuyerView?: SeatLayerInitialBuyerView;
   readonly enableSeatView?: boolean;
   readonly holdTtlMs?: number;
   readonly initialHoldId?: string;
@@ -175,6 +188,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly confirmSelection: boolean;
   readonly enableBestAvailable: boolean;
   readonly enable3D: boolean;
+  readonly initialBuyerView: SeatLayerInitialBuyerView;
   readonly enableSeatView: boolean;
   readonly holdTtlMs?: number;
   readonly initialHoldId?: string;
@@ -202,6 +216,8 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly confirmSelection: boolean;
   readonly enableBestAvailable: boolean;
   readonly enable3D: boolean;
+  /** Left out where the app switched 3D off. */
+  readonly initialBuyerView?: SeatLayerInitialBuyerView;
   readonly enableSeatView: boolean;
   readonly max3DSeats?: number;
   readonly enable3DCrowd?: false;
@@ -250,6 +266,10 @@ function validSeatLimit(value: unknown): number | undefined {
 
 function touchNavigation(value: unknown): SeatLayer3DTouchNavigation | undefined {
   return value === 'map' || value === 'classic' ? value : undefined;
+}
+
+function initialBuyerView(value: unknown): SeatLayerInitialBuyerView {
+  return value === 'map' || value === 'venue3d' ? value : 'chart';
 }
 
 function validEventName(value: unknown): string | undefined {
@@ -375,6 +395,7 @@ export function resolveSeatLayerPickerOptions(
     confirmSelection: booleanOr(ownData(input, 'confirmSelection'), true),
     enableBestAvailable: booleanOr(ownData(input, 'enableBestAvailable'), true),
     enable3D: booleanOr(ownData(input, 'enable3D'), true),
+    initialBuyerView: initialBuyerView(ownData(input, 'initialBuyerView')),
     enableSeatView: booleanOr(ownData(input, 'enableSeatView'), true),
     holdTtlMs: validDuration(ownData(input, 'holdTtlMs')),
     initialHoldId: validInitialHold(ownData(input, 'initialHoldId')),
@@ -408,6 +429,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
     confirmSelection: resolved.confirmSelection,
     enableBestAvailable: resolved.enableBestAvailable,
     enable3D: resolved.enable3D,
+    ...(resolved.enable3D ? { initialBuyerView: resolved.initialBuyerView } : {}),
     enableSeatView: resolved.enableSeatView,
     ...(resolved.max3DSeats === undefined ? {} : { max3DSeats: resolved.max3DSeats }),
     ...(resolved.enable3DCrowd ? {} : { enable3DCrowd: false as const }),

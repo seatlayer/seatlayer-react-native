@@ -29,6 +29,7 @@ export {
   type SeatHoverDetails,
   type SeatLayerConfiguration,
   type SeatLayerEventMap,
+  type SeatLayerPriceOffer,
   type SeatLayerViewMode,
   type SelectedObjectUnavailableEvent,
   type SeatSuite,
@@ -54,6 +55,7 @@ export type { SeatLayerPickerModalPresentation } from './picker/modalPresentatio
 // Ready-made customization.
 export type {
   SeatLayer3DTouchNavigation,
+  SeatLayerInitialBuyerView,
   SeatLayerPickerBehaviorOptions,
   SeatLayerPickerChromeOptions,
   SeatLayerPickerLayoutMode,
@@ -166,12 +168,21 @@ export {
   type SeatLayerWaitingLineTurn,
 } from './picker/waitingLine';
 export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
-export { seatLayerWaitingLineCapability, seatLayerWholeSuitesCapability } from './bridge/protocol';
+export {
+  seatLayerTicketOfferCapability,
+  seatLayerWaitingLineCapability,
+  seatLayerWholeSuitesCapability,
+} from './bridge/protocol';
+export { seatLayerPriceOfferOf, type SeatLayerTicketOffer } from './picker/offer';
 export type { SeatLayerPickerSuite } from './picker/suites';
 export {
   SeatLayerPickerLineNote,
   type SeatLayerPickerLineNoteProps,
 } from './picker/SeatLayerPickerLineNote';
+export {
+  SeatLayerPickerOfferBanner,
+  type SeatLayerPickerOfferBannerProps,
+} from './picker/SeatLayerPickerOfferBanner';
 export {
   SeatLayerPickerController,
   type SeatLayerPickerControllerOptions,

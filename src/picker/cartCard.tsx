@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
+import type { SeatLayerPriceOffer } from '../types';
 import {
   seatLayerCartFactText, seatLayerCartLineHeight, SeatLayerCartFactsLine, type SeatLayerCartCardFact,
 } from './cartFacts';
@@ -11,6 +12,7 @@ import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { seatLayerPickerBold } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
+import { seatLayerOfferInk, SeatLayerOfferMark } from './offerMark';
 import { seatLayerPickerSeatNoteSpoken, type SeatLayerPickerSeatNote } from './seatNotes';
 import { seatLayerPickerLineStart } from './drawnShape';
 import type { SeatLayerPickerThemeData } from './theme';
@@ -56,6 +58,8 @@ export interface SeatLayerCartCardProps {
   /** Asked for, not yet answered: drawn at `opacity.removing` and inert. */
   readonly removing: boolean;
   readonly notes: readonly SeatLayerPickerSeatNote[];
+  /** The ticket offer that sets the price; its mark stands after the name. */
+  readonly offer?: Readonly<SeatLayerPriceOffer> | null;
   readonly theme: Theme;
   readonly slots?: SeatLayerCartCardSlots;
   /** Reads out the whole card; the parts inside are excluded from semantics. */
@@ -137,7 +141,11 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
                 marginEnd: size.cartCardPadX,
                 ...seatLayerCartLineHeight(size.cartNameLineHeight, slots.cartCardText),
               }, slots.cartCardText]}
-            >{props.name}</Text>
+            >{props.offer?.name
+              ? <>{props.name}{'\u00a0'}<View style={offerMarkRoom(clamp)}>
+                <SeatLayerOfferMark color={seatLayerOfferInk(theme)} earlyBird={props.offer.earlyBird} theme={theme} />
+              </View></>
+              : props.name}</Text>
             <View style={{ alignItems: 'flex-end', flexDirection: 'row' }}>
               <View style={{ flex: 1, marginEnd: 8 }}>
                 {facts.length > 0
@@ -293,11 +301,14 @@ export function seatLayerCartCardSpokenLabel(parts: Readonly<{
   categoryLabel?: string;
   identity: string;
   amountText: string;
+  /** The ticket offer that sets the price. */
+  offerName?: string;
   notes: readonly SeatLayerPickerSeatNote[];
 }>): string {
   return [
     parts.categoryLabel,
     parts.identity,
+    parts.offerName,
     parts.amountText,
     ...parts.notes.map(seatLayerPickerSeatNoteSpoken),
   ].filter((part): part is string => typeof part === 'string' && part.length > 0).join(', ');
@@ -345,6 +356,17 @@ function CardAction({ children, disabled, id, label, onPress, slots }: Readonly<
       >{children}</View>
     </Pressable>
   );
+}
+
+/** Half the height of a capital, as a part of the letter size. */
+const halfCapital = 0.36;
+/**
+ * A view in a line of text stands on the line; this puts the mark in the middle
+ * of the letters beside it, which grow with the text size where the mark does not.
+ */
+function offerMarkRoom(clamp: number): ViewStyle {
+  const middle = seatLayerPickerScaledExtent(seatLayerPickerTokens.type.cartCardName.size * halfCapital, clamp);
+  return { transform: [{ translateY: size.offerMarkSize / 2 - middle }] };
 }
 
 /** How wide the two marks at the head of a card are drawn. */

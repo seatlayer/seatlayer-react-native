@@ -276,6 +276,7 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
         ...(typeIsName ? {} : { categoryLabel: line.categoryLabel }),
         identity: [name, ...facts.map(seatLayerCartFactText), suite?.placeText].filter(Boolean).join(seatLayerPickerFactSeparator),
         notes,
+        ...(line.offer?.name ? { offerName: line.offer.name } : {}),
       })}
       amountText={amount}
       categoryColor={categoryColor}
@@ -283,6 +284,7 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
       held={line.held}
       name={name}
       notes={notes}
+      offer={line.offer}
       onLocate={canLocate && suite === undefined && seatId && seat?.seatViewThumb ? () => onLocate(seatId) : undefined}
       onPress={seatId ? () => onShowSeat(seatId) : undefined}
       onRemove={canRemove ? () => onRemove(line) : undefined}

@@ -134,16 +134,18 @@ export function seatIconMask(glyph, { box, stroke, size = seatIconMaskSize }) {
     ])),
     ...(glyph.paths ?? []).flatMap(flattenSeatIconPath),
   ];
-  const fills = (glyph.fills ?? []).flatMap(flattenSeatIconPath).filter((line) => line.length > 2);
+  const fills = (glyph.fills ?? []).map((data) => flattenSeatIconPath(data).filter((line) => line.length > 2));
   const mask = new Uint8Array(size * size);
   for (let row = 0; row < size; row += 1) {
     for (let column = 0; column < size; column += 1) {
       const x = (column + .5) / scale; const y = (row + .5) / scale;
       // Round caps and joins: every point within half a stroke of the line.
       let outside = distance(strokes, x, y) - stroke / 2;
-      for (const line of fills) {
-        const edge = distance([line], x, y);
-        outside = Math.min(outside, contains(line, x, y) ? -edge : edge);
+      for (const shape of fills) {
+        // A part inside another part of the same shape is a hole in it.
+        const inside = shape.filter((line) => contains(line, x, y)).length % 2 === 1;
+        const edge = distance(shape, x, y);
+        outside = Math.min(outside, inside ? -edge : edge);
       }
       mask[row * size + column] = Math.round(Math.min(1, Math.max(0, .5 - outside * scale)) * levels);
     }
@@ -233,7 +235,9 @@ export async function uiGlyphMasks() {
     loadSeatIconGlyphs(), loadSeatIconGlyphs(uiGlyphFile),
   ]);
   const options = { box, stroke: source.seatLayerPickerUiGlyphStrokeWidth };
-  return Object.entries(source.seatLayerPickerUiGlyphs).map(([key, glyph]) => [key, seatIconMask(glyph, options)]);
+  return Object.entries(source.seatLayerPickerUiGlyphs).map(([key, glyph]) => [key, seatIconMask(glyph, {
+    box: glyph.box ?? options.box, stroke: glyph.stroke ?? options.stroke,
+  })]);
 }
 
 /** Compares the pixels, since the same pixels may be compressed in two ways. */

@@ -38,6 +38,7 @@ import {
   type SeatLayerPickerZone,
   type SeatLayerSeatView,
 } from './models';
+import { decodeSeatLayerPriceOffer, decodeSeatLayerTicketOffer } from './offer';
 import { decodeSeatLayerPickerSuite, type SeatLayerPickerSuite } from './suites';
 import { decodeSeatLayerWaitingLine } from './waitingLine';
 
@@ -92,6 +93,7 @@ function decodeTier(value: unknown): CategoryTier | undefined {
   const name = asString(item?.name);
   const price = asFiniteNumber(item?.price);
   if (!id || !name || price === undefined) return undefined;
+  const onOffer = decodeSeatLayerPriceOffer(item?.onOffer);
   return freeze({
     id,
     name,
@@ -105,6 +107,7 @@ function decodeTier(value: unknown): CategoryTier | undefined {
     ...(asString(item?.buyerMessage) === undefined
       ? {}
       : { buyerMessage: asString(item?.buyerMessage) }),
+    ...(onOffer === undefined ? {} : { onOffer }),
   });
 }
 
@@ -319,6 +322,7 @@ function decodeCategory(value: unknown): SeatLayerPickerCategory | undefined {
   const base = numberOr(item?.price, prices[0] ?? 0);
   const freeCount = asInteger(item?.free);
   const free = freeCount !== undefined && freeCount >= 0 ? freeCount : undefined;
+  const onOffer = decodeSeatLayerPriceOffer(item?.onOffer);
   return freeze({
     key,
     label: asString(item?.label) ?? key,
@@ -337,6 +341,7 @@ function decodeCategory(value: unknown): SeatLayerPickerCategory | undefined {
     ...(free === undefined ? {} : { free }),
     notForSale: asBoolean(item?.notForSale) ?? false,
     tiers: freeze(tiers),
+    ...(onOffer === undefined ? {} : { onOffer }),
   });
 }
 
@@ -450,6 +455,7 @@ export function decodeSeatLayerPickerSnapshot(
   // so the cart is completed from it (Flutter 0.9.1, `cartCompletion.ts`).
   const completedCart = completeSeatLayerPickerCartLines(cartLines, seats);
   const line = decodeSeatLayerWaitingLine(root?.line);
+  const offer = decodeSeatLayerTicketOffer(root?.offer);
   const suites = asArray(root?.suites)
     .map(decodeSeatLayerPickerSuite)
     .filter((entry): entry is SeatLayerPickerSuite => entry !== undefined);
@@ -559,6 +565,7 @@ export function decodeSeatLayerPickerSnapshot(
       ? {}
       : { accessReason: asString(access?.reason) }),
     ...(line === null ? {} : { line }),
+    ...(offer === null ? {} : { offer }),
     capabilities: enabledCapabilities(root?.features),
     raw: jsonClone(value),
   };

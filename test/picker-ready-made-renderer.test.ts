@@ -98,6 +98,7 @@ describe('SeatLayerPicker ready-made embedded composition', () => {
       confirmSelection: true,
       enableBestAvailable: true,
       enable3D: true,
+      initialBuyerView: 'chart',
       enableSeatView: true,
       hideEventDetails: false,
       panelCollapsed: true,

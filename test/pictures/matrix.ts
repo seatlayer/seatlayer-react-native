@@ -61,6 +61,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'variable-table',
   'table-card',
   'notes-card',
+  'offer',
 ];
 
 function cells(
@@ -108,6 +109,8 @@ export const pictureCells: readonly Cell[] = [
   ...cells(pick('390'), [1], { rtl: true, only: main }),
   ...cells(sideways, [1], { only: ['overview', 'confirmation', 'table-card', 'cart-expanded'] }),
   ...cells([tablet], [1], { only: ['overview', 'cart-expanded'] }),
+  ...cells([...pick('390'), tablet], [1], { only: ['offer'] }),
+  ...cells([...pick('390'), tablet], [1], { mode: 'dark', only: ['offer'] }),
 ];
 
 export function cellName({ mode, rtl, scenario, screen, text }: Cell): string {

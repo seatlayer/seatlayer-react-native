@@ -99,6 +99,18 @@ describe('ready-made picker options and part builders', () => {
       .toMatchObject({ enable3DCrowd: false, touchNavigation3D: 'classic' });
   });
 
+  it('opens on the chart\'s own choice, and an app can say another', () => {
+    expect(resolveSeatLayerPickerOptions({}).initialBuyerView).toBe('chart');
+    expect(seatLayerPickerBridgeConfigFromOptions({}).initialBuyerView).toBe('chart');
+    for (const view of ['map', 'venue3d'] as const) {
+      expect(seatLayerPickerBridgeConfigFromOptions({ initialBuyerView: view }).initialBuyerView).toBe(view);
+    }
+    expect(seatLayerPickerBridgeConfigFromOptions({ initialBuyerView: 'future' }).initialBuyerView).toBe('chart');
+    // Without 3D there is only the map to open on.
+    expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'venue3d' }))
+      .not.toHaveProperty('initialBuyerView');
+  });
+
   it('keeps the phone layout on a phone held sideways', () => {
     // 915 x 412: past the wide threshold, but a phone.
     expect(resolveSeatLayerPickerLayoutMode('adaptive', 915, 412)).toBe('phone');

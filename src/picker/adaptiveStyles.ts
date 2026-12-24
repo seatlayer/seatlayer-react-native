@@ -46,6 +46,7 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   // when the interface reads from right to left: 104 high and 12 from the foot.
   wideControlsOverPlan: { bottom: 12 + 104 + size.mapAnchorGap },
   wideFloorSelectorRail: { bottom: size.mapAnchorInset, position: 'absolute', start: size.mapAnchorInset },
+  wideOffer: { paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingTop: seatLayerPickerTokens.size.widePanelPadX },
   wideFloors: { paddingTop: 8 },
   wideAssist: { gap: 8, paddingHorizontal: seatLayerPickerTokens.size.widePanelPadX, paddingTop: 8, paddingBottom: 0 },
   wideCart: { flex: 1 },

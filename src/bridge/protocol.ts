@@ -68,6 +68,8 @@ export const seatLayerConnectionStateCapability = 'connection-state-v1';
 export const seatLayerConnectionChangedEvent = 'connection.changed';
 /** `snapshot.suites`, `cart.countText`, and the suite named on seats and cart lines. */
 export const seatLayerWholeSuitesCapability = 'whole-suites-v1';
+/** `snapshot.offer`, and `onOffer` on the categories and ticket types it sets. */
+export const seatLayerTicketOfferCapability = 'ticket-offer-v1';
 /**
  * An event with a waiting line: `snapshot.line`, and the same object as
  * `picker.line` whenever it changes in between.

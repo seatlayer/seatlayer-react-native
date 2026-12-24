@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: cc2fbb5445370d35898b7583b159ee08caa0624418a87e2498dee3f33326e4f8
+// Canonical token input SHA-256: 0c557096e372648bec8c09edaeed1194c2bef7dec3f6a600522802293a8bad01
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'cc2fbb5445370d35898b7583b159ee08caa0624418a87e2498dee3f33326e4f8' as const;
+export const seatLayerPickerTokenSourceSha256 = '0c557096e372648bec8c09edaeed1194c2bef7dec3f6a600522802293a8bad01' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -29,6 +29,8 @@ export const seatLayerPickerTokens = {
       "mapSelection": "#9B8AFB",
       "mapText": "#F4F7FB",
       "mutedText": "#A5AEC2",
+      "offerGold": "#F8B302",
+      "offerGoldDeep": "#FD6D00",
       "onAccent": "#110D20",
       "premium": "#E8C15A",
       "premiumText": "#DCCBA5",
@@ -52,6 +54,8 @@ export const seatLayerPickerTokens = {
       "mapSelection": "#5B4B8A",
       "mapText": "#172033",
       "mutedText": "#667085",
+      "offerGold": "#F8B302",
+      "offerGoldDeep": "#FD6D00",
       "onAccent": "#FFFFFF",
       "premium": "#E8C15A",
       "premiumText": "#6C5E3F",
@@ -84,30 +88,15 @@ export const seatLayerPickerTokens = {
     "budgetMs": 420,
     "curve": {
       "easeEnter": {
-        "cubicBezier": [
-          0.2,
-          0.8,
-          0.2,
-          1
-        ],
+        "cubicBezier": [0.2, 0.8, 0.2, 1],
         "name": "cubic"
       },
       "easeExit": {
-        "cubicBezier": [
-          0.4,
-          0,
-          1,
-          1
-        ],
+        "cubicBezier": [0.4, 0, 1, 1],
         "name": "cubic"
       },
       "spring": {
-        "cubicBezier": [
-          0.34,
-          1.56,
-          0.64,
-          1
-        ],
+        "cubicBezier": [0.34, 1.56, 0.64, 1],
         "name": "cubic"
       }
     },
@@ -365,6 +354,9 @@ export const seatLayerPickerTokens = {
     "noteIconSize": 17,
     "notePadX": 14,
     "notePadY": 9,
+    "offerMarkLargeSize": 18,
+    "offerMarkSize": 14,
+    "offerPad": 12,
     "peekButtonHeight": 48,
     "peekClockLift": 8,
     "peekHeight": 58,

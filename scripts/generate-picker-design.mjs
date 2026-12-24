@@ -61,6 +61,12 @@ function normalizeReactNativeColorTokens(value) {
   return `#${argb.slice(2)}${argb.slice(0, 2)}`;
 }
 
+/** A list of numbers, such as a curve's four, stands on one line. */
+function printJson(value) {
+  return JSON.stringify(value, null, 2)
+    .replace(/\[\n\s+(-?[\d.]+(?:,\n\s+-?[\d.]+)*)\n\s+\]/g, (_, numbers) => `[${numbers.replace(/,\n\s+/g, ', ')}]`);
+}
+
 /** @param {string} path */
 async function readJson(path) {
   try {
@@ -176,7 +182,7 @@ export function buildGeneratedDesignFiles(tokens, strings, sourceHashes, keep, p
     .join('\n');
   const rows = locales.map(([locale]) => `  ${JSON.stringify(locale)}: ${nameOf(locale)},`).join('\n');
   return {
-    'tokens.g.ts': `${tokenHeader}export const seatLayerPickerTokenSourceSha256 = '${sourceHashes.tokens}' as const;\nexport const seatLayerPickerTokenVersion = ${JSON.stringify(runtimeTokens.version ?? null)} as const;\n\nexport const seatLayerPickerTokens = ${JSON.stringify(sortJson(reactNativeTokens), null, 2)} as const;\n\nexport type SeatLayerPickerGeneratedTokens = typeof seatLayerPickerTokens;\n`,
+    'tokens.g.ts': `${tokenHeader}export const seatLayerPickerTokenSourceSha256 = '${sourceHashes.tokens}' as const;\nexport const seatLayerPickerTokenVersion = ${JSON.stringify(runtimeTokens.version ?? null)} as const;\n\nexport const seatLayerPickerTokens = ${printJson(sortJson(reactNativeTokens))} as const;\n\nexport type SeatLayerPickerGeneratedTokens = typeof seatLayerPickerTokens;\n`,
     'strings.g.ts': `${stringHeader}${imports}\n\nexport const seatLayerPickerLocaleSourceSha256 = '${sourceHashes.strings}' as const;\n\n/** One language is built when it is first asked for. */\nexport const seatLayerPickerLocaleSources = {\n${rows}\n} as const;\n\nexport type SeatLayerPickerGeneratedLocale = keyof typeof seatLayerPickerLocaleSources;\n`,
     ...Object.fromEntries(locales.map(([locale, dictionary]) => [
       `locales/${locale}.g.ts`,

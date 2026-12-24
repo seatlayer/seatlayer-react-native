@@ -164,6 +164,23 @@ export interface ReadyInfo {
   raw: JsonValue | undefined;
 }
 
+/**
+ * A price that a ticket offer sets (`ticket-offer-v1`). It is there only while
+ * an offer sets the price.
+ */
+export interface SeatLayerPriceOffer {
+  /** "Early bird"; null where the organizer gave it no name. */
+  readonly name: string | null;
+  /** Whether the organizer calls it an early bird, which has its own mark. */
+  readonly earlyBird: boolean;
+  /**
+   * The price before the offer, to strike through beside the price now. Null
+   * where it was not higher, and on a category whose ticket types alone are on
+   * offer: each of those has its own.
+   */
+  readonly previousPrice: number | null;
+}
+
 export interface CategoryTier {
   id: string;
   name: string;
@@ -171,6 +188,11 @@ export interface CategoryTier {
   currency?: string;
   restriction?: string | (string & {});
   buyerMessage?: string;
+  /**
+   * The ticket offer that sets `price`. Known on the types of a snapshot's
+   * category; a selected seat's own types never have it.
+   */
+  onOffer?: Readonly<SeatLayerPriceOffer>;
 }
 
 export interface SeatCommercialAttributes {

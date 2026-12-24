@@ -13,8 +13,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import type { SeatLayerPriceOffer } from '../types';
 import { formatSeatLayerPickerMoney, type SeatLayerPickerMoneyFormatter } from './format';
 import { chartSeatLayerPickerColor } from './chartColor';
+import { seatLayerPickerColorAlpha } from './colors';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
 import { seatLayerPickerEveryPrice, useSeatLayerPickerPriceFilter } from './priceFilter';
@@ -163,7 +165,9 @@ export function priceLegendFadeSteps(leading: boolean, rtl: boolean): readonly n
 
 /** Stable data-only key for every snapshot field that changes legend width. */
 export function priceLegendMeasurementSignature(
-  categories: ReadonlyArray<Readonly<{ key: string; label: string; priceMin: number }>>,
+  categories: ReadonlyArray<Readonly<{
+    key: string; label: string; priceMin: number; onOffer?: Readonly<{ previousPrice: number | null }>;
+  }>>,
   currency: string,
   compact: boolean,
   rtl: boolean,
@@ -172,7 +176,7 @@ export function priceLegendMeasurementSignature(
   legendChipFontSize: number,
 ): string {
   return JSON.stringify({
-    categories: categories.map(({ key, label, priceMin }) => [key, label, priceMin]),
+    categories: categories.map(({ key, label, onOffer, priceMin }) => [key, label, priceMin, onOffer?.previousPrice]),
     compact,
     currency,
     legendChipFontSize,
@@ -286,6 +290,7 @@ function SeatLayerPriceLegendView({
     readonly priceMin: number;
     readonly priceMax?: number;
     readonly free?: number;
+    readonly onOffer?: Readonly<SeatLayerPriceOffer>;
   }>;
   readonly currency: string;
   readonly selectedKeys: readonly string[];
@@ -387,13 +392,13 @@ function SeatLayerPriceLegendView({
         >
           {categories.map((category) => {
             const selected = selectedKeys.includes(category.key);
-            const money = seatLayerPickerLegendChipText(
-              category,
-              (amount) => formatSeatLayerPickerMoney(
-                amount, currency, moneyFormatter, onFormatterError, strings.locale,
-              ),
+            const format = (amount: number) => formatSeatLayerPickerMoney(
+              amount, currency, moneyFormatter, onFormatterError, strings.locale,
             );
+            const money = seatLayerPickerLegendChipText(category, format);
             const soldOut = seatLayerPickerLegendSoldOut(category);
+            // Only beside a price that stands: a chip without one says its name.
+            const before = soldOut || money === category.label ? null : category.onOffer?.previousPrice ?? null;
             return (
               <LegendChip
                 key={category.key}
@@ -403,6 +408,7 @@ function SeatLayerPriceLegendView({
                 disabled={disabled}
                 label={category.label}
                 money={money}
+                offerName={category.onOffer?.name ?? undefined}
                 paintHeight={paintHeight}
                 selected={selected}
                 soldOut={soldOut}
@@ -410,6 +416,7 @@ function SeatLayerPriceLegendView({
                 slots={slots}
                 target={target}
                 theme={theme}
+                was={before === null ? undefined : format(before)}
                 onPress={() => onToggle(category.key)}
               />
             );
@@ -505,6 +512,8 @@ function LegendChip({
   allPrices = false,
   label,
   money,
+  offerName,
+  was,
   color,
   theme,
   slots,
@@ -525,6 +534,10 @@ function LegendChip({
   readonly allPrices?: boolean;
   readonly label: string;
   readonly money: string;
+  /** The ticket offer that sets the price; read out, not drawn. */
+  readonly offerName?: string;
+  /** The price before that offer, struck through beside the price now. */
+  readonly was?: string;
   readonly color: string;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
   readonly slots: SeatLayerPriceLegendProps['slots'];
@@ -562,7 +575,9 @@ function LegendChip({
       : blendSeatLayerPickerColor(color, theme.colors.surface, dotWash, color);
   return (
     <Pressable
-      accessibilityLabel={[label, ...(allPrices ? [] : [money]), ...(soldOut && soldOutLabel ? [soldOutLabel] : [])].join(', ')}
+      accessibilityLabel={[
+        label, ...(allPrices ? [] : [money]), offerName, soldOut ? soldOutLabel : undefined,
+      ].filter(Boolean).join(', ')}
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
@@ -620,6 +635,16 @@ function LegendChip({
             />
           </View>
         )}
+        {was === undefined ? null : <Text
+          maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('rail')}
+          numberOfLines={1}
+          style={[textStyle, slots?.legendChipText, {
+            color: selected ? seatLayerPickerColorAlpha(ink, 0.7) : theme.colors.mutedText,
+            fontWeight: seatLayerPickerBold(500),
+            marginEnd: 4,
+            textDecorationLine: 'line-through',
+          }]}
+        >{was}</Text>}
         <Text
           maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('rail')}
           numberOfLines={1}
