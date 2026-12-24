@@ -659,7 +659,7 @@ export class SeatLayerPickerControllerCore {
       ? this.mutation(command, payload)
       : Promise.resolve(undefined);
   }
-  private presentation(command: string, payload?: JsonValue): Promise<void> {
+  protected presentation(command: string, payload?: JsonValue): Promise<void> {
     return this.serial(async () => {
       await this.command(command, payload);
     });

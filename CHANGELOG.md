@@ -30,6 +30,15 @@
   (`SeatLayerPickerVenuePlaces`), and `showSceneControls` on
   `SeatLayerVenue3DChrome` to leave out its own zoom buttons where the map's
   stand over the 3D view.
+- **Choosing seats with VoiceOver and TalkBack,** with a page that names
+  `screen-reader-map-v1`. Every section, standing area and free seat of the map is
+  a button inside it, and every row a heading: "Row A, Seat 12, Standard, €45,
+  Wheelchair space". A press opens the section or the seat card, and afterwards
+  the reader is back on the seat. Before, the map was one node that named the
+  venue, and a buyer who does not see it could only take the best seats.
+  `controller.supportsScreenReader` says whether the page has them, and
+  `controller.setScreenReaderEnabled(enabled)` tells it of a screen reader that you
+  follow yourself; `SeatLayerPickerChart` does it for you.
 
 **Fixed**
 

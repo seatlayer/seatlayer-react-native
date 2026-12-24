@@ -9,12 +9,13 @@ import { seatLayerPickerSnapshotSchema } from '../src/picker/models';
 const config = { enable3D: true, enableSeatView: true };
 const profile = pickerBridgeProfile({ config });
 const optionalCapabilities = [
+  'screen-reader-map-v1',
   'floor-stack-v1',
   'viewport-insets-v1',
   'native-chrome-contract-v1',
   'native-seat-view-chrome-v1',
 ];
-const optionalCommands = ['picker.setViewportInsets'];
+const optionalCommands = ['picker.setScreenReader', 'picker.setViewportInsets'];
 
 const snapshot = (revision: number) => ({
   schema: seatLayerPickerSnapshotSchema,
@@ -277,6 +278,12 @@ describe('picker controller action matrix', () => {
         run: () => picker.setInteractionEnabled(false),
       },
       {
+        command: 'picker.setScreenReader',
+        payload: { on: true },
+        presentation: true,
+        run: () => picker.setScreenReaderEnabled(true),
+      },
+      {
         command: 'picker.setViewportInsets',
         payload: { top: 1, right: 2, bottom: 3, left: 4 },
         presentation: true,
@@ -309,6 +316,15 @@ describe('picker controller action matrix', () => {
       }
       if (action.command === 'picker.continue') expect(result).toEqual(handoff);
     }
+    picker.dispose();
+  });
+
+  it('sends an earlier page nothing about a screen reader', async () => {
+    const { picker, transport } = await mounted({ capabilities: profile.requiredCapabilities });
+    const before = transport.commands().length;
+    expect(picker.supportsScreenReader).toBe(false);
+    await picker.setScreenReaderEnabled(true);
+    expect(transport.commands()).toHaveLength(before);
     picker.dispose();
   });
 

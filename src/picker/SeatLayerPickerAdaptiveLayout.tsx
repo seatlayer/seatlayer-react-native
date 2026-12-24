@@ -56,6 +56,7 @@ import { SeatLayerHoldLapseNotice } from './SeatLayerHoldLapseNotice';
 import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { SeatLayerPriceLegend } from './SeatLayerPriceLegend';
 import { SeatLayerPickerWidePriceList } from './SeatLayerPickerWidePriceList';
+import { useSeatLayerPickerMapReadable } from './mapReader';
 import { useSeatLayerPickerScreenReader } from './screenReader';
 import { SeatLayerSeatPanoramaChrome } from './SeatLayerSeatPanoramaChrome';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
@@ -221,6 +222,7 @@ export function SeatLayerPickerAdaptiveLayout({
   const askedSeatId = scope.pendingSeat?.id ?? removalSeat?.id;
   const panoramaUp = panoramaVisible || (askedSeatId !== undefined && seatView?.seatId === askedSeatId);
   const venueMode = snapshot?.map.buyerView === 'venue3d';
+  const mapReadable = useSeatLayerPickerMapReadable(scope, !venueMode && !panoramaUp);
   // The 3D view names its places: the map's own buttons stand over it while no seat is the target.
   const scenePlaces = panoramaUp ? undefined : seatLayerPickerScenePlaces(snapshot);
   const sceneControls = scenePlaces !== undefined && plan.options.chrome.mapControls;
@@ -430,10 +432,12 @@ export function SeatLayerPickerAdaptiveLayout({
     useSeatLayerPickerConfirmAddChoreography(cardActive, scope.sessionId);
   // §4.10 — a decision surface that hands the screen back, accepted or
   // cancelled, returns focus to the map region. Falling to the top of the tree
-  // would put a buyer back at the header after every seat.
+  // would put a buyer back at the header after every seat. The page's own
+  // buttons take it themselves, on the seat that was pressed.
+  const focusOnMap = () => { if (!mapReadable) seatLayerPickerFocusOn(mapRegionRef.current); };
   const decisionWasUp = useRef(false);
   useEffect(() => {
-    if (decisionWasUp.current && !decisionUp) seatLayerPickerFocusOn(mapRegionRef.current);
+    if (decisionWasUp.current && !decisionUp) focusOnMap();
     decisionWasUp.current = decisionUp;
   }, [decisionUp]);
   // §3.8.2 — one lift per session: the runtime pans the map out from under the
@@ -500,19 +504,16 @@ export function SeatLayerPickerAdaptiveLayout({
     if (!Number.isFinite(width) || width < 0 || !Number.isFinite(height) || height < 0) return;
     setBounds((previous) => previous?.width === width && previous.height === height ? previous : Object.freeze({ width, height }));
   };
-  // §4.10 — ONE node, and it says so. The seats are drawn on a canvas inside a
-  // web view, which exposes nothing to assistive technology, so a buyer
-  // listening to this screen cannot explore the venue. The honest thing is to
-  // name the region and say where the controls that DO pick a seat are, rather
-  // than leave a silent rectangle filling most of the screen. Per-seat nodes
-  // are a runtime gap — see the spec's §4.9.
+  // §4.10 — the page's own buttons over the seats, or else ONE node that says
+  // where the controls that pick a seat are: a canvas has nothing to explore.
   const venueName = snapshot?.event?.venue ?? snapshot?.event?.name ?? plan.options.eventName ??
     scope.strings.translate('venueView');
   const chart = <View
-    accessible
-    accessibilityHint={scope.strings.translate('venueMapHint')}
-    accessibilityLabel={scope.strings.translate('venueMap', { values: { venue: venueName } })}
-    accessibilityRole="image"
+    {...mapReadable ? {} : {
+      accessible: true, accessibilityRole: 'image',
+      accessibilityHint: scope.strings.translate('venueMapHint'),
+      accessibilityLabel: scope.strings.translate('venueMap', { values: { venue: venueName } }),
+    }}
     collapsable={false}
     nativeID={seatLayerPickerReadingOrderId('map')}
     pointerEvents={blocked ? 'none' : 'auto'}
@@ -521,11 +522,7 @@ export function SeatLayerPickerAdaptiveLayout({
     {...underDialog(decisionUp)}
     testID="seatlayer-chart-owner"
   >
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={styles.chartOwner}
-    >{part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}</View>
+    <View {...underDialog(!mapReadable)} style={styles.chartOwner}>{part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}</View>
   </View>;
   const holdCountdown = plan.options.chrome.header && plan.options.chrome.holdPill
     ? part(builders, scope, 'holdCountdown', <SeatLayerPickerHoldCountdown />)
@@ -610,7 +607,7 @@ export function SeatLayerPickerAdaptiveLayout({
   useSeatLayerPickerPageMessages(scope, toasts.show);
   const toastLayer = <SeatLayerPickerToastLayer
     lift={wide ? undefined : bottomInset + seatLayerPickerTokens.size.toastCardLift}
-    onFocusReturn={() => seatLayerPickerFocusOn(mapRegionRef.current)}
+    onFocusReturn={focusOnMap}
     queue={toasts.queue}
   />;
   const status = fatal

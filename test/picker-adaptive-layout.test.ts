@@ -76,6 +76,7 @@ import {
   seatLayerPickerPendingCandidateEpochFor,
 } from '../src/picker/adaptiveLayoutState';
 import { seatLayerPickerAdaptiveUnlockDelay } from '../src/picker/adaptiveInteraction';
+import { useSeatLayerPickerMapReader } from '../src/picker/mapReader';
 import { seatLayerPickerSheetRestoreFraction } from '../src/picker/seatLift';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 import { decodeSeatLayerWaitingLine, SeatLayerWaitingLineStore } from '../src/picker/waitingLine';
@@ -1553,6 +1554,36 @@ describe('the wide layout’s side panel', () => {
     expect(await lists({ builders: { sectionNavigator: () => React.createElement('own-sections') } })).toEqual(['own-sections']);
     state.screenReader = true;
     try { expect(await lists()).toEqual(['section-navigator']); } finally { state.screenReader = false; }
+  });
+
+  it('lets a screen reader into the map once the page has its buttons up', async () => {
+    state.screenReader = true;
+    let answer = (): void => undefined;
+    const current = scope({ snapshot: { sessionId: 'one', categories: [], capabilities: [], event: { mode: 'live', venue: 'North Hall' }, map: { floors: [], buyerView: 'map' } } });
+    current.controller.supportsScreenReader = true;
+    current.controller.setScreenReaderEnabled = vi.fn(() => new Promise<void>((resolve) => { answer = resolve; }));
+    state.scope = current;
+    const Page = () => { useSeatLayerPickerMapReader(state.scope); return React.createElement('chart'); };
+    const props = { onCheckout: checkout, builders: { map: () => React.createElement(Page) } };
+    let tree!: TestRenderer.ReactTestRenderer;
+    try {
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, props)); });
+      const region = () => tree.root.findByProps({ testID: 'seatlayer-chart-owner' });
+      const inside = () => (region().children[0] as TestRenderer.ReactTestInstance).props.importantForAccessibility;
+      expect(current.controller.setScreenReaderEnabled).toHaveBeenCalledExactlyOnceWith(true);
+      expect([region().props.accessible, inside()]).toEqual([true, 'no-hide-descendants']);
+
+      await act(async () => { answer(); });
+      expect([region().props.accessible, region().props.accessibilityLabel, inside()]).toEqual([undefined, undefined, undefined]);
+
+      // The 3D view has no buttons in it, and the map is one named region again.
+      state.scope = { ...current, snapshot: { ...current.snapshot, map: { floors: [], buyerView: 'venue3d' } } };
+      await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { ...props })); });
+      expect([region().props.accessible, inside()]).toEqual([true, 'no-hide-descendants']);
+    } finally {
+      state.screenReader = false;
+      await act(async () => { tree.unmount(); });
+    }
   });
 
   it('has the shape it is about to take until the first snapshot is there', async () => {
