@@ -236,12 +236,16 @@ function reportCurrentError(active: React.MutableRefObject<boolean>, scope: Seat
   if (!isActiveCurrent(active, scope, lease)) return;
   try { scope.reportError(error); } catch { /* contained */ }
 }
+/** Whether the card may take the buyer to a seat in the 3D venue, from the map or inside it. */
+export function seatLayerPickerMayShowVenue3D(scope: SeatLayerPickerScopeValue, props: Pick<SeatLayerPickerConfirmationActions, 'show3D'>): boolean {
+  return props.show3D !== false && scope.snapshot?.capabilities.includes('venue3d') === true && scope.controller.supportsVenue3D;
+}
 /** The ways to look at a seat from its card. Inside the 3D venue there is no door into it. */
 export function inspectionActions(scope: SeatLayerPickerScopeValue, props: SeatLayerPickerConfirmationActions): readonly Readonly<{ kind: 'seatView' | 'venue3d'; label: string }>[] {
   const capabilities = scope.snapshot?.capabilities ?? [];
   return Object.freeze([
     ...(props.showSeatView !== false && capabilities.includes('seatView') && scope.controller.supportsSeatView ? [{ kind: 'seatView' as const, label: scope.strings.translate('viewFromHere') }] : []),
-    ...(props.show3D !== false && scope.snapshot?.map.buyerView !== 'venue3d' && capabilities.includes('venue3d') && scope.controller.supportsVenue3D ? [{ kind: 'venue3d' as const, label: scope.strings.translate('venue3D') }] : []),
+    ...(scope.snapshot?.map.buyerView !== 'venue3d' && seatLayerPickerMayShowVenue3D(scope, props) ? [{ kind: 'venue3d' as const, label: scope.strings.translate('venue3D') }] : []),
   ]);
 }
 function canInspect(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, action: 'seatView' | 'venue3d'): boolean {

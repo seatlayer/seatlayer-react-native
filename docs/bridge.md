@@ -158,6 +158,21 @@ category's own line. There is no command, and nothing to turn on.
   3D as on the map, with the same commands. The level goes along when the buyer
   changes between the map and 3D.
 
+### The view from a seat on its card in 3D: `seat-still-3d-v1`
+
+Over the 3D view a seat's card opens with what that seat sees. Where the seat has
+no photograph of the venue's own (`seatViewThumb`), the page draws the picture.
+
+- `picker.seatStill` takes `{ seatId, width? }` and answers `{ image }`: a 16:9
+  JPEG as a `data:` URL, up to `width` pixels wide (160 to 960, 720 without it).
+  `image` is `null` where the page is not in 3D, where the event shows no views
+  from its seats, and where nothing can be drawn.
+- The answer can take up to three seconds, while the camera flies back from
+  another seat. The SDK sends the command beside its queue of other commands, so
+  no press waits for a picture. An error counts as no picture.
+- The command changes nothing: no snapshot follows, and it works in a read-only
+  picker too.
+
 ### The venue while its map is built: `venue-sketch-v1`
 
 The chart reaches the page a second or more before a phone can show its map. Where

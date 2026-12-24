@@ -97,3 +97,9 @@ export const seatLayerRequestSuiteCommand = 'picker.requestSuite';
  * before `sys.ready`, that they are there.
  */
 export const seatLayerVenueShownEvent = 'picker.venueShown';
+/**
+ * The view from a seat as a still picture, drawn by the open 3D venue. The
+ * camera does not move for it, and no snapshot comes with it.
+ */
+export const seatLayerSeatStillCapability = 'seat-still-3d-v1';
+export const seatLayerSeatStillCommand = 'picker.seatStill';

@@ -19,7 +19,7 @@ const found: Counts = {};
 
 /** Where the picker asks over the map, what is under it is out of reach. */
 const asking = new Set([
-  'confirmation', 'table-card', 'notes-card', 'general-admission', 'variable-table', 'suite-form', 'suite-sent',
+  'confirmation', 'table-card', 'notes-card', 'venue-card', 'general-admission', 'variable-table', 'suite-form', 'suite-sent',
 ]);
 
 for (const screen of [...upright, ...sideways]) {

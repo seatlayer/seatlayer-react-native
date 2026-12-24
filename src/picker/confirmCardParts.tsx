@@ -90,6 +90,18 @@ export function useSeatLayerPickerSeatPhoto(
   return photo;
 }
 
+/** What a view's frame shows until its picture is there. */
+export function ConfirmViewGround({ theme }: Readonly<{ theme: ConfirmCardTheme }>): React.ReactElement {
+  const start = blendSeatLayerPickerColor(theme.accent, theme.surface, 0.22, theme.surface);
+  const end = blendSeatLayerPickerColor(theme.text, theme.surface, 0.12, theme.surface);
+  return <View pointerEvents="none" style={styles.stripGround}>
+    {Array.from({ length: 16 }, (_, index) => <View
+      key={index}
+      style={{ backgroundColor: blendSeatLayerPickerColor(end, start, index / 15, theme.surface), flex: 1 }}
+    />)}
+  </View>;
+}
+
 /**
  * The strip: the neutral gradient while the bytes are in flight, the image
  * over it on arrival, the pills in the trailing bottom corner and the sight
@@ -103,15 +115,8 @@ export function ConfirmPhotoStrip(props: Readonly<{
   disabled?: boolean;
 }>): React.ReactElement {
   const { theme } = props;
-  const start = blendSeatLayerPickerColor(theme.accent, theme.surface, 0.22, theme.surface);
-  const end = blendSeatLayerPickerColor(theme.text, theme.surface, 0.12, theme.surface);
   return <View style={styles.strip} testID="seatLayerConfirmPhotoStrip">
-    <View pointerEvents="none" style={styles.stripGround}>
-      {Array.from({ length: 16 }, (_, index) => <View
-        key={index}
-        style={{ backgroundColor: blendSeatLayerPickerColor(end, start, index / 15, theme.surface), flex: 1 }}
-      />)}
-    </View>
+    <ConfirmViewGround theme={theme} />
     {props.photo.state === 'ready' && props.photo.source !== undefined
       ? <Image
         accessibilityElementsHidden
@@ -122,7 +127,7 @@ export function ConfirmPhotoStrip(props: Readonly<{
         testID="seatLayerConfirmPhoto"
       />
       : null}
-    {props.sightline === undefined ? null : <View style={[styles.sightPill, { backgroundColor: plate }]} testID="seatLayerConfirmSightline">
+    {props.sightline === undefined ? null : <View style={[styles.sightPill, { backgroundColor: seatLayerPickerConfirmPlate }]} testID="seatLayerConfirmSightline">
       <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.sightText, { fontFamily: theme.fontFamily }]}>{props.sightline}</Text>
     </View>}
     <View style={styles.stripPills}>
@@ -133,7 +138,7 @@ export function ConfirmPhotoStrip(props: Readonly<{
         disabled={props.disabled}
         key={pill.kind}
         onPress={pill.onPress}
-        style={[styles.pill, { backgroundColor: plate, opacity: props.disabled === true ? 0.5 : 1 }]}
+        style={[styles.pill, { backgroundColor: seatLayerPickerConfirmPlate, opacity: props.disabled === true ? 0.5 : 1 }]}
         testID={`seatLayerConfirmPill-${pill.kind}`}
       >
         <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.pillText, { fontFamily: theme.fontFamily }]}>{pill.label}</Text>
@@ -215,8 +220,8 @@ export function ConfirmSeatNotes(props: Readonly<{
   </View>;
 }
 
-/** The dark plate the strip's pills and sight line stand on, in BOTH themes. */
-const plate = seatLayerPickerColorAlpha('#0B0F19', 0.62);
+/** The dark plate the words on a photograph stand on, in BOTH themes. */
+export const seatLayerPickerConfirmPlate = seatLayerPickerColorAlpha('#0B0F19', 0.62);
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   strip: { height: seatLayerPickerTokens.size.confirmPhotoHeight, overflow: 'hidden', position: 'relative' },

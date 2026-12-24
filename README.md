@@ -600,6 +600,8 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `setSelectionFocus(seatId \| null)` | Names the seat a host-drawn card is asking about, so the runtime paints it as the candidate. `null` clears the paint. |
 | `setBlockedRegions(regions \| null)` | Reports where native chrome lies over the map, in the map's own pixels, so the runtime swallows a touch that starts inside one. |
 | `frameSeat(seatId, options)` | Pans (never zooms) so a seat rests in the band the reported insets leave clear. Answers `dy: 0` for a seat already in place, an unknown seat, insets that leave no band, or a stale gesture count. |
+| `openSeatView(seatId)` | Opens the view from a seat: the venue's 360° photograph, or the drawn preview. |
+| `seatStill(seatId, width?)` | That view as a still picture, while the map is in 3D: a JPEG in a `data:` URI for an `<Image>`, or `null`. The camera stays where it is. `width` is 160 to 960; 720 without it. |
 | `focusAccessibilityFilter()` | Flies to the matches of the filter already on, leaving the filter alone. |
 | `focusNextAccessibleSection(types?)` | Steps to the next section holding a free matching space, in chart order, wrapping. `null` (nothing matches) is an answer; `undefined` means the runtime does not offer the tour. |
 | `subscribeSeatRetap(listener)` | A seat already in the selection tapped again. Subscribing never replays an earlier event. |
@@ -622,8 +624,8 @@ Each command is gated on what the loaded runtime advertises, and the matching
 getter says so before you call: `supportsSelectionFocus`,
 `supportsBlockedRegions`, `supportsFrameSeat`, `supportsAccessibilityFocus`,
 `supportsAccessibleSectionTour`, `supportsHandoffReject`,
-`supportsAvailabilityRefresh`, `supportsHoldSelection`, `supportsJoinLine`. A
-command the runtime
+`supportsAvailabilityRefresh`, `supportsHoldSelection`, `supportsJoinLine`,
+`supportsSeatView`, `supportsSeatStill`. A command the runtime
 does not offer resolves with nothing rather than rejecting: a capability the
 runtime does not advertise is a feature this host does not offer, never a
 failure.

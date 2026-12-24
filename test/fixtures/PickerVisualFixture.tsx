@@ -72,6 +72,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'floors',
   'venue-3d',
   'venue-places',
+  'venue-card',
   'seat-view',
   'loading',
   'error',
@@ -111,6 +112,13 @@ export interface SeatLayerVisualFixtureSelection {
   readonly mode: SeatLayerVisualFixtureMode;
   readonly scenario: SeatLayerVisualFixtureScenario;
 }
+
+/** The view from a seat as the page would draw it: a stage behind two rows of chairs. */
+const fixtureSeatStill = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><path fill="#1B2233" d="M0 0h160v90H0z"/>' +
+    '<path fill="#6B6257" d="M0 58h160v32H0z"/><path fill="#E8C15A" d="M52 26h56v28H52z"/>' +
+    '<path fill="#D45C87" d="M8 66h144v6H8zM0 78h160v8H0z"/></svg>',
+)}`;
 
 const noOp = () => undefined;
 const asyncNoOp = async () => undefined;
@@ -400,7 +408,7 @@ function scenarioSeats(
   if (scenario === 'venue-3d') {
     return Object.freeze([fixtureSeat(1), fixtureSeat(2), fixtureSeat(3)]);
   }
-  if (scenario === 'confirmation' || scenario === 'cart-peek' || scenario === 'cart-expanded' || scenario === 'offer' ||
+  if (scenario === 'confirmation' || scenario === 'venue-card' || scenario === 'cart-peek' || scenario === 'cart-expanded' || scenario === 'offer' ||
     scenario === 'seat-view') {
     return Object.freeze([fixtureSeat(1)]);
   }
@@ -420,10 +428,10 @@ function fixtureSnapshot(
   const floors = scenario === 'floors' || scenario === 'wide'
     ? fixtureFloors
     : Object.freeze([fixtureFloors[0]!]);
-  const venue3D = scenario === 'venue-3d' || scenario === 'venue-places';
+  const venue3D = scenario === 'venue-3d' || scenario === 'venue-places' || scenario === 'venue-card';
   const buyerView = venue3D ? immersive?.buyerView ?? 'venue3d' : 'map';
   const targetSeatId = venue3D
-    ? immersive === undefined ? selection[1]?.id : immersive.targetSeatId
+    ? scenario === 'venue-card' ? undefined : immersive === undefined ? selection[1]?.id : immersive.targetSeatId
     : undefined;
   const targetIndex = targetSeatId === undefined
     ? -1
@@ -635,6 +643,8 @@ function fixtureScope(
     supportsViewportInsets: true,
     supportsVenue3D: true,
     supportsSeatView: true,
+    supportsSeatStill: scenario === 'venue-card',
+    seatStill: async () => fixtureSeatStill,
     supportsNativeSeatViewChrome: true,
     setInteractionEnabled: asyncNoOp,
     setCategoryFilter: async (keys: readonly string[]) => {
@@ -705,7 +715,7 @@ function fixtureScope(
   const overview = snapshot.map.rung !== 'seats';
   const ready = scenario !== 'loading' && scenario !== 'error';
   const bridgeConfig: SeatLayerPickerScopeValue['bridgeConfig'] = Object.freeze({ ...(touchNavigation3D === undefined ? {} : { touchNavigation3D }) });
-  const pendingSeat = scenario === 'confirmation' || scenario === 'table-card' || scenario === 'notes-card' ||
+  const pendingSeat = scenario === 'confirmation' || scenario === 'venue-card' || scenario === 'table-card' || scenario === 'notes-card' ||
     (scenario === 'seat-tier' && tierValidation?.pending)
     ? snapshot.selection[0] ?? null
     : null;
@@ -1004,7 +1014,7 @@ function SeatLayerPickerVisualFixtureSession({
           state={immersiveValidation.state}
           theme={scope.resolvedTheme}
         />
-      : <NeutralMapSurface immersive={scenario === 'seat-view' || scenario === 'venue-places'} theme={scope.resolvedTheme} />,
+      : <NeutralMapSurface immersive={scenario === 'seat-view' || scenario === 'venue-places' || scenario === 'venue-card'} theme={scope.resolvedTheme} />,
     ...(scenario === 'hold-countdown' ? {
       holdCountdown: () => <SeatLayerPickerHoldCountdown clock={() => seatLayerVisualFixtureClock} />,
     } : {}),

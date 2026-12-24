@@ -55,6 +55,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'best-seats',
   'venue-3d',
   'venue-places',
+  'venue-card',
   'seat-view',
   'loading',
   'error',
