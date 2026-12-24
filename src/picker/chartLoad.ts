@@ -160,6 +160,14 @@ function integerAt(raw: JsonObject, key: string): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 }
 
+/** The page measures some spans in fractions of a millisecond. */
+function millisecondsAt(raw: JsonObject, key: string): number | undefined {
+  const value = raw[key];
+  return typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER
+    ? Math.round(value)
+    : undefined;
+}
+
 /** Decodes the open runtime trace while retaining every safely cloned field in raw. */
 export function decodeSeatLayerChartLoadTrace(value: unknown): SeatLayerChartLoadTrace | undefined {
   const clone = cloneJson(value);
@@ -169,16 +177,16 @@ export function decodeSeatLayerChartLoadTrace(value: unknown): SeatLayerChartLoa
   return Object.freeze({
     raw,
     event: stringAt(raw, 'event'), scope: stringAt(raw, 'scope'), surface: stringAt(raw, 'surface'),
-    outcome, stage: stringAt(raw, 'stage'), ms: integerAt(raw, 'ms'), api: integerAt(raw, 'api'),
-    scene: integerAt(raw, 'scene'), panel: integerAt(raw, 'panel'), paint: integerAt(raw, 'paint'),
-    normalize: integerAt(raw, 'normalize'), renderer: integerAt(raw, 'renderer'),
-    availabilityMs: integerAt(raw, 'availabilityMs'), seats: integerAt(raw, 'seats'), floors: integerAt(raw, 'floors'),
+    outcome, stage: stringAt(raw, 'stage'), ms: millisecondsAt(raw, 'ms'), api: millisecondsAt(raw, 'api'),
+    scene: millisecondsAt(raw, 'scene'), panel: millisecondsAt(raw, 'panel'), paint: millisecondsAt(raw, 'paint'),
+    normalize: millisecondsAt(raw, 'normalize'), renderer: millisecondsAt(raw, 'renderer'),
+    availabilityMs: millisecondsAt(raw, 'availabilityMs'), seats: integerAt(raw, 'seats'), floors: integerAt(raw, 'floors'),
     view: stringAt(raw, 'view'), load: stringAt(raw, 'load'), transport: stringAt(raw, 'transport'),
-    chartBytes: integerAt(raw, 'chartBytes'), chartCache: stringAt(raw, 'chartCache'), server: integerAt(raw, 'server'),
-    r2Head: integerAt(raw, 'r2Head'), cacheLookup: integerAt(raw, 'cacheLookup'), r2Get: integerAt(raw, 'r2Get'),
-    transform: integerAt(raw, 'transform'), host: stringAt(raw, 'host'), platform: stringAt(raw, 'platform'),
+    chartBytes: integerAt(raw, 'chartBytes'), chartCache: stringAt(raw, 'chartCache'), server: millisecondsAt(raw, 'server'),
+    r2Head: millisecondsAt(raw, 'r2Head'), cacheLookup: millisecondsAt(raw, 'cacheLookup'), r2Get: millisecondsAt(raw, 'r2Get'),
+    transform: millisecondsAt(raw, 'transform'), host: stringAt(raw, 'host'), platform: stringAt(raw, 'platform'),
     bundle: stringAt(raw, 'bundle'), protocol: integerAt(raw, 'protocol'), chromeOwner: stringAt(raw, 'chromeOwner'),
-    bootMs: integerAt(raw, 'bootMs'), documentMs: integerAt(raw, 'documentMs'), handshakeMs: integerAt(raw, 'handshakeMs'),
+    bootMs: millisecondsAt(raw, 'bootMs'), documentMs: millisecondsAt(raw, 'documentMs'), handshakeMs: millisecondsAt(raw, 'handshakeMs'),
     succeeded: outcome === undefined || outcome === 'success',
   });
 }

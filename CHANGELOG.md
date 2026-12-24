@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- **`onChartLoad` has its times.** `tapToReadyMs`, `hostMs` and `ready` were
+  null on every load, because the page reports a load just before it is ready.
+  A successful load is now handed over once the picker is ready. A failed one
+  still comes at once.
+- `bootMs`, `documentMs` and `handshakeMs` were missing when the page measured a
+  fraction, for example 804.9. They are rounded.
+
 ## 0.8.0
 
 **The map: 1.2.0 to 1.7.9**
