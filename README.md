@@ -362,6 +362,9 @@ The customization layers have distinct ownership:
   `options.enable3DCrowd: false` removes the standing crowd from 3D, and
   `options.touchNavigation3D: 'classic'` keeps the earlier 3D gestures with their
   Rotate / Move control.
+  A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
+  `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
+  3D cannot be shown the map stays.
 - `themeMode` and `themeOptions` map app colours, typography, radii, logos, and
   map colours into one resolved theme.
 - `locale` selects generated native wording; `strings` overrides any individual

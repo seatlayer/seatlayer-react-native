@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Added**
+
+- **The picker opens in 3D where the chart says so,** with a page that names
+  `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
+  map in an app. `options.initialBuyerView` takes `'chart'` (the default),
+  `'map'` or `'venue3d'`.
+
 **Fixed**
 
 - **`onChartLoad` has its times.** `tapToReadyMs`, `hostMs` and `ready` were

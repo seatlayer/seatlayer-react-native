@@ -3598,6 +3598,7 @@ from the wrong one.
 | `host-pricing-v1` | the host's own category and tier prices (`pricing.categories`) and, from runtime 1.0.0, single-seat and table prices by label (`pricing.objects`: a number, or `{ tiers }`) on the rail, the seat card, the cart and the handoff, sent in `init.config.pricing` and changed live with `picker.setPricing`; a category the host leaves out keeps the chart's price, a seat listed in `objects` wins over its category, and an older runtime keeps the chart's prices for all |
 | `waiting-line-v1` | a big on-sale's waiting line: `snapshot.line`, `evt picker.line`, `evt picker.notice`, `picker.joinLine` (§3.13.15) |
 | `whole-suites-v1` | a section sold as one: `snapshot.suites`, `cart.countText`, `suiteId` on cart lines, `suite` on seats (§3.13.17) |
+| `first-view-v1` | what the picker opens on: `init.config.initialBuyerView`, `"chart"` (the default: what the chart's author chose), `"map"` or `"venue3d"`; left out where the app switched 3D off |
 | `hold-mark-booked-v1` | `picker.markBooked { holdId? }`: the host's server booked the hold; the runtime settles it and the booked state follows (§3.13) |
 
 A capability the runtime does not advertise is a feature that is **not offered**,

@@ -14,6 +14,7 @@ describe('picker public API', () => {
       'SeatLayerSafeAreaContextModules',
       'SeatLayerPickerAdaptiveLayout',
       'SeatLayerPickerOptions',
+      'SeatLayerInitialBuyerView',
       'SeatLayerPickerThemeData',
       'SeatLayerResolvedPickerTheme',
       'SeatLayerMapThemeData',

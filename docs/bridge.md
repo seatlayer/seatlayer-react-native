@@ -80,6 +80,14 @@ An event can sell a section as one: all of its seats go to one buyer.
   its hold when it has one. `picker.deselectObjects` gives back only a suite
   that is not held yet.
 
+### The first view: `first-view-v1`
+
+`init.config.initialBuyerView` is `"map"`, `"venue3d"`, or `"chart"` for the view
+the chart's author chose. It is left out where the app switched 3D off, and
+without it the map opens. The page draws the map first and then opens 3D, so
+`snapshot.map.buyerView` says `"map"` until it does. Where 3D cannot be shown the
+map stays, with no error.
+
 ## Transport
 
 Web to React Native uses:
