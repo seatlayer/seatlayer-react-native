@@ -259,6 +259,27 @@ describe('wide section and floor navigation', () => {
     expect(scope.presentation.prompt).toBeNull();
   });
 
+  it('opens again after a choice, and after a press beside the list', async () => {
+    const runtime = setup(); let renderer!: ReactTestRenderer;
+    // The picker's own render follows a press, with the list let go in the same one.
+    const press = async (find: () => { props: any }) => {
+      await act(async () => { find().props.onPress(); renderer.update(React.createElement(SeatLayerPickerFloorSelector)); });
+    };
+    const button = () => renderer.root.findAllByProps({ testID: 'seatlayer-level-button' })[0]!;
+    const open = () => renderer.root.findByType('Modal' as any).props.visible;
+    await act(async () => { renderer = create(React.createElement(SeatLayerPickerFloorSelector)); });
+    await press(button);
+    await press(() => renderer.root.findByProps({ accessibilityLabel: 'Upper' }));
+    expect(open()).toBe(false);
+    await act(async () => { runtime.resolveFloor(); });
+    await press(button);
+    expect(open()).toBe(true);
+    await press(() => renderer.root.findByProps({ testID: 'seatlayer-level-list-beside' }));
+    expect(open()).toBe(false);
+    await press(button);
+    expect(open()).toBe(true);
+  });
+
   it('keeps the app’s own styles on the button and in the list', async () => {
     setup(); let renderer!: ReactTestRenderer;
     scope.styles = { floorChip: { backgroundColor: '#fedcba' }, floorChipText: { color: '#abcdef' }, floorStripContainer: { backgroundColor: '#123456' } };

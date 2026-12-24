@@ -23,6 +23,9 @@
 
 **Fixed**
 
+- **The level button opens its list every time.** After a level was chosen, or the
+  list was closed with a press beside it, the button opened nothing until the
+  picker was opened again.
 - **`onChartLoad` has its times.** `tapToReadyMs`, `hostMs` and `ready` were
   null on every load, because the page reports a load just before it is ready.
   A successful load is now handed over once the picker is ready. A failed one
