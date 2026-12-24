@@ -78,7 +78,7 @@ import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
 import { seatLayerPickerAdaptiveStyles as styles, seatLayerPickerMapTopLine } from './adaptiveStyles';
-import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot } from './controlsWhileAsking';
+import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot, seatLayerPickerSceneRowRise } from './controlsWhileAsking';
 import { seatLayerVenue3DCornerTaken } from './immersiveChrome';
 import { resolveSeatLayerPickerAdaptiveChromeEligibility } from './adaptiveChromeEligibility';
 import { seatLayerPickerScreenSides } from './drawnShape';
@@ -719,7 +719,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
             {/* The accessibility disc has moved into the control column, so
                 the corner opposite is the level button's alone. */}
-            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
+            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0) }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
           {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}

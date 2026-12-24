@@ -28,7 +28,8 @@
   3D. Before, a buyer had to go back to the map for any of them.
 - **For your own layout in 3D:** `snapshot.map.view3DPlaces`
   (`SeatLayerPickerVenuePlaces`), and `showSceneControls` on
-  `SeatLayerVenue3DChrome` to leave out its own zoom buttons.
+  `SeatLayerVenue3DChrome` to leave out its own zoom buttons where the map's
+  stand over the 3D view.
 
 **Fixed**
 

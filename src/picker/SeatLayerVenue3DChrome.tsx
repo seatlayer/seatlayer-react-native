@@ -44,6 +44,7 @@ import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
+import { seatLayerPickerScenePlaces } from './venuePlaces';
 import { seatLayerPickerBold } from './boldText';
 import { SeatLayerVenue3DBackSizeContext } from './venue3DBackSize';
 
@@ -67,8 +68,9 @@ export interface SeatLayerVenue3DChromeProps {
    */
   readonly cardAsking?: boolean;
   /**
-   * False where the map's own buttons stand over the scene: the row of zoom
-   * buttons is then left out while no seat is the target. True by default.
+   * False where the map's own buttons stand beside this: with a page that names
+   * the scene's places they stand over the scene too, and the row of zoom buttons
+   * is left out while no seat is the target. True by default.
    */
   readonly showSceneControls?: boolean;
 }
@@ -345,8 +347,9 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
   });
   const lease = useMemo(() => props.reserveInset && visible ? scope.claimViewportInsetBand('immersive') : undefined, [props.reserveInset, scope.claimViewportInsetBand, scope.sessionId, visible]);
   // With the map's own buttons over the scene, nothing of this stands on it without a target.
+  const showSceneControls = props.showSceneControls !== false || seatLayerPickerScenePlaces(snapshot) === undefined;
   useSeatLayerPickerInsetLease(lease, seatLayerImmersiveInsetPlan(visible, topInset, bottomInset,
-    props.showSceneControls === false && snapshot?.map.view3DTargetSeatId === undefined
+    !showSceneControls
       ? { corner: seatLayerVenue3DCornerTaken(snapshot, scope.bridgeConfig), deck: false } : undefined));
   const opacity = useRef(new Animated.Value(0)).current;
   useLayoutEffect(() => {
@@ -405,7 +408,7 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
     <SeatLayerVenue3DChromeView
       backVisible={targeted}
       cardAsking={props.cardAsking}
-      showSceneControls={props.showSceneControls}
+      showSceneControls={showSceneControls}
       backLabel={scope.strings.translate('backToVenue')}
       bottomInset={bottomInset}
       caption={seatLayerVenue3DCaption(seats.target, sectionId, scope.strings.translate, scope.strings.translate('viewFromYourSeat'))}
