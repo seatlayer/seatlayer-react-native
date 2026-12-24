@@ -9,6 +9,9 @@ const size = seatLayerPickerTokens.size;
 const backStart = 10;
 const backGap = 8;
 
+/** What the Map/3D control, or the way back, takes of the map's top, as the page is told. */
+export const seatLayerPickerViewModeBand = seatLayerPickerMapControlsEdgeInset + seatLayerPickerPhoneChromeTop;
+
 /** How tall the level chips' pill is drawn. */
 const seatLayerFloorStripHeight = size.floorChipHeight + size.floorRailPadding * 2;
 
@@ -44,8 +47,7 @@ export function planSeatLayerPickerPhoneTop(input: Readonly<{
   floorRail: Readonly<{ paddingStart: number; paddingEnd: number; top: number }>;
   topHeight: number;
 }> {
-  const topControlsHeight = input.controls
-    ? seatLayerPickerMapControlsEdgeInset + seatLayerPickerPhoneChromeTop : 0;
+  const topControlsHeight = input.controls ? seatLayerPickerViewModeBand : 0;
   // The level chips take the map's top line, or the line under the Map/3D
   // control: they may run the map's whole width.
   // Sideways the line is theirs too where the badge, the pill and the control

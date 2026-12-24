@@ -336,7 +336,9 @@ describe('adaptive picker composition', () => {
     expect(tree.root.findByType('section-navigator' as any).props.onSectionFocused).toBe(onSectionFocused);
     const checkoutBar = tree.root.findByType('checkout' as any);
     expect(checkoutBar.props.onCheckout).toBe(checkout);
-    expect(state.scope.lease.remove).toHaveBeenCalledTimes(1);
+    // The phone's bands go, and a map that nothing covers is still reported.
+    expect(state.scope.lease.set).toHaveBeenLastCalledWith({});
+    expect(state.scope.lease.remove).not.toHaveBeenCalled();
     expect(state.scope.reportError.mock.calls.length).toBeGreaterThanOrEqual(2);
     await act(async () => { tree.unmount(); });
   });
@@ -1228,7 +1230,7 @@ describe('adaptive picker composition', () => {
       builders: { venue3D: venue }, onCheckout: checkout,
     })); });
     expect(venue).not.toHaveBeenCalled();
-    expect(state.scope.lease.set).not.toHaveBeenCalled();
+    expect(state.scope.lease.set.mock.calls).toEqual([[{}]]);
     await act(async () => { tree.unmount(); });
   });
 
@@ -1245,7 +1247,7 @@ describe('adaptive picker composition', () => {
     const outer = tree.root.findByProps({ testID: 'seatlayer-adaptive-safe-content' });
     expect(outer.props.style[1]).toMatchObject({ paddingBottom: 0, paddingRight: 6, paddingLeft: 6, paddingTop: 12 });
     expect(tree.root.findByType('cart-sheet' as any).props.reserveBottomInset).toBe(true);
-    expect(state.scope.lease.set).not.toHaveBeenCalled();
+    expect(state.scope.lease.set.mock.calls).toEqual([[{}]]);
     await act(async () => { tree.unmount(); });
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {
       onCheckout: checkout, safeAreaInsets: input, options: { chrome: { cartSheet: false, mapControls: false } },
@@ -1253,7 +1255,7 @@ describe('adaptive picker composition', () => {
     expect(tree.root.findByProps({ testID: 'seatlayer-phone-footer' })).toBeTruthy();
     expect(tree.root.findByProps({ testID: 'seatlayer-adaptive-safe-content' }).props.style[1].paddingBottom).toBe(0);
     expect(tree.root.findByProps({ testID: 'seatlayer-phone-footer' }).props.style[1].paddingBottom).toBe(18);
-    expect(state.scope.lease.set).not.toHaveBeenCalled();
+    expect(state.scope.lease.set.mock.calls).toEqual([[{}], [{}]]);
     await act(async () => { tree.unmount(); });
   });
 
@@ -1288,7 +1290,7 @@ describe('adaptive picker composition', () => {
       onCheckout: checkout, options: { layout: 'wide' },
     })); });
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(62);
-    expect(current.lease.set).not.toHaveBeenCalled();
+    expect(current.lease.set.mock.calls).toEqual([[{}]]);
     await act(async () => { tree.unmount(); });
   });
 });

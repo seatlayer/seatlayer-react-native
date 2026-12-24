@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator", Pressable: "Pressable", ScrollView: "ScrollView", useWindowDimensions: () => ({ width: 390, height: 844 }), Text: "Text", View: "View",
+  AccessibilityInfo: {},
   StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1 },
 }));
 

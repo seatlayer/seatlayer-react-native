@@ -91,3 +91,9 @@ export const seatLayerPickerNoticeEvent = 'picker.notice';
 export const seatLayerSuiteRequestCapability = 'suite-ask-v1';
 export const seatLayerSuiteAskEvent = 'suite.ask';
 export const seatLayerRequestSuiteCommand = 'picker.requestSuite';
+/**
+ * The page draws the venue's own blocks while it builds the map, where
+ * `init.config.venueSketch` asks for them (`venue-sketch-v1`). It says once,
+ * before `sys.ready`, that they are there.
+ */
+export const seatLayerVenueShownEvent = 'picker.venueShown';

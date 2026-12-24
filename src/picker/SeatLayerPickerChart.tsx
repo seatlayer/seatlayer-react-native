@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useRef } from 'react';
-import { AppState, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AppState, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { SeatLayerRenderer } from '../SeatLayerRenderer';
 import type { JsonObject } from '../json';
@@ -25,12 +25,23 @@ import { seatLayerHostPricesPayload } from './hostPricing';
 import { useSeatLayerHostPricingSync } from './hostPricingSync';
 import { useSeatLayerPickerMapReader } from './mapReader';
 import { SeatLayerSuiteAskingContext, seatLayerSuiteAskingConfig } from './suiteAsking';
+import { SeatLayerVenueSketchContext, seatLayerVenueSketchConfig } from './venueSketch';
 
 export interface SeatLayerPickerChartProps {
   readonly style?: StyleProp<ViewStyle>;
   readonly testID?: string;
   readonly accessibilityLabel?: string;
   readonly onReady?: (info: ReadyInfo) => void;
+  /**
+   * Shows the venue's own blocks on the page while the map is built, on a page
+   * with `venue-sketch-v1`.
+   *
+   * The ready-made layout does by itself. In a layout of your own, a cover over
+   * the map has to go once `useSeatLayerVenueShown()` is true, or nobody sees
+   * them. It is read when the page loads. A `backgroundColor` in `style` that is
+   * see-through, or a name in place of `#rrggbb` or `rgb()`, shows no blocks.
+   */
+  readonly showVenueWhileLoading?: boolean;
 }
 
 function PickerChartInstance({
@@ -38,15 +49,24 @@ function PickerChartInstance({
   testID,
   accessibilityLabel,
   onReady,
+  showVenueWhileLoading,
 }: SeatLayerPickerChartProps): React.ReactElement {
   const scope = useSeatLayerPickerScope();
   const bootRef = useRef<SeatLayerPickerChartBootResult | undefined>(undefined);
   const askForSuites = useContext(SeatLayerSuiteAskingContext);
+  const venueLayout = useContext(SeatLayerVenueSketchContext);
   const lostError = scope.controller.getPageLostError?.();
   if (lostError !== undefined) return <PickerChartBootError scope={scope} style={style} error={lostError} />;
   if (bootRef.current === undefined) {
     const prices = seatLayerHostPricesPayload(scope.pricing);
-    const config = seatLayerSuiteAskingConfig(scope.bridgeConfig, askForSuites);
+    const venueSketch = showVenueWhileLoading ?? venueLayout !== undefined
+      ? seatLayerVenueSketchConfig({
+        ground: StyleSheet.flatten(style)?.backgroundColor ?? scope.resolvedTheme.mapTheme.background,
+        ink: scope.resolvedTheme.colors.text,
+        insets3D: venueLayout?.insets3D,
+      }) : undefined;
+    const asked = seatLayerSuiteAskingConfig(scope.bridgeConfig, askForSuites);
+    const config = venueSketch === undefined ? asked : { venueSketch, ...asked };
     bootRef.current = tryCreateSeatLayerPickerChartBoot(
       scope.configuration,
       prices === null ? config : { ...config, pricing: prices },

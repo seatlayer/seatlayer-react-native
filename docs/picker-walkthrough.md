@@ -17,7 +17,9 @@ The picker fills its bounded parent. While the chart is loading it draws the
 venue silhouette rather than a spinner, and that surface stays up until the
 runtime reports the map framed inside the native chrome — with a short backstop
 for a runtime that never answers — so the buyer's first sight of the map is at
-its final size instead of a smaller one that re-fits in front of them.
+its final size instead of a smaller one that re-fits in front of them. Where the
+runtime can draw the venue's own blocks before its map is built, the silhouette
+gives way to them; `builders.loading` puts a picture of your own there instead.
 
 A host that knows the picker is coming can warm the runtime page from the
 screen before with `SeatLayerRuntimePrewarm`; a picker that finds nothing warm
