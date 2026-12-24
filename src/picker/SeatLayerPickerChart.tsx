@@ -23,6 +23,7 @@ import {
 } from './SeatLayerPickerScope';
 import { seatLayerHostPricesPayload } from './hostPricing';
 import { useSeatLayerHostPricingSync } from './hostPricingSync';
+import { useSeatLayerPickerMapReader } from './mapReader';
 
 export interface SeatLayerPickerChartProps {
   readonly style?: StyleProp<ViewStyle>;
@@ -151,6 +152,8 @@ function PickerChartReady({
     pricing: scope.pricing,
     session: scope.snapshot?.sessionId,
   });
+
+  useSeatLayerPickerMapReader(scope);
 
   const awaitingActiveRef = useRef<{ remove(): void } | undefined>(undefined);
   useEffect(() => () => awaitingActiveRef.current?.remove(), []);
