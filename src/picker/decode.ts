@@ -41,7 +41,7 @@ import {
   type SeatLayerSeatView,
 } from './models';
 import { decodeSeatLayerPriceOffer, decodeSeatLayerTicketOffer } from './offer';
-import { decodeSeatLayerPickerSuite, type SeatLayerPickerSuite } from './suites';
+import { decodeSeatLayerCategorySuites, decodeSeatLayerPickerSuite, type SeatLayerPickerSuite } from './suites';
 import { decodeSeatLayerWaitingLine } from './waitingLine';
 
 const freeze = <T>(value: T): T => {
@@ -351,18 +351,19 @@ function decodeCategory(value: unknown): SeatLayerPickerCategory | undefined {
   const freeCount = asInteger(item?.free);
   const free = freeCount !== undefined && freeCount >= 0 ? freeCount : undefined;
   const onOffer = decodeSeatLayerPriceOffer(item?.onOffer);
+  const wholeSuites = decodeSeatLayerCategorySuites(item?.wholeSuites);
+  const counted = asFiniteNumber(item?.priceMin);
+  const priceMin = counted ?? (prices.length ? Math.min(...prices) : base);
+  const priceMax = numberOr(item?.priceMax, prices.length ? Math.max(...prices) : base);
   return freeze({
     key,
     label: asString(item?.label) ?? key,
     color: asString(item?.color) ?? '#6e7bff',
-    priceMin: numberOr(
-      item?.priceMin,
-      prices.length ? Math.min(...prices) : base,
-    ),
-    priceMax: numberOr(
-      item?.priceMax,
-      prices.length ? Math.max(...prices) : base,
-    ),
+    priceMin,
+    priceMax,
+    // An older page writes 0 for a category without a price.
+    hasPrice: counted !== undefined || priceMin > 0 || priceMax > 0,
+    ...(wholeSuites === undefined ? {} : { wholeSuites }),
     available: asInteger(item?.available) ?? 0,
     // Present-only: an absent `free` means the count has not landed, which a
     // host must not paint as sold out. Only `free: 0` says gone.

@@ -1487,7 +1487,7 @@ describe('the wide layout’s side panel', () => {
     state.width = 920;
     state.scope = scope({
       resolvedTheme: { colors: { background: '#f6f7fb', surface: '#ffffff', divider: '#dddddd', text: '#111111' }, roles: {} },
-      snapshot: snapshot === null ? undefined : { sessionId: 'runtime', revision: 1, categories: [{ key: 'gold', label: 'Gold' }], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView }, ...snapshot },
+      snapshot: snapshot === null ? undefined : { sessionId: 'runtime', revision: 1, categories: [{ key: 'gold', label: 'Gold', priceMin: 40, priceMax: 40 }], capabilities: [], sections: [], selection: [], event: { mode: 'live' }, map: { floors: [], buyerView }, ...snapshot },
     });
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, {

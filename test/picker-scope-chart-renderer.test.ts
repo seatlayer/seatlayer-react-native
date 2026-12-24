@@ -30,7 +30,7 @@ vi.mock('../src/SeatLayerRenderer', () => ({
 }));
 
 import { SeatLayerPickerController } from '../src/picker/controller';
-import { SeatLayerPickerScope } from '../src/picker/SeatLayerPickerScope';
+import { SeatLayerPickerScope, useSeatLayerPickerScope } from '../src/picker/SeatLayerPickerScope';
 import { SeatLayerPickerChart } from '../src/picker/SeatLayerPickerChart';
 import type { JsonObject } from '../src/json';
 
@@ -129,6 +129,29 @@ describe('picker chart scope lifecycle', () => {
     expect(start.mock.calls[0]?.[2]).toMatchObject({ config: { pricing: { prices: { stalls: 45 } } } });
     await act(async () => { tree.update(priced(50)); });
     expect(rendererLifecycle.mounts).toBe(1);
+    act(() => tree.unmount());
+  });
+
+  it('writes 0 as “Free” in the buyer’s language, and leaves it to the app’s own formatter', async () => {
+    const controller = new SeatLayerPickerController();
+    let written: readonly string[] = [];
+    function Amounts(): null {
+      const { formatMoney } = useSeatLayerPickerScope();
+      written = [formatMoney(0, 'EUR'), formatMoney(12, 'EUR')];
+      return null;
+    }
+    const scope = (props: object) => React.createElement(
+      SeatLayerPickerScope, { configuration: { event: 'chart-event' }, controller, ...props }, React.createElement(Amounts),
+    );
+    let tree!: TestRenderer.ReactTestRenderer;
+    await act(async () => { tree = TestRenderer.create(scope({ locale: 'en' })); });
+    expect(written).toEqual(['Free', '€12']);
+    await act(async () => { tree.update(scope({ locale: 'nl' })); });
+    expect(written[0]).toBe('Gratis');
+    await act(async () => { tree.update(scope({ locale: 'en', strings: { free: 'No charge' } })); });
+    expect(written[0]).toBe('No charge');
+    await act(async () => { tree.update(scope({ locale: 'en', pricing: { formatter: (amount: number) => `${amount} pts` } })); });
+    expect(written).toEqual(['0 pts', '12 pts']);
     act(() => tree.unmount());
   });
 

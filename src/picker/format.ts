@@ -100,19 +100,25 @@ export function formatSeatLayerPickerCompactMoney(
   return plainMoney(value, code, digits);
 }
 
-/** Uses a host formatter when it safely returns visible text, otherwise the currency as `locale` writes it. */
+/**
+ * Uses a host formatter when it safely returns visible text, otherwise the
+ * currency as `locale` writes it. `free` is what an amount of exactly 0 reads
+ * then; a host formatter writes that amount too.
+ */
 export function formatSeatLayerPickerMoney(
   amount: number,
   currency: string,
   formatter?: SeatLayerPickerMoneyFormatter,
   onFormatterError?: SeatLayerPickerFormatterErrorHandler,
   locale?: string | null,
+  free?: string,
 ): string {
   const safeAmountValue = safeAmount(amount);
   const safeCurrencyCode = safeCurrency(currency);
-  if (typeof formatter !== 'function') {
-    return formatSeatLayerPickerCompactMoney(safeAmountValue, safeCurrencyCode, locale);
-  }
+  // An amount that is no number is written as 0, and is never called free.
+  const written = () => amount === 0 && free
+    ? free : formatSeatLayerPickerCompactMoney(safeAmountValue, safeCurrencyCode, locale);
+  if (typeof formatter !== 'function') return written();
   try {
     const formatted = formatter(safeAmountValue, safeCurrencyCode);
     if (typeof formatted === 'string' && formatted.trim()) return formatted;
@@ -120,7 +126,7 @@ export function formatSeatLayerPickerMoney(
   } catch (error) {
     reportFormatterError(onFormatterError, error);
   }
-  return formatSeatLayerPickerCompactMoney(safeAmountValue, safeCurrencyCode, locale);
+  return written();
 }
 
 function safeText(value: unknown): string {

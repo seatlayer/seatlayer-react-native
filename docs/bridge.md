@@ -120,6 +120,26 @@ counts it down and says it in the buyer's language; the app prints the words.
   where the price was not higher, and on a category whose ticket types alone are
   on offer.
 
+### What a category costs: `category-prices-v1`
+
+A seat can have a price of its own, a private channel its own prices, and a suite
+one price for all of its seats. `price` of a category knows none of them, so the
+picker prints these from `catalog.categories[]`:
+
+- `priceMin` and `priceMax`: the lowest and the highest price of the places a
+  buyer can take now, every ticket type of them. Both are absent where nothing has
+  a price to show. An older page sends neither: the category's own price then
+  counts, or those of its ticket types, and 0 may mean no price.
+- `wholeSuites` (`{ label, beside, priceMin, priceMax, priceText }`) only where
+  those two are not the whole answer. With `beside`, single seats of the category
+  sell too, and the suites have a line of their own under it, named `label`.
+  Without it, this stands in the place of the category's price. Both prices are
+  `null` while buyers ask for all of the suites, and `priceText` ("On request")
+  is printed.
+
+Both lines filter the map by the same category, and an offer belongs to the
+category's own line. There is no command, and nothing to turn on.
+
 ### Levels and zones in 3D: `venue-3d-places-v1`
 
 `snapshot.map.view3dPlaces` says where a buyer can go in the 3D view. It is

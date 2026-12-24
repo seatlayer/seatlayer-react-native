@@ -7,12 +7,11 @@ import { chartSeatLayerPickerColor } from './chartColor';
 import { seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { seatLayerPickerLineStart } from './drawnShape';
-import { formatSeatLayerPickerMoney } from './format';
 import { SeatLayerOfferMark } from './offerMark';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
 import { useSeatLayerPickerPriceFilter } from './priceFilter';
+import { seatLayerPickerPriceLines, seatLayerPickerPriceRange, seatLayerPickerSpokenPrice } from './priceLines';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
-import { seatLayerPickerLegendChipText, seatLayerPickerLegendSoldOut } from './SeatLayerPriceLegend';
 import { resolveSeatLayerPickerStyles } from './styles';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -23,7 +22,8 @@ const chosenWash = 0.09;
 
 /**
  * The side panel's prices: one row for each ticket type, with its colour, its
- * name and its price. A row is the toggle a chip is on the phone.
+ * name and its price, and one for its whole suites where single seats sell too.
+ * A row is the toggle a chip is on the phone.
  *
  * A long list scrolls in a bound of its own, so the buyer's seats stay in view.
  */
@@ -31,8 +31,8 @@ export function SeatLayerPickerWidePriceList(): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
   const { disabled, toggle } = useSeatLayerPickerPriceFilter(scope);
   const { snapshot, strings, resolvedTheme: { colors, fontFamily } } = scope;
-  const categories = snapshot?.categories.filter((category) => !category.notForSale) ?? [];
-  if (snapshot === undefined || categories.length === 0 ||
+  const lines = seatLayerPickerPriceLines(scope);
+  if (snapshot === undefined || lines.length === 0 ||
     !supportsSeatLayerPickerSurface(scope.controller, ['native-chrome-contract-v1'], [])) return null;
   const slots = resolveSeatLayerPickerStyles(scope.styles, undefined);
   const clamp = seatLayerPickerTypeScaleClamp('sheet');
@@ -40,30 +40,21 @@ export function SeatLayerPickerWidePriceList(): React.ReactElement | null {
   const accentInk = seatLayerPickerReadableAccent(colors.accent, colors.surface, chosenGround, colors.text);
   return <View style={[styles.list, slots.legendContainer]} testID="seatlayer-wide-prices">
     <ScrollView nestedScrollEnabled style={styles.scroller}>
-      {categories.map((category) => {
+      {lines.map((line) => {
+        const { before, category, offer, ofSuites, soldOut } = line;
         const chosen = snapshot.map.categoryFilter.includes(category.key);
-        const soldOut = seatLayerPickerLegendSoldOut(category);
-        const money = (amount: number) => formatSeatLayerPickerMoney(
-          amount, snapshot.currency, scope.pricing?.formatter, scope.reportError, strings.locale,
-        );
-        const text = seatLayerPickerLegendChipText(category, money);
-        // Where there is no price the chip says the name, which stands here already.
-        const price = text === category.label ? undefined : text;
-        const { onOffer } = category;
-        const before = price === undefined || soldOut ? null : onOffer?.previousPrice ?? null;
+        const price = seatLayerPickerPriceRange(line);
         const ink: TextStyle = { color: soldOut ? colors.mutedText : chosen ? accentInk : colors.text, fontFamily };
         return <Pressable
-          accessibilityLabel={[
-            category.label, price, onOffer?.name, soldOut ? strings.translate('soldOutTitle') : undefined,
-          ].filter(Boolean).join(', ')}
+          accessibilityLabel={seatLayerPickerSpokenPrice(line, price, strings.translate('soldOutTitle'))}
           accessibilityRole="button"
           accessibilityState={{ disabled, selected: chosen }}
           disabled={disabled}
           hitSlop={rowReach}
-          key={category.key}
+          key={`${category.key} ${ofSuites}`}
           onPress={() => toggle(category.key)}
           style={({ pressed }) => pressed ? styles.pressed : null}
-          testID={`seatlayer-wide-price-${category.key}`}
+          testID={`seatlayer-wide-price-${category.key}${ofSuites ? '-suites' : ''}`}
         >
           <View style={[
             styles.row,
@@ -75,16 +66,16 @@ export function SeatLayerPickerWidePriceList(): React.ReactElement | null {
               opacity: soldOut ? opacity.legendSoldOut : 1,
             }]} />
             <View style={styles.words}>
-              <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.name, ink, slots.legendChipText]}>{category.label}</Text>
-              {onOffer?.name && !soldOut
-                ? <SeatLayerOfferMark color={accentInk} earlyBird={onOffer.earlyBird} theme={scope.resolvedTheme} />
+              <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.name, ink, slots.legendChipText]}>{line.label}</Text>
+              {offer?.name && !soldOut
+                ? <SeatLayerOfferMark color={accentInk} earlyBird={offer.earlyBird} theme={scope.resolvedTheme} />
                 : null}
             </View>
-            {before === null ? null : <Text
+            {before === undefined ? null : <Text
               maxFontSizeMultiplier={clamp}
               numberOfLines={1}
               style={[styles.before, { color: colors.mutedText, fontFamily }]}
-            >{money(before)}</Text>}
+            >{before}</Text>}
             {price === undefined ? null : <Text
               maxFontSizeMultiplier={clamp}
               numberOfLines={1}

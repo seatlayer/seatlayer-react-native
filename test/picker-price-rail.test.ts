@@ -102,7 +102,7 @@ describe('3.2 sold out is only what the runtime can be trusted about', () => {
   it('keeps the sold-out chip, struck through and pressable', async () => {
     const runtime = setup();
     const renderer = await render();
-    const chip = renderer.root.findByProps({ accessibilityLabel: 'Gods, $15, soldOutTitle' });
+    const chip = renderer.root.findByProps({ accessibilityLabel: 'Gods — $15, soldOutTitle' });
     expect(chip.props.accessibilityState.disabled).toBe(false);
     expect(chip.findAllByType('View' as never)[0]!.props.style)
       .toContainEqual(expect.objectContaining({ opacity: 0.55 }));
@@ -110,7 +110,7 @@ describe('3.2 sold out is only what the runtime can be trusted about', () => {
     expect(label.props.style).toContainEqual(
       expect.objectContaining({ textDecorationLine: 'line-through' }),
     );
-    const live = renderer.root.findByProps({ accessibilityLabel: 'Circle, $25+' });
+    const live = renderer.root.findByProps({ accessibilityLabel: 'Circle — $25+' });
     expect(live.findByType('Text' as never).props.style)
       .not.toContainEqual(expect.objectContaining({ textDecorationLine: 'line-through' }));
     await act(async () => { chip.props.onPress(); });
@@ -120,7 +120,7 @@ describe('3.2 sold out is only what the runtime can be trusted about', () => {
   it('takes the filter off with the sold-out chip it was put on with', async () => {
     const runtime = setup('light', ['d']);
     const renderer = await render();
-    const chip = renderer.root.findByProps({ accessibilityLabel: 'Gods, $15, soldOutTitle' });
+    const chip = renderer.root.findByProps({ accessibilityLabel: 'Gods — $15, soldOutTitle' });
     expect(chip.props.accessibilityState.selected).toBe(true);
     expect(chip.findAllByType('View' as never)[0]!.props.style)
       .toContainEqual(expect.objectContaining({ opacity: 1 }));
@@ -153,7 +153,7 @@ describe('3.2 All prices', () => {
     const runtime = setup('light', ['b']);
     const renderer = await render();
     await act(async () => {
-      renderer.root.findByProps({ accessibilityLabel: 'Circle, $25+' }).props.onPress();
+      renderer.root.findByProps({ accessibilityLabel: 'Circle — $25+' }).props.onPress();
     });
     expect(runtime.setCategoryFilter).toHaveBeenCalledWith([], true);
   });
@@ -162,7 +162,7 @@ describe('3.2 All prices', () => {
     const runtime = setup();
     const renderer = await render();
     await act(async () => {
-      renderer.root.findByProps({ accessibilityLabel: 'Stalls, $40' }).props.onPress();
+      renderer.root.findByProps({ accessibilityLabel: 'Stalls — $40' }).props.onPress();
     });
     expect(runtime.setCategoryFilter).toHaveBeenCalledWith(['a'], true);
   });
@@ -207,7 +207,7 @@ describe('3.2 the band and its chips', () => {
   it('rings the dot on light and keeps it flat on dark', async () => {
     setup('light');
     const light = await render();
-    const lightDot = dotOf(light, 'Stalls, $40');
+    const lightDot = dotOf(light, 'Stalls — $40');
     expect(lightDot).toMatchObject({
       borderColor: 'rgba(204, 0, 0, 1)',
       borderWidth: 1.5,
@@ -217,7 +217,7 @@ describe('3.2 the band and its chips', () => {
 
     setup('dark');
     const dark = await render();
-    expect(dotOf(dark, 'Stalls, $40'))
+    expect(dotOf(dark, 'Stalls — $40'))
       .toMatchObject({ backgroundColor: 'rgba(204, 0, 0, 1)', borderWidth: 0 });
   });
 
@@ -238,7 +238,7 @@ describe('3.2 the band and its chips', () => {
   it('keeps the colour key when a chip inverts', async () => {
     setup('dark', ['a']);
     const renderer = await render();
-    expect(dotOf(renderer, 'Stalls, $40'))
+    expect(dotOf(renderer, 'Stalls — $40'))
       .toMatchObject({ backgroundColor: 'rgba(204, 0, 0, 1)', borderColor: '#fff', borderWidth: 1.5 });
   });
 });

@@ -207,18 +207,18 @@ describe('a ticket offer on the phone', () => {
   it('strikes the price before on its chip, and is read out with it', () => {
     setup({ offer: earlyBird });
     const tree = draw(h(SeatLayerPriceLegend));
-    const chip = pressed(tree, 'Standard, €60, Early bird');
+    const chip = pressed(tree, 'Standard — €60, Early bird');
     expect(texts(chip)).toEqual(['€75', '€60']);
     expect(flat(text(chip, '€75').props.style).textDecorationLine).toBe('line-through');
     expect(flat(text(chip, '€60').props.style).textDecorationLine).toBeUndefined();
-    expect(texts(pressed(tree, 'Balcony, €40'))).toEqual(['€40']);
+    expect(texts(pressed(tree, 'Balcony — €40'))).toEqual(['€40']);
   });
 
   it('strikes nothing where only ticket types are on offer, and where nothing is left', () => {
     setup({ offer: typesOffer });
-    expect(texts(pressed(draw(h(SeatLayerPriceLegend)), 'Standard, €60, Members week'))).toEqual(['€60']);
+    expect(texts(pressed(draw(h(SeatLayerPriceLegend)), 'Standard — €60, Members week'))).toEqual(['€60']);
     setup({ offer: earlyBird, soldOut: true });
-    expect(texts(pressed(draw(h(SeatLayerPriceLegend)), 'Standard, €60, Early bird, soldOutTitle'))).toEqual(['€60']);
+    expect(texts(pressed(draw(h(SeatLayerPriceLegend)), 'Standard — €60, Early bird, soldOutTitle'))).toEqual(['€60']);
   });
 
   it('is measured again when the price before comes or goes', () => {
@@ -262,16 +262,16 @@ describe('a ticket offer beside the map', () => {
     const tree = draw(panel());
     const said = texts(tree);
     expect(said.slice(0, 4)).toEqual(['Current ticket offer', 'Early bird', earlyBird.line, 'ticketPrices']);
-    const row = pressed(tree, 'Standard, €60, Early bird');
+    const row = pressed(tree, 'Standard — €60, Early bird');
     expect(texts(row)).toEqual(['Standard', '€75', '€60']);
     expect(marks(row)).toEqual(['seatlayer-offer-mark-early-bird']);
     expect(flat(text(row, '€75').props.style)).toMatchObject({ fontSize: 11, textDecorationLine: 'line-through' });
-    expect(texts(pressed(tree, 'Balcony, €40'))).toEqual(['Balcony', '€40']);
+    expect(texts(pressed(tree, 'Balcony — €40'))).toEqual(['Balcony', '€40']);
   });
 
   it('leaves a sold-out price its one line through', () => {
     setup({ offer: earlyBird, soldOut: true });
-    const row = pressed(draw(panel()), 'Standard, €60, Early bird, soldOutTitle');
+    const row = pressed(draw(panel()), 'Standard — €60, Early bird, soldOutTitle');
     expect(texts(row)).toEqual(['Standard', '€60']);
     expect(marks(row)).toEqual([]);
   });
@@ -281,6 +281,6 @@ describe('a ticket offer beside the map', () => {
     const tree = draw(panel());
     expect(texts(tree)[0]).toBe('ticketPrices');
     expect(marks(tree)).toEqual([]);
-    expect(texts(pressed(tree, 'Standard, €60'))).toEqual(['Standard', '€60']);
+    expect(texts(pressed(tree, 'Standard — €60'))).toEqual(['Standard', '€60']);
   });
 });

@@ -9,7 +9,7 @@ import type {
   SelectionValidity,
 } from '../types';
 import type { SeatLayerTicketOffer } from './offer';
-import type { SeatLayerPickerSuite } from './suites';
+import type { SeatLayerCategorySuites, SeatLayerPickerSuite } from './suites';
 import type { SeatLayerWaitingLine } from './waitingLine';
 
 export const seatLayerPickerSnapshotSchema = 'seatlayer.picker.snapshot/1';
@@ -51,8 +51,26 @@ export interface SeatLayerPickerCategory {
   readonly key: string;
   readonly label: string;
   readonly color: string;
+  /**
+   * The lowest price of the places a buyer can take now, every ticket type of
+   * them. A page that names `category-prices-v1` counts seats with a price of
+   * their own, private channels and whole suites. An older one gives the
+   * category's own price here.
+   */
   readonly priceMin: number;
+  /** The highest price of those places. */
   readonly priceMax: number;
+  /**
+   * Whether the category has a price at all. One at 0 is free; one without a
+   * price has nothing to print. Every category of a snapshot says it; where it
+   * is absent, a price above 0 is one.
+   */
+  readonly hasPrice?: boolean;
+  /**
+   * What a price list says of the whole suites of this category, only where
+   * `priceMin` and `priceMax` are not the whole answer.
+   */
+  readonly wholeSuites?: Readonly<SeatLayerCategorySuites>;
   readonly available: number;
   /**
    * Remaining seats in the category — the `N left` number, from
