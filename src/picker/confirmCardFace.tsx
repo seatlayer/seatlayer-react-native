@@ -7,7 +7,7 @@ import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { parseSeatLayerPickerColor, seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerFactSeparator, type SeatLayerPickerConfirmPlace } from './confirmCardIdentity';
 import type { ConfirmCardTheme } from './confirmCardParts';
-import { seatLayerPickerLineStart } from './drawnShape';
+import { seatLayerPickerLineInOrder, seatLayerPickerLineStart } from './drawnShape';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerTokens } from './tokens.g';
 
@@ -105,7 +105,7 @@ export function ConfirmCardHead(props: Readonly<{
         {ruler.box}
         <View accessibilityLabel={props.spoken} accessibilityRole="header" accessible>
           {(section === '' ? [glued] : fits ? [sentence] : [section, glued]).map((line, index) =>
-            <Text key={index} maxFontSizeMultiplier={clamp} style={name} testID={`seatLayerConfirmPlace-${index}`}>{line}</Text>)}
+            <Text key={index} maxFontSizeMultiplier={clamp} style={name} testID={`seatLayerConfirmPlace-${index}`}>{seatLayerPickerLineInOrder(line)}</Text>)}
         </View>
       </View>
       {props.price === undefined ? null : <Text

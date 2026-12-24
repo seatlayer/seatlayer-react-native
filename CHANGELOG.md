@@ -69,6 +69,9 @@
   where the words said that the tickets cost nothing. In Italian they read "Posti
   non numerati".
 - **Hungarian speaks to the buyer formally,** in the picker as on the map.
+- **In Arabic, Hebrew and Persian** the seat card names the section first, then
+  the row and the seat, also where the section's name is in Latin letters. The
+  line ran the other way.
 - **"All levels"** names the view of all levels at once, in every language of the
   picker. It read "All floors".
 
