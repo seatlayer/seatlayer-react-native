@@ -88,6 +88,22 @@ without it the map opens. The page draws the map first and then opens 3D, so
 `snapshot.map.buyerView` says `"map"` until it does. Where 3D cannot be shown the
 map stays, with no error.
 
+### A ticket offer: `ticket-offer-v1`
+
+An offer sets prices for a time or for a number of tickets. The page reads it,
+counts it down and says it in the buyer's language; the app prints the words.
+
+- `snapshot.offer` is the offer that runs, or the next one (`running` is false),
+  and `null` without one. It holds `earlyBird`, `name`, `kicker` over the name,
+  `line` with its facts, and `detail` with `detailLabel` for a press on the "i".
+  `kicker` and `detail` are `null` for an offer on some ticket types only.
+- While it counts down, a snapshot comes with each new minute. When it ends, one
+  comes without it.
+- `onOffer` (`{ name, earlyBird, previousPrice }`) stands on a category and on a
+  ticket type only while an offer sets that price. `previousPrice` is `null`
+  where the price was not higher, and on a category whose ticket types alone are
+  on offer.
+
 ## Transport
 
 Web to React Native uses:

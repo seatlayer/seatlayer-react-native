@@ -90,6 +90,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'variable-table',
   'table-card',
   'notes-card',
+  'offer',
   'wide',
   'rtl',
 ] as const);
@@ -110,6 +111,20 @@ const fixtureCategories = Object.freeze([
   Object.freeze({ key: 'guest', label: 'Guest tables', color: '#D45C87', priceMin: 95, priceMax: 95, available: 88, notForSale: false, tiers: Object.freeze([]) }),
   Object.freeze({ key: 'gallery', label: 'Gallery tables', color: '#9A6FD2', priceMin: 70, priceMax: 70, available: 72, notForSale: false, tiers: Object.freeze([]) }),
 ]);
+
+/** The guest tables while an early bird sets their price, and the offer in the page's words. */
+const fixtureOfferCategories = Object.freeze(fixtureCategories.map((category) => category.key === 'guest'
+  ? Object.freeze({ ...category, onOffer: Object.freeze({ name: 'Early bird', earlyBird: true, previousPrice: 120 }) })
+  : category));
+const fixtureOffer = Object.freeze({
+  running: true,
+  earlyBird: true,
+  name: 'Early bird',
+  kicker: 'Current ticket offer',
+  line: '€95 · 12 available · 2d 5h left',
+  detail: 'Seats at this price are limited.',
+  detailLabel: 'How the Early bird offer works',
+});
 
 const fixtureFloors = Object.freeze([
   Object.freeze({ id: 'ground', name: 'Ground floor', level: 0 }),
@@ -359,7 +374,8 @@ function scenarioSeats(
   if (scenario === 'venue-3d') {
     return Object.freeze([fixtureSeat(1), fixtureSeat(2), fixtureSeat(3)]);
   }
-  if (scenario === 'confirmation' || scenario === 'cart-peek' || scenario === 'cart-expanded' || scenario === 'seat-view') {
+  if (scenario === 'confirmation' || scenario === 'cart-peek' || scenario === 'cart-expanded' || scenario === 'offer' ||
+    scenario === 'seat-view') {
     return Object.freeze([fixtureSeat(1)]);
   }
   return Object.freeze([]);
@@ -417,6 +433,8 @@ function fixtureSnapshot(
       ? Object.freeze([fixtureGoldCategory, fixtureSilverCategory])
       : scenario === 'seat-tier'
       ? Object.freeze([fixtureGoldCategory])
+      : scenario === 'offer'
+      ? fixtureOfferCategories
       : scenario === 'price-gone'
       ? Object.freeze(fixtureCategories.map((category, index) =>
         Object.freeze({ ...category, free: index < 2 ? 0 : category.available })))
@@ -508,6 +526,7 @@ function fixtureSnapshot(
       : Object.freeze({ active: false, owner: 'picker' }),
     accessConfigured: false,
     accessStatus: 'notRequired',
+    ...(scenario === 'offer' ? { offer: fixtureOffer } : {}),
     capabilities: Object.freeze([
       'venue3d',
       'seatView',
@@ -634,7 +653,7 @@ function fixtureScope(
     organizerBranding: snapshot.branding,
   });
   const expanded = scenario === 'cart-expanded' || scenario === 'cart-dense' || scenario === 'best-seats' ||
-    scenario === 'hold-lapse' || scenario === 'action-error';
+    scenario === 'hold-lapse' || scenario === 'action-error' || scenario === 'offer';
   const overview = snapshot.map.rung !== 'seats';
   const ready = scenario !== 'loading' && scenario !== 'error';
   const bridgeConfig: SeatLayerPickerScopeValue['bridgeConfig'] = Object.freeze({ ...(touchNavigation3D === undefined ? {} : { touchNavigation3D }) });

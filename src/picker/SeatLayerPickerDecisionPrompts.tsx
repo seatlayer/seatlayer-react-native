@@ -43,6 +43,7 @@ import {
 } from './decisionPrompts';
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { seatLayerPickerBuyerError } from './errorWords';
+import { seatLayerPriceOfferOf } from './offer';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
 import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -329,6 +330,7 @@ function TierChoices({
   const currency = decision.kind === 'ga' ? decision.area.currency ?? scope.snapshot?.currency ?? 'USD' : decision.seat.currency ?? scope.snapshot?.currency ?? 'USD';
   return <View accessibilityRole="radiogroup" style={inCard ? stylesNative.cardTiers : stylesNative.tiers}>{tiers.map((tier) => <SeatLayerPickerTierRow
     key={tier.id} compact={inCard} disabled={disabled} guidance={seatLayerPickerTierGuidance(scope, tier)} name={tier.name}
+    offer={decision.kind === 'tier' ? seatLayerPriceOfferOf(scope.snapshot, decision.seat.categoryKey, tier.id) : null}
     onPress={() => onChange(tier.id)} paintStyle={styles.card} price={scope.formatMoney(tier.price, tier.currency ?? currency)}
     selected={tier.id === value} textStyle={styles.title} theme={scope.resolvedTheme}
   />)}</View>;

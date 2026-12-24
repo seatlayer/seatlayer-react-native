@@ -3,10 +3,12 @@ import type {
   CategoryTier,
   GAArea,
   ReadyInfo,
+  SeatLayerPriceOffer,
   SeatSuite,
   SelectedSeat,
   SelectionValidity,
 } from '../types';
+import type { SeatLayerTicketOffer } from './offer';
 import type { SeatLayerPickerSuite } from './suites';
 import type { SeatLayerWaitingLine } from './waitingLine';
 
@@ -61,6 +63,11 @@ export interface SeatLayerPickerCategory {
   readonly free?: number;
   readonly notForSale: boolean;
   readonly tiers: readonly CategoryTier[];
+  /**
+   * The ticket offer that sets this price, or one of its ticket types' prices;
+   * absent without one.
+   */
+  readonly onOffer?: Readonly<SeatLayerPriceOffer>;
 }
 
 export interface SeatLayerPickerZone {
@@ -328,6 +335,8 @@ export interface SeatLayerPickerSnapshot {
    * `controller.getLine()` or `useSeatLayerWaitingLine()` for what it says now.
    */
   readonly line?: SeatLayerWaitingLine;
+  /** The ticket offer that runs, or the next one, in the page's words (`ticket-offer-v1`); absent without one. */
+  readonly offer?: SeatLayerTicketOffer;
   readonly capabilities: readonly string[];
   readonly raw: JsonValue;
 }

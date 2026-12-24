@@ -5,6 +5,7 @@ import { seatLayerPickerReadingOrderId, seatLayerPickerTypeScaleClamp } from './
 import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
+import { SeatLayerPickerOfferBanner } from './SeatLayerPickerOfferBanner';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { SeatLayerPickerWideSummary } from './SeatLayerPickerWideSummary';
@@ -46,6 +47,7 @@ export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): 
   const ticketsTop = seatLayerPickerSheetLayout(theme).cartCardGap;
   const seats = props.tickets || Boolean(props.bestAvailable);
   const above = <>
+    {scope.snapshot?.offer === undefined ? null : <View style={styles.wideOffer}><SeatLayerPickerOfferBanner /></View>}
     {props.legend ? <>
       <SeatLayerPickerWidePanelHeading>{scope.strings.translate('ticketPrices')}</SeatLayerPickerWidePanelHeading>
       {props.legend}

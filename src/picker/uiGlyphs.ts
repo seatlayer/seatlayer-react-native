@@ -3,6 +3,12 @@ import type { SeatLayerPickerSeatGlyph } from './seatIconGlyphs';
 /** Stroke weight of the glyphs below, in the 20-unit box of the seat icons. */
 export const seatLayerPickerUiGlyphStrokeWidth = 1.7;
 
+/** A mark that is not drawn in the seat icons' box, or not at the stroke above. */
+interface UiGlyph extends SeatLayerPickerSeatGlyph {
+  readonly box?: number;
+  readonly stroke?: number;
+}
+
 /** The marks on the picker's own buttons, as path data in the seat icons' box. */
 export const seatLayerPickerUiGlyphs = Object.freeze({
   check: Object.freeze({ paths: Object.freeze(['M4.2 10.6l3.9 3.9 7.8-8.6']) }),
@@ -43,6 +49,41 @@ export const seatLayerPickerUiGlyphs = Object.freeze({
     ]),
   }),
   unfold: Object.freeze({ paths: Object.freeze(['M6.2 7.2L10 3.4l3.8 3.8M6.2 12.8l3.8 3.8 3.8-3.8']) }),
-}) satisfies Readonly<Record<string, SeatLayerPickerSeatGlyph>>;
+  info: Object.freeze({
+    circles: Object.freeze([Object.freeze([10, 10, 7.5])]),
+    paths: Object.freeze(['M10 9.4v4.1M10 6.5h.01']),
+  }),
+  infoOpen: Object.freeze({
+    fills: Object.freeze([
+      'M10 1.65a8.35 8.35 0 1 0 0 16.7 8.35 8.35 0 0 0 0-16.7Z' +
+        'M9.15 9.4a.85.85 0 0 1 1.7 0v4.1a.85.85 0 0 1-1.7 0Z' +
+        'M10 5.55a.95.95 0 1 0 0 1.9.95.95 0 0 0 0-1.9Z',
+    ]),
+  }),
+  // The two marks of a ticket offer, in the boxes the web picker draws them in.
+  offer: Object.freeze({
+    box: 24,
+    circles: Object.freeze([Object.freeze([7.5, 8.5, 1])]),
+    paths: Object.freeze([
+      'M20.6 13.6 13.7 20.5a2 2 0 0 1-2.8 0L3.5 13.1A2 2 0 0 1 3 11.7V4h7.7a2 2 0 0 1 1.4.6l8.5 8.5a.7.7 0 0 1 0 .5Z',
+    ]),
+    stroke: 1.8,
+  }),
+  earlyBird: Object.freeze({
+    box: 32,
+    fills: Object.freeze([
+      'M16 22.751a1.071 1.071 0 1 0 0-2.142 1.071 1.071 0 0 0 0 2.142Z' +
+        'M16 11.39a1.071 1.071 0 1 0 0-2.141 1.071 1.071 0 0 0 0 2.141Z' +
+        'M31.137.863A2.928 2.928 0 0 0 29.054 0H17.836c-.787 0-1.527.307-2.083.863' +
+        'L.863 15.753A2.93 2.93 0 0 0 0 17.836c0 .787.307 1.527.863 2.083' +
+        'l11.218 11.218A2.927 2.927 0 0 0 14.164 32c.787 0 1.527-.307 2.083-.863' +
+        'l14.89-14.89A2.928 2.928 0 0 0 32 14.164V2.946c0-.788-.307-1.527-.863-2.083Z' +
+        'M16 7.374a2.946 2.946 0 1 1 0 5.891 2.946 2.946 0 0 1 0-5.891Z' +
+        'm0 17.252a2.946 2.946 0 1 1 0-5.891 2.946 2.946 0 0 1 0 5.891Z' +
+        'm6.025-7.689H9.975a.938.938 0 0 1 0-1.875h12.05a.938.938 0 0 1 0 1.875Z' +
+        'm4.017-10.041a.938.938 0 1 1 0-1.875.938.938 0 0 1 0 1.875Z',
+    ]),
+  }),
+}) satisfies Readonly<Record<string, UiGlyph>>;
 
 export type SeatLayerPickerUiGlyphName = keyof typeof seatLayerPickerUiGlyphs;

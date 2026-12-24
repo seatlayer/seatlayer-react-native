@@ -7,6 +7,7 @@ import {
   type SeatLayerTicketLine,
   type ConfirmedCartProjection,
 } from './cartLines';
+import { seatLayerPriceOfferOf } from './offer';
 import { seatLayerPickerSuiteTotal, seatLayerSuiteIdOf } from './suites';
 import { seatLayerPickerTokens } from './tokens.g';
 
@@ -50,6 +51,7 @@ export function projectSeatLayerCartLines(
 ): readonly SeatLayerTicketLine<SeatLayerPickerCartLine>[] {
   return resolveSeatLayerTicketLines(items, snapshot?.selection ?? [], {
     held: snapshot?.hold.owner === 'host',
+    offerForItem: (item) => seatLayerPriceOfferOf(snapshot, item.categoryKey, item.tierId),
     displayForItem: (item) => ({
       section: item.sectionLabel,
       rowLabel: item.rowLabel,

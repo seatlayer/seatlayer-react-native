@@ -25,6 +25,7 @@ import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPane
 import { SeatLayerBestSeatsForm } from './SeatLayerBestSeatsForm';
 import { SeatLayerCartList } from './SeatLayerCartList';
 import { SeatLayerHoldLapseNotice } from './SeatLayerHoldLapseNotice';
+import { SeatLayerPickerOfferBanner } from './SeatLayerPickerOfferBanner';
 import {
   seatLayerPickerCardAsking, useSeatLayerPickerSeatRemovalSeat,
 } from './seatConfirmationRemoval';
@@ -151,6 +152,7 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
   const [footHeight, setFootHeight] = useState(0);
   const [cartNatural, setCartNatural] = useState(0);
   const [extrasNatural, setExtrasNatural] = useState(0);
+  const [offerNatural, setOfferNatural] = useState(0);
   // The phone's own strip is the room under the row. A phone without one keeps
   // the row's.
   const underRow = Math.max(seatLayerCartBarSize.padY, inset);
@@ -159,7 +161,7 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
   // The list scrolls inside its own box and the map keeps its room. An app's
   // own cap is honoured.
   const appCap = seatLayerPickerSheetLayout(theme).cartPeekMaxHeight;
-  const openNatural = Math.min(
+  const openNatural = offerNatural + Math.min(
     cartNatural + extrasNatural,
     appCap === seatLayerPickerTokens.size.cartPeekMaxHeight ? seatLayerCartBarSize.listMaxHeight : appCap,
   );
@@ -369,6 +371,18 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
             contentContainerStyle={{ paddingHorizontal: seatLayerPickerTokens.size.cartTrayPadX }}
             style={{ flexGrow: 0 }}
           >
+            {/* The offer's banner is laid out while the sheet is shut, like the
+                extras, so the open height counts it. */}
+            <View
+              accessibilityElementsHidden={!props.expanded}
+              importantForAccessibility={props.expanded ? 'auto' : 'no-hide-descendants'}
+              onLayout={(event) => setOfferNatural(event.nativeEvent.layout.height)}
+              pointerEvents={props.expanded ? 'auto' : 'none'}
+              style={scope.snapshot?.offer === undefined
+                ? undefined
+                : { paddingTop: seatLayerPickerTokens.size.cartTrayPadTop }}
+              testID="seatlayer-cart-offer"
+            ><SeatLayerPickerOfferBanner /></View>
             {/* An empty cart takes no gutters at all: the tray's own padding
                 around nothing is a band of daylight under the handle. */}
             <View

@@ -186,6 +186,12 @@ says when the sale opens. In the buyer's turn the header shows how long it
 lasts, and the button is the usual one. The buyer can choose seats at any time.
 If a turn ends unused, the button offers to join the line again.
 
+On an event with a **ticket offer**, such as an early bird, a banner is the first
+thing in the open cart: the offer's name, its price, how many tickets are left
+and the time left. An "i" says how the offer works. The price before is struck
+through on the price chip, the seat card names the offer on its ticket type, and
+a ticket at that price has the offer's mark.
+
 ## 8. Notices and states
 
 The picker carries its own toast layer rather than borrowing the host app's, so

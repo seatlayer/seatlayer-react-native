@@ -515,8 +515,9 @@ or scoped actions.
 The same scope also supports standalone confirmation and seat-view actions,
 best seats, section navigation, floor selection, GA/table prompts, dense cart
 lists, hold-lapse recovery, loading/error/empty states, venue 3D,
-panorama chrome, and the waiting line's note (`SeatLayerPickerLineNote`, which
-`SeatLayerCartSheet` already draws). Custom ticket trays can reuse the exported
+panorama chrome, the waiting line's note (`SeatLayerPickerLineNote`) and the
+ticket offer that runs, or the next one (`SeatLayerPickerOfferBanner`).
+`SeatLayerCartSheet` already draws the last two. Custom ticket trays can reuse the exported
 `resolveSeatLayerTicketLines` helper instead of reimplementing the ticket-line
 rules: it turns cart items into lines with their section, row, seat, category,
 price and quantity.
@@ -581,6 +582,20 @@ line, and its words are ready to print:
 
 The line changes once a second during a countdown, so read it in the component
 that prints it. `snapshot.line` is the line as of the latest snapshot.
+
+### Ticket offers
+
+A ticket offer, such as an early bird, needs no code either. A banner says its
+name, its price, how many tickets are left and when it ends. Each price it sets
+has the offer's mark, with the price before it struck through. In a layout of
+your own:
+
+- `SeatLayerPickerOfferBanner` is the banner. It draws nothing on an event
+  without an offer;
+- `snapshot.offer` has its words, ready to print. While it counts down, a new
+  snapshot comes with each minute;
+- `seatLayerPriceOfferOf(snapshot, categoryKey, tierId)` is the offer that sets
+  one price, with the `previousPrice` to strike through, or `null`.
 
 ### Whole suites
 

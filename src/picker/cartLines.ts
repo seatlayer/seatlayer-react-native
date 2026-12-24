@@ -11,6 +11,7 @@
  * is the same answer folding gave without a second design.
  */
 
+import type { SeatLayerPriceOffer } from '../types';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 
 export interface SeatLayerCartLineLike {
@@ -71,11 +72,13 @@ export interface SeatLayerTicketDisplay {
 export interface ResolveSeatLayerTicketLineOptions {
   readonly held?: boolean;
   readonly display?: SeatLayerTicketDisplay;
+  readonly offer?: Readonly<SeatLayerPriceOffer> | null;
 }
 
 export interface ResolveSeatLayerTicketLinesOptions<T extends SeatLayerCartLineLike> {
   readonly held?: boolean;
   readonly displayForItem?: (item: T) => SeatLayerTicketDisplay | undefined;
+  readonly offerForItem?: (item: T) => Readonly<SeatLayerPriceOffer> | null;
 }
 
 export interface SeatLayerTicketLine<T extends SeatLayerCartLineLike = SeatLayerCartLineLike> {
@@ -94,6 +97,8 @@ export interface SeatLayerTicketLine<T extends SeatLayerCartLineLike = SeatLayer
   readonly quantity: number;
   readonly total: number | null;
   readonly held: boolean;
+  /** The ticket offer that sets the price of the ticket; the card has its mark after the name. */
+  readonly offer: Readonly<SeatLayerPriceOffer> | null;
 }
 
 export interface CartTotalsProjection {
@@ -179,6 +184,7 @@ export function resolveSeatLayerTicketLine<T extends SeatLayerCartLineLike>(
     quantity,
     total,
     held: options.held === true,
+    offer: options.offer ?? null,
   };
 }
 
@@ -190,6 +196,7 @@ export function resolveSeatLayerTicketLines<T extends SeatLayerCartLineLike>(
   return items.map((item) => resolveSeatLayerTicketLine(item, selection, {
     held: options.held,
     display: options.displayForItem?.(item),
+    offer: options.offerForItem?.(item),
   }));
 }
 
