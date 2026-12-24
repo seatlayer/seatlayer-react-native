@@ -20,6 +20,15 @@ export interface SeatLayerConfirmSuiteWords {
   readonly sentence: string;
 }
 
+/** Where a suite's seats are, then what comes with it: rows without an icon. */
+export function seatLayerSuiteNotes(
+  suite: Readonly<{ placeText: string | null; includedText: string | null }>,
+): readonly SeatLayerPickerSeatNote[] {
+  const note = (key: string, title: string | null): readonly SeatLayerPickerSeatNote[] =>
+    title === null ? [] : [Object.freeze({ key, iconKey: '', title, tone: 'access' as const })];
+  return Object.freeze([...note('suite-place', suite.placeText), ...note('suite-included', suite.includedText)]);
+}
+
 /** The words of the suite `seat` is one of (§3.13.17), or undefined for a seat of its own. */
 export function seatLayerConfirmSuiteWords(
   scope: Pick<SeatLayerPickerScopeValue, 'snapshot' | 'strings' | 'formatMoney'>,
@@ -31,8 +40,6 @@ export function seatLayerConfirmSuiteWords(
   const { strings } = scope;
   const guests = suite.guests > 0 ? String(suite.guests) : seatLayerPickerConfirmMissingValue;
   const price = suite.price === null ? undefined : scope.formatMoney(suite.price, suite.currency);
-  const note = (key: string, title: string | null): readonly SeatLayerPickerSeatNote[] =>
-    title === null ? [] : [Object.freeze({ key, iconKey: '', title, tone: 'access' as const })];
   const parts = [suite.name, `${strings.translate('guestsWord')} ${guests}`, suite.kindText || categoryName, price];
   return Object.freeze({
     place: Object.freeze({
@@ -41,7 +48,7 @@ export function seatLayerConfirmSuiteWords(
     }),
     bandName: suite.kindText || undefined,
     price,
-    notes: Object.freeze([...note('suite-place', suite.placeText), ...note('suite-included', suite.includedText)]),
+    notes: seatLayerSuiteNotes(suite),
     addLabel: suite.addText || strings.translate('select'),
     removeLabel: suite.removeText || strings.translate('removeSeat'),
     sentence: strings.translate('seatIdentity', { values: { parts: parts.filter(Boolean).join(' · ') } }),

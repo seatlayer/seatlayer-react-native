@@ -5,6 +5,7 @@ import type { Envelope } from '../src/bridge/envelope';
 import { pickerBridgeProfile } from '../src/bridge/profile';
 import { SeatLayerPickerController } from '../src/picker/controller';
 import { seatLayerPickerSnapshotSchema } from '../src/picker/models';
+import { suiteAsk } from './fixtures/suiteRequest';
 
 const config = { enable3D: true, enableSeatView: true };
 const profile = pickerBridgeProfile({ config });
@@ -14,8 +15,9 @@ const optionalCapabilities = [
   'viewport-insets-v1',
   'native-chrome-contract-v1',
   'native-seat-view-chrome-v1',
+  'suite-ask-v1',
 ];
-const optionalCommands = ['picker.setScreenReader', 'picker.setViewportInsets'];
+const optionalCommands = ['picker.setScreenReader', 'picker.setViewportInsets', 'picker.requestSuite'];
 
 const snapshot = (revision: number) => ({
   schema: seatLayerPickerSnapshotSchema,
@@ -85,7 +87,7 @@ async function mounted(
         [...profile.requiredCapabilities, ...optionalCapabilities],
       commands: options.commands ??
         [...profile.requiredCommands, ...optionalCommands],
-      events: options.events ?? ['picker.snapshot', 'seatView.changed'],
+      events: options.events ?? ['picker.snapshot', 'seatView.changed', 'suite.ask'],
     },
   });
   picker.mapController.ingestRaw({
@@ -297,6 +299,17 @@ describe('picker controller action matrix', () => {
         run: () => picker.setViewportInsets(null),
       },
       {
+        command: 'picker.requestSuite',
+        payload: { suiteId: 'sec4', name: 'Ada', email: 'ada@example.com', phone: '', message: '' },
+        presentation: true,
+        run: () => picker.sendSuiteRequest({ name: 'Ada', email: 'ada@example.com' }),
+      },
+      {
+        command: 'picker.deselectObjects',
+        payload: { objects: ['s4-2'] },
+        run: () => picker.dismissSuiteRequest(),
+      },
+      {
         command: 'picker.continue',
         payload: { ttlMs: 300 },
         run: () => picker.checkout(300),
@@ -304,6 +317,7 @@ describe('picker controller action matrix', () => {
       { command: 'picker.destroy', run: () => picker.destroy() },
     ];
 
+    picker.mapController.ingestRaw({ sl: 1, k: 'evt', t: 'suite.ask', n: 2, p: suiteAsk() });
     for (const action of actions) {
       const beforeRevision = picker.getSnapshot()?.revision;
       const result = await action.run();

@@ -39,6 +39,17 @@
   `controller.supportsScreenReader` says whether the page has them, and
   `controller.setScreenReaderEnabled(enabled)` tells it of a screen reader that you
   follow yourself; `SeatLayerPickerChart` does it for you.
+- **Asking for a suite without a price,** with a page that names `suite-ask-v1`.
+  An organizer can sell a suite on request. A press on one opens a card with its
+  guests, where it is, what comes with it and "Price on request", and a form for a
+  name, an email address, a phone number and a message. The organizer answers by
+  email. Before, such a press did nothing. `options.suiteRequests: false` switches
+  it off.
+- **For your own layout with such a suite:** `options.suiteRequests: true`, the
+  component `SeatLayerSuiteRequestCard`, the hook `useSeatLayerSuiteRequest()`, and
+  `controller.getSuiteRequest()` (`SeatLayerPickerSuiteRequest`),
+  `subscribeSuiteRequest()`, `sendSuiteRequest()` and `dismissSuiteRequest()`.
+  `builders.suiteRequest` replaces the card in the ready-made layout.
 
 **Fixed**
 

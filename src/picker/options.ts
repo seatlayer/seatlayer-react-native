@@ -143,6 +143,17 @@ export interface SeatLayerPickerBehaviorOptions {
    * drawn only where BOTH are on.
    */
   readonly showHoldPill?: boolean;
+  /**
+   * Whether buyers may ask the organizer for a suite that shows no price
+   * (`suite-ask-v1`). Without it a press on such a suite does nothing.
+   *
+   * Auto (null): on in the ready-made layout, unless `chrome.confirmCard` is
+   * off, and off in a layout of your own. `true` tells the page that your
+   * layout draws the card: `SeatLayerSuiteRequestCard`, or your own from the
+   * controller's `getSuiteRequest`. Read when the page starts. A read-only
+   * picker never asks.
+   */
+  readonly suiteRequests?: boolean | null;
 }
 
 /** Typed options for the ready-made layout; themes, styles, wording and configuration stay top-level. */
@@ -204,6 +215,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly showBookedOverlay: boolean;
   readonly eventName?: string;
   readonly haptics: boolean;
+  readonly suiteRequests: boolean | null;
   readonly languages: readonly string[];
   readonly pricing?: SeatLayerPickerPricing;
 }
@@ -224,6 +236,8 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly touchNavigation3D?: SeatLayer3DTouchNavigation;
   readonly hideEventDetails: boolean;
   readonly panelCollapsed: boolean;
+  /** Left out where the app did not switch it on; the ready-made layout asks by itself. */
+  readonly askForSuites?: true;
   readonly languages?: string[];
 }>;
 
@@ -243,6 +257,10 @@ function booleanOr(value: unknown, fallback: boolean): boolean {
 
 function autoBoolean(value: unknown, phone: boolean): boolean {
   return typeof value === 'boolean' ? value : !phone;
+}
+
+function booleanOrAuto(value: unknown): boolean | null {
+  return typeof value === 'boolean' ? value : null;
 }
 
 /** `showDockBar`, then the deprecated `dock` alias, then off. */
@@ -411,10 +429,23 @@ export function resolveSeatLayerPickerOptions(
     showBookedOverlay: booleanOr(ownData(input, 'showBookedOverlay'), true),
     eventName: validEventName(ownData(input, 'eventName')),
     haptics: booleanOr(ownData(input, 'haptics'), true),
+    suiteRequests: booleanOrAuto(ownData(input, 'suiteRequests')),
     languages: safeOwnStrings(ownData(input, 'languages')),
     pricing: resolveSeatLayerPickerPricing(ownData(input, 'pricing')),
   } satisfies SeatLayerPickerResolvedOptions;
   return Object.freeze(resolved);
+}
+
+/** Resolves `suiteRequests` for a map in the ready-made layout, or in one of the app's own. */
+export function seatLayerPickerAsksForSuites(
+  options: Readonly<{
+    readonly readOnly: boolean;
+    readonly suiteRequests: boolean | null;
+    readonly chrome: Readonly<{ readonly confirmCard: boolean }>;
+  }>,
+  readyMade: boolean,
+): boolean {
+  return !options.readOnly && (options.suiteRequests ?? (readyMade && options.chrome.confirmCard));
 }
 
 /** The runtime receives only boot-owned fields, never native composition preferences. */
@@ -436,6 +467,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
     ...(resolved.touchNavigation3D === undefined ? {} : { touchNavigation3D: resolved.touchNavigation3D }),
     hideEventDetails: resolved.hideEventDetails,
     panelCollapsed: resolved.panelInitiallyCollapsed,
+    ...(seatLayerPickerAsksForSuites(resolved, false) ? { askForSuites: true as const } : {}),
     ...(resolved.languages.length === 0 ? {} : { languages: [...resolved.languages] }),
   });
 }

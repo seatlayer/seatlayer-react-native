@@ -86,7 +86,7 @@ import { resolveSeatLayerPickerAdaptiveChromeEligibility } from './adaptiveChrom
 import { seatLayerPickerScreenSides } from './drawnShape';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import type { SelectedSeat } from '../types';
-import type { SeatLayerPickerOptions } from './options';
+import { seatLayerPickerAsksForSuites, type SeatLayerPickerOptions } from './options';
 import {
   resolveSeatLayerPickerAdaptiveSafeLayout,
   type SeatLayerPickerAdaptiveMeasuredBounds,
@@ -98,6 +98,10 @@ import { seatLayerPickerTokens } from './tokens.g';
 import { SeatLayerPickerConnectionStatus, seatLayerPickerWideConnectionPlace } from './connectionStatus';
 import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
 import { useSeatLayerPickerPageMessages } from './pageMessages';
+import { SeatLayerPickerStillSize } from './stillSize';
+import { SeatLayerSuiteAskingContext } from './suiteAsking';
+import { useSeatLayerSuiteRequestOf } from './suiteRequestHooks';
+import { seatLayerSuiteStandsAside, useSeatLayerSuiteRequestLayout } from './suiteRequestLayout';
 
 const noSeatView = () => undefined;
 const noSeatViewSubscription = () => () => undefined;
@@ -220,7 +224,8 @@ export function SeatLayerPickerAdaptiveLayout({
   // runtime may still report the exact open seat view; that is sufficient to
   // stand map chrome down while this pending seat is being inspected.
   const removalSeat = useSeatLayerPickerSeatRemovalSeat();
-  const askedSeatId = scope.pendingSeat?.id ?? removalSeat?.id;
+  const suiteAsked = useSeatLayerSuiteRequestOf(scope.controller);
+  const askedSeatId = suiteAsked?.seatId ?? scope.pendingSeat?.id ?? removalSeat?.id;
   const panoramaUp = panoramaVisible || (askedSeatId !== undefined && seatView?.seatId === askedSeatId);
   const venueMode = snapshot?.map.buyerView === 'venue3d';
   const mapReadable = useSeatLayerPickerMapReadable(scope, !venueMode && !panoramaUp);
@@ -328,17 +333,26 @@ export function SeatLayerPickerAdaptiveLayout({
     }, pendingId, candidateEpoch)
     : undefined;
   const gaActive = scope.isReady && !scope.readOnly && gaClick !== undefined;
-  const tableActive = scope.isReady && !scope.readOnly && !gaActive && tableCandidate !== undefined;
+  // §3.13.19 — a suite without a price is no seat of the cart: its card stands at
+  // the foot of the map on both widths, over a map that keeps its touches.
+  const suite = scope.isReady && !scope.readOnly && !gaActive && !panoramaUp ? suiteAsked : null;
+  const cardRoom = () => seatLayerPickerConfirmCardRoom(mapHeight, wide ? 0 : phoneBands.top, bottomInset);
+  const suiteCard = useSeatLayerSuiteRequestLayout(scope, builders, suite, suite === null ? {} : {
+    maxHeight: cardRoom(), onBandChange: setCardBand, safeAreaInsets: safeLayout.insets,
+    show3D: plan.options.enable3D, showSeatView: plan.options.enableSeatView,
+  });
+  const tableActive = scope.isReady && !scope.readOnly && !gaActive && suite === null && tableCandidate !== undefined;
   // §3.8/§3.8.4a — the card asks one of two questions about one seat. The add
   // is a pending confirmation; the remove is a retap of a carted seat, which
   // has no pending confirmation at all, so gating the card on one hid it.
   // Only the view from a seat takes the card off, as it covers the whole map;
   // the 3D venue is where a seat is chosen, and asks there (§3.8.8).
-  const cardEligible = scope.isReady && !scope.readOnly && !gaActive && !tableActive &&
+  const cardEligible = scope.isReady && !scope.readOnly && !gaActive && suite === null && !tableActive &&
     !panoramaUp && plan.options.chrome.confirmCard;
   const removeActive = cardEligible && removalSeat !== null;
   const seatActive = cardEligible && scope.pendingSeat !== null && plan.options.confirmSelection;
   const cardActive = seatActive || removeActive;
+  const cardUp = cardActive || suite !== null;
   const cardSeat = (scope.pendingSeat ?? removalSeat) as SeatLayerPickerSelectedSeat | null;
   const cardSeatId = typeof cardSeat?.id === 'string' && cardActive ? cardSeat.id : null;
   const dismissRemoval = useSeatLayerPickerSeatRemovalPrompt(scope, removeActive ? removalSeat?.id : undefined);
@@ -353,7 +367,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // leaves the map its colours; without a place for the seat an add is asked in
   // the middle, over a wash.
   const besideSeat = wide && cardActive && !venueMode ? cardSeat?.screenPoint : undefined;
-  const cardAtFoot = cardActive && !wideMapCard && besideSeat === undefined;
+  const cardAtFoot = suite !== null || (cardActive && !wideMapCard && besideSeat === undefined);
   const confirmationAction = ({ action, seat }: { action: string; seat: unknown }) => {
     if (action === 'confirm') invokeSeatLayerPickerCallback(onSeatSelected, seat as never, scope.reportError);
     if (action === 'seatView' || action === 'venue3d') invokeSeatLayerPickerCallback(onSeatViewOpened, seat as never, scope.reportError);
@@ -387,7 +401,7 @@ export function SeatLayerPickerAdaptiveLayout({
   const removeCardBuilders = builders?.confirmCard === undefined ? undefined : builders;
   const promptPart = gaActive
     ? part(builders, scope, 'generalAdmissionPrompt', <SeatLayerPickerGAPrompt safeAreaInsets={safeLayout.insets} />)
-    : tableActive
+    : suiteCard !== undefined ? suiteCard.part : tableActive
       ? part(builders, scope, 'tablePrompt', <SeatLayerPickerTablePrompt candidate={tableCandidate} safeAreaInsets={safeLayout.insets} onConfirm={() => scope.confirmPending()} onRemoved={cancelTable} onDismiss={cancelTable} />)
       : wideMapCard
         ? part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation showSeatView={plan.options.enableSeatView} show3D={plan.options.enable3D} onAction={confirmationAction} />)
@@ -399,7 +413,7 @@ export function SeatLayerPickerAdaptiveLayout({
             onConfirmOrigin={(origin) => { confirmOriginRef.current = origin; }}
             onBandChange={setCardBand}
             onSeatConfidence={onSeatConfidence as SeatLayerConfirmCardProps['onSeatConfidence']}
-            maxHeight={seatLayerPickerConfirmCardRoom(mapHeight, wide ? 0 : phoneBands.top, bottomInset)}
+            maxHeight={cardRoom()}
           />)
           : null;
   const prompt = promptPart === null || besideSeat === undefined ? promptPart
@@ -409,7 +423,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // screen while it is up.
   const decisionUp = promptVisible || scope.presentation.prompt !== null;
   const promptKey = gaActive ? `ga:${gaClick?.areaId ?? ''}:${gaClick?.clickEpoch ?? ''}`
-    : tableActive ? `table:${pendingId ?? ''}:${candidateEpoch ?? ''}`
+    : suiteCard !== undefined ? suiteCard.promptKey : tableActive ? `table:${pendingId ?? ''}:${candidateEpoch ?? ''}`
       : seatActive ? `seat:${pendingId ?? ''}:${candidateEpoch ?? ''}`
         : removeActive ? `remove:${removalSeat?.label ?? ''}` : null;
   const shouldRetirePending = scope.pendingSeat !== null && !gaActive && !panoramaUp && !promptVisible &&
@@ -417,7 +431,7 @@ export function SeatLayerPickerAdaptiveLayout({
   useSeatLayerPickerRetirePendingSeat(
     scope, shouldRetirePending, pendingId === undefined || candidateEpoch === undefined ? undefined : `${pendingId}:${candidateEpoch}`,
   );
-  useLayoutEffect(() => { if (!cardActive) setCardBand(0); }, [cardActive]);
+  useLayoutEffect(() => { if (!cardUp) setCardBand(0); }, [cardUp]);
   // §3.8.4/§3.9 — the add choreography is one sentence, and this is its only
   // tense: press launches the chip and HOLDS the lift, the landing swells the
   // foot, the swell ending releases the map. Three surfaces read it; none of
@@ -443,17 +457,17 @@ export function SeatLayerPickerAdaptiveLayout({
   if (cardSeatId !== null) heldLiftSeatRef.current = cardSeatId;
   // The lift is the flat map's: the 3D venue has its own camera, and a lift
   // that was up when the buyer went into it is let go.
-  const liftSeatId = wide || venueMode ? null : cardSeatId ?? (addStage.liftHeld ? heldLiftSeatRef.current : null);
+  const liftSeatId = venueMode ? null : suite?.seatId ?? (wide ? null : cardSeatId ?? (addStage.liftHeld ? heldLiftSeatRef.current : null));
   const liftInset = useSeatLayerPickerSeatLiftBinding({
-    bottom: phoneBands.bottom,
+    bottom: wide ? 0 : phoneBands.bottom,
     controller: scope.controller,
     mapHeight,
     onAnchorDy: reportAnchorDy,
     revision: snapshot?.revision ?? 0,
     seatId: liftSeatId,
     sessionId: scope.sessionId,
-    sheet: wide ? 0 : cardBand,
-    top: phoneBands.top,
+    sheet: wide && suite === null ? 0 : cardBand,
+    top: wide ? 0 : phoneBands.top,
   });
   const leaseBands = liftInset > phoneBands.bottom
     ? Object.freeze({ top: phoneBands.top, bottom: liftInset })
@@ -461,7 +475,7 @@ export function SeatLayerPickerAdaptiveLayout({
   const blocked = seatLayerPickerAdaptiveInteractionBlocked(
     scope.isReady,
     fatal ? scope.error : undefined,
-    (!panoramaUp && (promptVisible || scope.presentation.prompt !== null)) || emptySnapshot,
+    (!panoramaUp && suite === null && (promptVisible || !seatLayerSuiteStandsAside(scope))) || emptySnapshot,
   );
   useSeatLayerPickerAdaptiveInteraction(scope, blocked);
   const mapInsetLease = useMemo(
@@ -513,10 +527,13 @@ export function SeatLayerPickerAdaptiveLayout({
     pointerEvents={blocked ? 'none' : 'auto'}
     ref={mapRegionRef}
     style={styles.chartOwner}
+    {...suiteCard?.touches}
     {...underDialog(decisionUp)}
     testID="seatlayer-chart-owner"
   >
-    <View {...underDialog(!mapReadable)} style={styles.chartOwner}>{part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}</View>
+    <View {...underDialog(!mapReadable)} style={styles.chartOwner}><SeatLayerSuiteAskingContext.Provider value={!scope.readOnly && seatLayerPickerAsksForSuites(plan.options, true)}>
+      {part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}
+    </SeatLayerSuiteAskingContext.Provider></View>
   </View>;
   const holdCountdown = plan.options.chrome.header && plan.options.chrome.holdPill
     ? part(builders, scope, 'holdCountdown', <SeatLayerPickerHoldCountdown />)
@@ -580,7 +597,7 @@ export function SeatLayerPickerAdaptiveLayout({
       // compositions, and it is not a member of the disc column, so there is
       // nothing to withhold on a phone.
       includeViewModeControl
-      cardAsking={cardActive}
+      cardAsking={cardUp}
       onViewModeLayout={setViewModeWidth}
       bottomInset={dockVisible ? drawnDockHeight : 0}
       reserveInset={false}
@@ -670,6 +687,7 @@ export function SeatLayerPickerAdaptiveLayout({
       testID={`seatlayer-adaptive-${plan.layout}`}
       {...readingOrder}
     >
+      <SeatLayerPickerStillSize controller={scope.controller}>
       {presentationActive && plan.options.chrome.systemBars ? <SeatLayerPickerSystemStatusBar /> : null}
       {presentationActive && plan.options.haptics && hapticAdapter ? <SeatLayerPickerHaptics adapter={hapticAdapter} /> : null}
       {presentationActive ? <SeatLayerPickerScopeBackHandler /> : null}
@@ -702,21 +720,21 @@ export function SeatLayerPickerAdaptiveLayout({
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
             {/* The accessibility disc has moved into the control column, so
                 the corner opposite is the level button's alone. */}
-            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardActive} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0) }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
+            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0) }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
           {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
           {/* §4.10 — the dock is its own rung, so it is never read between two
               halves of the map's chrome. It is absolutely positioned either
               way, so lifting it out of the overlay stack paints identically. */}
-          {dock === null ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('dock')} pointerEvents="box-none" style={styles.dockRail} {...underDialog(decisionUp)}>{dock}</View>}
+          {dock === null ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('dock')} pointerEvents="box-none" style={styles.dockRail} {...suiteCard?.touches} {...underDialog(decisionUp)}>{dock}</View>}
           {wide ? <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.wideMapOverlays} {...underDialog(decisionUp)}>
             {testBadgeVisible ? <View onLayout={measureBadge} pointerEvents="box-none" style={[styles.wideTestRail, { top: badgeCleared ? 62 : 12 }]}><SeatLayerPickerTestModeIndicator compact={false} /></View> : null}
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, 0)} />}
             <View pointerEvents="box-none" style={[styles.wideControlsRail, !venueMode || sceneControls ? null : I18nManager.isRTL ? styles.wideControlsOverPlan : styles.wideControlsOverDeck]}>{controls}</View>
-            <SeatLayerPickerControlsWhileAsking asking={cardActive} style={styles.wideFloorSelectorRail}>{floorSelector}</SeatLayerPickerControlsWhileAsking>
+            <SeatLayerPickerControlsWhileAsking asking={cardUp} style={styles.wideFloorSelectorRail}>{floorSelector}</SeatLayerPickerControlsWhileAsking>
           </View> : null}
-          {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardActive} showSceneControls={!sceneControls} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
+          {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardUp} showSceneControls={!sceneControls} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
           {ordered('mapChrome', plan.options.chrome.seatViewChrome && chromeEligibility.panorama ? part(builders, scope, 'seatViewChrome', <SeatLayerSeatPanoramaChrome bottomInset={wide ? 12 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 12 : immersiveTopInset} />) : null, { overlay: true, suffix: 'seat-view' })}
           {ordered('prompt', status === null && !panoramaUp ? <SeatLayerPickerPromptTransition
             anchor={cardAtFoot ? 'foot' : 'centre'}
@@ -727,13 +745,14 @@ export function SeatLayerPickerAdaptiveLayout({
             // instead pushed it 56 points up the map, half a card away from
             // where the reference puts it.
             bottomInset={bottomInset}
+            mapStaysLive={suite !== null}
             onOutsidePress={onOutsidePress}
             prompt={prompt}
             promptKey={promptKey}
             restInset={venueMode ? seatLayerPickerTokens.size.confirmCardImmersiveRestInset : undefined}
             // Nothing is washed over the 3D venue: the scene is what the buyer
             // is choosing from.
-            scrimColor={venueMode || (!wide && cardActive) || besideSeat !== undefined
+            scrimColor={venueMode || suite !== null || (!wide && cardActive) || besideSeat !== undefined
               ? 'transparent'
               : seatLayerPickerColorAlpha(scope.resolvedTheme.colors.surface, .64)}
             sessionId={`${scope.sessionId}:${snapshot?.sessionId ?? ''}`}
@@ -767,6 +786,7 @@ export function SeatLayerPickerAdaptiveLayout({
           advanceAdd({ kind: 'landed' });
         }}
       />}
+      </SeatLayerPickerStillSize>
     </View>
     </SeatLayerCartLandingProvider>
   );

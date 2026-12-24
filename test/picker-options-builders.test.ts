@@ -215,6 +215,8 @@ describe('ready-made picker options and part builders', () => {
     expect(resolveSeatLayerPickerPartBuilder({ confirmCard: alias }, 'seatConfirmation')).toBeUndefined();
     expect(resolveSeatLayerPickerPartBuilder({ floorSelector: primary }, 'floorSelector')).toBe(primary);
     expect(resolveSeatLayerPickerPartBuilder({ sectionNavigator: primary }, 'sectionNavigator')).toBe(primary);
+    expect(resolveSeatLayerPickerPartBuilder({ suiteRequest: primary, confirmCard: alias }, 'suiteRequest')).toBe(primary);
+    expect(resolveSeatLayerPickerPartBuilder({ confirmCard: alias }, 'suiteRequest')).toBeUndefined();
     expect(resolveSeatLayerPickerPartBuilder({ holdCountdown: primary, holdLapse: alias }, 'holdCountdown')).toBe(primary);
     expect(resolveSeatLayerPickerPartBuilder({ holdCountdown: primary, holdLapse: alias }, 'holdLapse')).toBe(alias);
     expect(resolveSeatLayerPickerPartBuilder({ holdCountdown: primary }, 'holdLapse')).toBeUndefined();

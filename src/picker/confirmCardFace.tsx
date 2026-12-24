@@ -71,7 +71,8 @@ export function ConfirmCardHead(props: Readonly<{
   /** The place for a screen reader. */
   spoken: string;
   color: string;
-  categoryName?: string;
+  /** Words, or `Text` pieces of the one line. */
+  categoryName?: React.ReactNode;
   /** Undefined draws none: the page sent none, or the ticket types carry their own. */
   price?: string;
   identityStyle?: StyleProp<TextStyle>;

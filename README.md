@@ -365,6 +365,8 @@ The customization layers have distinct ownership:
   A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
   `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
   3D cannot be shown the map stays.
+  `options.suiteRequests: false` does not let buyers ask for a
+  [suite sold on request](#suites-sold-on-request).
 - `themeMode` and `themeOptions` map app colours, typography, radii, logos, and
   map colours into one resolved theme.
 - `locale` selects generated native wording; `strings` overrides any individual
@@ -373,7 +375,7 @@ The customization layers have distinct ownership:
 - `styles` provides 62 typed, aesthetic-only slots. Colour, type, borders,
   radii, shadows, and opacity may change; SDK-owned placement, safe areas,
   viewport insets, and 44-point minimum targets remain intact.
-- `builders` replaces any of 25 complete parts (28 builder keys, three of them
+- `builders` replaces any of 26 complete parts (29 builder keys, three of them
   alternative names) and receives the live scope plus `defaultChild`. Use a
   builder when structure or placement must change.
 
@@ -515,8 +517,9 @@ or scoped actions.
 The same scope also supports standalone confirmation and seat-view actions,
 best seats, section navigation, floor selection, GA/table prompts, dense cart
 lists, hold-lapse recovery, loading/error/empty states, venue 3D,
-panorama chrome, the waiting line's note (`SeatLayerPickerLineNote`) and the
-ticket offer that runs, or the next one (`SeatLayerPickerOfferBanner`).
+panorama chrome, the card and the form of a suite sold on request
+(`SeatLayerSuiteRequestCard`), the waiting line's note (`SeatLayerPickerLineNote`)
+and the ticket offer that runs, or the next one (`SeatLayerPickerOfferBanner`).
 `SeatLayerCartSheet` already draws the last two. Custom ticket trays can reuse the exported
 `resolveSeatLayerTicketLines` helper instead of reimplementing the ticket-line
 rules: it turns cart items into lines with their section, row, seat, category,
@@ -538,6 +541,9 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `subscribeSeatRetap(listener)` | A seat already in the selection tapped again. Subscribing never replays an earlier event. |
 | `getLine()` / `subscribeLine(listener)` | What the event's [waiting line](#events-with-a-waiting-line) says now, and when it changes. |
 | `joinLine()` | Joins the line where its button offers to. Answers whether the buyer is in it now. |
+| `getSuiteRequest()` / `subscribeSuiteRequest(listener)` | The [suite sold on request](#suites-sold-on-request) the buyer has pressed, or `null`, and when it changes. |
+| `sendSuiteRequest({ name, email, phone, message })` | Asks the organizer for that suite. Answers what is wrong beside a field, or that it was sent. |
+| `dismissSuiteRequest()` | Takes the light off that suite. |
 | `subscribeNotice(listener)` | A message of the page to show for a moment: `{ message, tone }`. |
 | `subscribeBooked(listener)` | Fires once per sale, with the handoff that became it. |
 | `getCheckoutHandoff()` / `getBookedHandoff()` | The handoff this picker made, and the one the page said is booked. |
@@ -611,6 +617,23 @@ card in the cart. In a cart of your own:
 
 The checkout handoff keeps one line per seat, each with its part of the price
 and `suite` (`{ id, name, seats }`).
+
+### Suites sold on request
+
+A suite sold on request needs no code in the ready-made picker: a press on it
+opens a card that says "Price on request" and a form, and the organizer answers by
+email. Nothing joins the cart. `options.suiteRequests: false` switches it off: a
+press on such a suite then does nothing. In a layout of your own, set
+`options.suiteRequests: true` and
+
+- put a `SeatLayerSuiteRequestCard` over the map. It draws nothing until such a
+  suite is pressed, and it opens the form itself, over the whole screen. Give it
+  your `safeAreaInsets`;
+- or draw it yourself. `useSeatLayerSuiteRequest()` has every word of the card and
+  the form, or `null`. `controller.sendSuiteRequest()` answers `{ sent, nameText,
+  emailText, messageText }`: what is wrong with a field or with the request, ready
+  to print, or that it was sent. `controller.dismissSuiteRequest()` takes the light
+  off the suite; call it when the buyer closes the card or the form.
 
 ## Optional blur behind the seat card
 

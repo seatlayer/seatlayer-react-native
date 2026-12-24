@@ -65,6 +65,9 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'table-card',
   'notes-card',
   'offer',
+  'suite-card',
+  'suite-form',
+  'suite-sent',
 ];
 
 function cells(

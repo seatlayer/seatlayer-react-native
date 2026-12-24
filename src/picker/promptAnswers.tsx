@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { seatLayerPickerBoldStyles } from './boldText';
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
@@ -11,6 +11,8 @@ export interface SeatLayerPickerPromptAnswer {
   readonly disabled: boolean;
   readonly label: string;
   readonly onPress: () => void;
+  /** `true` turns a ring before the word, on a button that keeps its colour; `false` keeps the room for it. */
+  readonly ring?: boolean;
 }
 
 /** What the app's own styles put on the two answers. */
@@ -24,7 +26,7 @@ export type SeatLayerPickerPromptAnswerStyles = Readonly<{
 type PromptScope = Pick<SeatLayerPickerScopeValue, 'resolvedTheme'>;
 
 export function SeatLayerPickerPromptButton({
-  label, accessibilityLabel, disabled, busy, primary, onPress, scope, styles, whole = false,
+  label, accessibilityLabel, disabled, busy, primary, onPress, ring = false, scope, styles, whole = false,
 }: SeatLayerPickerPromptAnswer & Readonly<{
   /** The button has a line of its own. */
   whole?: boolean;
@@ -35,8 +37,9 @@ export function SeatLayerPickerPromptButton({
   const surface = primary ? styles.primary : styles.secondary;
   const text = primary ? styles.primaryText : styles.secondaryText;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled, busy }} disabled={disabled} onPress={onPress} style={whole ? stylesNative.wholeHit : stylesNative.hit}>
-    <View style={[stylesNative.buttonPaint, { backgroundColor: primary ? colors.accent : colors.surface, borderColor: primary ? colors.accent : colors.divider, borderRadius: seatLayerPickerTokens.radius.button, opacity: disabled ? .5 : 1 }, surface]}>
-      <Text style={[stylesNative.buttonText, { color: primary ? colors.onAccent : colors.text, fontFamily }, text]}>{label}</Text>
+    <View style={[stylesNative.buttonPaint, { backgroundColor: primary ? colors.accent : colors.surface, borderColor: primary ? colors.accent : colors.divider, borderRadius: seatLayerPickerTokens.radius.button, opacity: disabled && !ring ? .5 : 1 }, ring ? stylesNative.ringing : null, surface]}>
+      {ring ? <ActivityIndicator color={primary ? colors.onAccent : colors.text} size="small" /> : null}
+      <Text style={[stylesNative.buttonText, { color: primary ? colors.onAccent : colors.text, fontFamily }, ring ? stylesNative.ringed : null, text]}>{label}</Text>
     </View>
   </Pressable>;
 }
@@ -55,10 +58,13 @@ export function SeatLayerPickerPromptAnswers({ primary, scope, secondary, styles
     stylesNative.buttonText, { fontFamily: scope.resolvedTheme.fontFamily }, slot,
   ]) as TextStyle;
   const words = [[primary.label, drawn(styles.primaryText)], [secondary.label, drawn(styles.secondaryText)]] as const;
-  const parts = words.flatMap(([label, style]) => label.split(/\s+/).filter(Boolean).map((text) => ({ style, text })));
+  const parts = words.flatMap(([label, style], index) =>
+    label.split(/\s+/).filter(Boolean).map((text) => ({ first: index === 0, style, text })));
   const ruler = useSeatLayerCartBarRuler(parts, [], anyTextSize);
   const half = room === undefined ? undefined : (room - answerGap) / 2 - answerSides;
-  const stacked = half !== undefined && parts.some(({ style, text }) => Math.ceil(ruler.width(text, style)) > half);
+  // The ring takes its room before it turns, so nothing moves under the press.
+  const ring = primary.ring === undefined ? 0 : ringSide + ringGap;
+  const stacked = half !== undefined && parts.some(({ first, style, text }) => Math.ceil(ruler.width(text, style)) > half - (first ? ring : 0));
   const button = (answer: SeatLayerPickerPromptAnswer, isPrimary: boolean) =>
     <SeatLayerPickerPromptButton key={isPrimary ? 'primary' : 'secondary'} {...answer} primary={isPrimary} scope={scope} styles={styles} whole={stacked} />;
   return <View
@@ -79,6 +85,9 @@ const answerGap = 10;
 const answerPadX = 10;
 /** Both paddings and both edges of a button. */
 const answerSides = (answerPadX + 1) * 2;
+/** The platform's small ring, and the gap to the word after it. */
+const ringSide = 20;
+const ringGap = 8;
 /** These words grow with every text size the platform offers. */
 const anyTextSize = 100;
 
@@ -86,6 +95,8 @@ const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   hit: { flex: 1, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' },
   wholeHit: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' },
   buttonPaint: { flexGrow: 1, minHeight: seatLayerPickerTokens.size.confirmActionHeight, justifyContent: 'center', alignItems: 'center', borderWidth: 1, paddingHorizontal: answerPadX, paddingVertical: 4 },
+  ringing: { flexDirection: 'row', gap: ringGap },
+  ringed: { flexShrink: 1 },
   buttonText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   actions: { flexDirection: 'row', gap: answerGap, marginTop: 14 },
   stacked: { flexDirection: 'column' },

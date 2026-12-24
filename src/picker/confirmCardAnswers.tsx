@@ -114,6 +114,8 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
   /** Around the button, outside its clip. */
   halo?: React.ReactNode;
   label: string;
+  /** `false` draws the word alone: an answer that does not take the seat. */
+  mark?: boolean;
   onFocus?: () => void;
   onPress: () => void;
   paintStyle?: StyleProp<ViewStyle>;
@@ -143,12 +145,12 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
       height: seatLayerPickerScaledExtent(size.confirmActionHeight, clamp),
     }, props.paintStyle]}>
       {props.fill}
-      <SeatLayerPickerUiGlyph
+      {props.mark === false ? null : <SeatLayerPickerUiGlyph
         color={typeof words.color === 'string' ? words.color : ink}
         name={props.destructive ? 'bin' : 'check'}
         size={primaryMark}
         nodeID={props.destructive ? 'seatLayerConfirmBin' : 'seatLayerConfirmTick'}
-      />
+      />}
       <Text
         adjustsFontSizeToFit
         maxFontSizeMultiplier={clamp}
@@ -161,8 +163,10 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
 }
 
 /** The band of light and the press's own fill, drawn behind the primary answer's word. */
-export function ConfirmPrimaryFill({ invite, sweep, theme, destructive }: Readonly<{
+export function ConfirmPrimaryFill({ invite, inviteFrom = -120, sweep, theme, destructive }: Readonly<{
   invite: Animated.Value;
+  /** Where the band of light waits, from the button's middle; a wide button needs it further out. */
+  inviteFrom?: number;
   sweep: Animated.Value;
   theme: ConfirmCardTheme;
   destructive: boolean;
@@ -176,7 +180,7 @@ export function ConfirmPrimaryFill({ invite, sweep, theme, destructive }: Readon
     }]} />
     <Animated.View pointerEvents="none" style={[styles.inviteBand, {
       backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.22, ground),
-      transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [-120, 320] }) }],
+      transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [inviteFrom, 320] }) }],
     }]} />
   </>;
 }
