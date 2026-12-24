@@ -61,26 +61,27 @@ export function SeatLayerPickerWidePriceList(): React.ReactElement | null {
             chosen ? { backgroundColor: seatLayerPickerColorAlpha(colors.accent, chosenWash) } : null,
             slots.legendChipContainer,
           ]}>
-            <View style={[styles.dot, {
-              backgroundColor: soldOut ? colors.mutedText : chartSeatLayerPickerColor(category.color, colors.accent),
-              opacity: soldOut ? opacity.legendSoldOut : 1,
-            }]} />
             <View style={styles.words}>
+              <View style={[styles.dot, {
+                backgroundColor: soldOut ? colors.mutedText : chartSeatLayerPickerColor(category.color, colors.accent),
+                opacity: soldOut ? opacity.legendSoldOut : 1,
+              }]} />
               <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.name, ink, slots.legendChipText]}>{line.label}</Text>
               {offer?.name && !soldOut
                 ? <SeatLayerOfferMark color={accentInk} earlyBird={offer.earlyBird} theme={scope.resolvedTheme} />
                 : null}
             </View>
-            {before === undefined ? null : <Text
-              maxFontSizeMultiplier={clamp}
-              numberOfLines={1}
-              style={[styles.before, { color: colors.mutedText, fontFamily }]}
-            >{before}</Text>}
-            {price === undefined ? null : <Text
-              maxFontSizeMultiplier={clamp}
-              numberOfLines={1}
-              style={[styles.price, ink, soldOut ? styles.struck : null, slots.legendChipText]}
-            >{price}</Text>}
+            {price === undefined ? null : <View style={styles.amounts}>
+              {before === undefined ? null : <Text
+                maxFontSizeMultiplier={clamp}
+                numberOfLines={1}
+                style={[styles.before, { color: colors.mutedText, fontFamily }]}
+              >{before}</Text>}
+              <Text
+                maxFontSizeMultiplier={clamp}
+                style={[styles.price, ink, soldOut ? styles.struck : null, slots.legendChipText]}
+              >{price}</Text>
+            </View>}
           </View>
         </Pressable>;
       })}
@@ -96,18 +97,28 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   list: { paddingHorizontal: size.widePanelPadX - size.widePriceRowPadX },
   scroller: { flexGrow: 0, maxHeight: size.widePriceListMaxHeight },
   row: {
+    alignContent: 'center',
     alignItems: 'center',
     borderRadius: radius.control,
+    // Where a long price in large text leaves the name under this share of the
+    // row, the price goes under it: a price says nothing without its name.
+    columnGap: size.widePriceDotGap,
     flexDirection: 'row',
-    gap: size.widePriceDotGap,
+    flexWrap: 'wrap',
     minHeight: size.widePriceRowHeight,
     paddingHorizontal: size.widePriceRowPadX,
   },
   pressed: { opacity: 0.72 },
-  dot: { borderRadius: size.widePriceDotSize / 2, height: size.widePriceDotSize, width: size.widePriceDotSize },
-  words: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 5 },
+  dot: {
+    borderRadius: size.widePriceDotSize / 2,
+    height: size.widePriceDotSize,
+    marginEnd: size.widePriceDotGap - 5,
+    width: size.widePriceDotSize,
+  },
+  words: { alignItems: 'center', flexBasis: '40%', flexDirection: 'row', flexGrow: 1, flexShrink: 1, gap: 5 },
+  amounts: { alignItems: 'center', columnGap: size.widePriceDotGap, flexDirection: 'row', marginStart: 'auto', maxWidth: '100%' },
   name: { ...seatLayerPickerLineStart, flexShrink: 1, fontSize: size.widePriceFontSize, fontWeight: '600' },
-  price: { flexShrink: 0, fontSize: size.widePriceFontSize, fontVariant: ['tabular-nums'], fontWeight: '800' },
+  price: { flexShrink: 1, fontSize: size.widePriceFontSize, fontVariant: ['tabular-nums'], fontWeight: '800' },
   before: { flexShrink: 0, fontSize: 11, fontVariant: ['tabular-nums'], textDecorationLine: 'line-through' },
   struck: { textDecorationLine: 'line-through' },
 }));

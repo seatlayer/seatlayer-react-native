@@ -65,6 +65,8 @@
 
 **Fixed**
 
+- A long price in large text goes under its name in the price list beside the map.
+  It pushed the name off the row.
 - **The level button opens its list every time.** After a level was chosen, or the
   list was closed with a press beside it, the button opened nothing until the
   picker was opened again.
