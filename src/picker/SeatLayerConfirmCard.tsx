@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  AccessibilityInfo, Animated, Easing, StyleSheet, View,
+  AccessibilityInfo, Animated, StyleSheet, View,
   findNodeHandle, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle,
 } from 'react-native';
 
@@ -12,6 +12,9 @@ import { chartSeatLayerPickerColor } from './chartColor';
 import {
   ConfirmCardAnswers, ConfirmPrimaryAnswer, ConfirmPrimaryFill, type ConfirmCardLook,
 } from './confirmCardAnswers';
+import {
+  ConfirmPrimaryHalo, seatLayerPickerBezier, seatLayerPickerCardArrivalStyle, useSeatLayerPickerCardArrival,
+} from './confirmCardArrival';
 import { useSeatLayerPickerCardDrag } from './confirmCardDrag';
 import { ConfirmCardHead, ConfirmCardSurface } from './confirmCardFace';
 import {
@@ -24,10 +27,7 @@ import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNotes } from './seat
 import {
   seatLayerPickerConfirmCardSentence, seatLayerPickerConfirmPlace, seatLayerPickerSeatSectionId,
 } from './confirmCardIdentity';
-import {
-  seatLayerPickerConfirmAcceptsPress, seatLayerPickerConfirmMotionInitial,
-  seatLayerPickerConfirmMotionPlan, seatLayerPickerConfirmMotionReduce,
-} from './confirmCardMotion';
+import { seatLayerPickerConfirmAcceptsPress } from './confirmCardMotion';
 import { seatLayerConfirmSuiteWords } from './confirmCardSuite';
 import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
 import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
@@ -133,13 +133,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
 }>): React.ReactElement {
   const { scope, seat, mode, candidate, tierId, setTierId, busy, inspection, run } = model;
   const reducedMotion = useSeatLayerPickerReducedMotion();
-  const plan = React.useMemo(() => seatLayerPickerConfirmMotionPlan(reducedMotion), [reducedMotion]);
-  const [motion, setMotion] = React.useState(() => seatLayerPickerConfirmMotionInitial(plan));
-  const motionRef = React.useRef(motion);
-  motionRef.current = motion;
-  const dispatch = React.useCallback((kind: Parameters<typeof seatLayerPickerConfirmMotionReduce>[1]['kind']) => {
-    setMotion((current) => seatLayerPickerConfirmMotionReduce(current, { kind } as never, plan));
-  }, [plan]);
+  const arrival = useSeatLayerPickerCardArrival(reducedMotion);
+  const { plan, motion, motionRef, dispatch } = arrival;
 
   const theme = seatLayerPickerConfirmCardTheme(scope);
   const category = scope.snapshot?.categories.find((item) => item.key === seat.categoryKey);
@@ -193,40 +188,6 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     } catch { /* Optional platform surface. */ }
   }, []);
 
-  const enter = React.useRef(new Animated.Value(plan.enterMs > 0 ? 0 : 1)).current;
-  React.useEffect(() => {
-    if (plan.enterMs === 0) { enter.setValue(1); dispatch('entered'); return undefined; }
-    const animation = Animated.timing(enter, {
-      duration: plan.enterMs, easing: bezier(seatLayerPickerTokens.motion.curve.spring.cubicBezier),
-      toValue: 1, useNativeDriver: true,
-    });
-    animation.start(() => dispatch('entered'));
-    return () => animation.stop();
-  }, [dispatch, enter, plan.enterMs]);
-
-  const invite = React.useRef(new Animated.Value(0)).current;
-  const breathe = React.useRef(new Animated.Value(0)).current;
-  React.useEffect(() => {
-    if (!motion.inviting || plan.inviteDelayMs === undefined) return undefined;
-    const sweep = Animated.sequence([
-      Animated.delay(plan.inviteDelayMs),
-      Animated.timing(invite, {
-        duration: plan.inviteSweepMs ?? 0, easing: bezier(seatLayerPickerTokens.motion.curve.easeEnter.cubicBezier),
-        toValue: 1, useNativeDriver: true,
-      }),
-    ]);
-    const halo = Animated.sequence([
-      Animated.delay(plan.inviteBreatheDelayMs ?? 0),
-      Animated.loop(Animated.sequence([
-        Animated.timing(breathe, { duration: (plan.inviteBreatheMs ?? 0) / 2, easing: Easing.inOut(Easing.ease), toValue: 1, useNativeDriver: true }),
-        Animated.timing(breathe, { duration: (plan.inviteBreatheMs ?? 0) / 2, easing: Easing.inOut(Easing.ease), toValue: 0, useNativeDriver: true }),
-      ])),
-    ]);
-    sweep.start();
-    halo.start();
-    return () => { sweep.stop(); halo.stop(); invite.setValue(0); breathe.setValue(0); };
-  }, [breathe, invite, motion.inviting, plan]);
-
   const sweep = React.useRef(new Animated.Value(0)).current;
   const answer = () => {
     if (!seatLayerPickerConfirmAcceptsPress(motionRef.current) || busy) return;
@@ -246,7 +207,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     commit();
     if (plan.pressSweepMs === 0) return;
     Animated.timing(sweep, {
-      duration: plan.pressSweepMs, easing: bezier(seatLayerPickerTokens.motion.curve.easeEnter.cubicBezier),
+      duration: plan.pressSweepMs, easing: seatLayerPickerBezier(seatLayerPickerTokens.motion.curve.easeEnter.cubicBezier),
       toValue: 1, useNativeDriver: false,
     }).start(() => dispatch('swept'));
   };
@@ -310,13 +271,8 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     buttonRef={primaryRef}
     busy={busy}
     destructive={remove}
-    fill={<ConfirmPrimaryFill destructive={remove} invite={invite} sweep={sweep} theme={theme} />}
-    // Outside the paint, which clips: the halo is the button swelling past its
-    // own edge, and a ring inside a box that hides its overflow is never seen.
-    halo={<Animated.View pointerEvents="none" style={[nativeStyles.halo, {
-      borderColor: remove ? theme.error : theme.accent,
-      opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0, seatLayerPickerConfirmInviteHaloInk] }),
-    }]} />}
+    fill={<ConfirmPrimaryFill destructive={remove} invite={arrival.invite} sweep={sweep} theme={theme} />}
+    halo={<ConfirmPrimaryHalo breathe={arrival.breathe} color={remove ? theme.error : theme.accent} />}
     label={primaryLabel}
     onFocus={() => dispatch('engaged')}
     onPress={answer}
@@ -346,12 +302,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     )}
     style={[nativeStyles.hit, {
       marginEnd: safe.right, marginStart: safe.left, maxWidth,
-      opacity: enter,
-      transform: [
-        { translateY: drag.offset },
-        { translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) },
-        { scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
-      ],
+      ...seatLayerPickerCardArrivalStyle(arrival.enter, drag.offset),
     }]}
     testID="seatLayerConfirmCard"
   >
@@ -437,10 +388,6 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   </Animated.View>;
 }
 
-function bezier(curve: readonly number[]): ReturnType<typeof Easing.bezier> {
-  return Easing.bezier(curve[0] ?? 0.2, curve[1] ?? 0.8, curve[2] ?? 0.2, curve[3] ?? 1);
-}
-
 function insets(value: unknown): Required<SeatLayerConfirmCardInsets> {
   const read = (key: 'left' | 'right'): number => {
     try {
@@ -453,28 +400,9 @@ function insets(value: unknown): Required<SeatLayerConfirmCardInsets> {
   return { left: read('left'), right: read('right') };
 }
 
-/** How far the invite's halo reaches past the button, at full breath. */
-const seatLayerPickerConfirmInviteHalo = 6;
-
-/** How deep its colour goes. */
-const seatLayerPickerConfirmInviteHaloInk = 0.35;
-
 const nativeStyles = StyleSheet.create({
   hit: { alignSelf: 'center', width: '100%' },
   // The room between the seat's name and what stands under it.
   part: { marginTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
   tiers: { paddingHorizontal: 10, paddingTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
-  // The breath is the button SWELLING, not a ripple leaving it: the
-  // reference strokes a ring `inviteHaloSpread` wide over a box inflated by
-  // half of it, so the halo reaches a full six points past the button's own
-  // edge and stops there. A two-point ring reads as a focus outline.
-  halo: {
-    borderRadius: seatLayerPickerTokens.radius.button + seatLayerPickerConfirmInviteHalo,
-    borderWidth: seatLayerPickerConfirmInviteHalo,
-    bottom: -seatLayerPickerConfirmInviteHalo,
-    left: -seatLayerPickerConfirmInviteHalo,
-    position: 'absolute',
-    right: -seatLayerPickerConfirmInviteHalo,
-    top: -seatLayerPickerConfirmInviteHalo,
-  },
 });

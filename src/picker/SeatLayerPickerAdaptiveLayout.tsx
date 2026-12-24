@@ -29,7 +29,7 @@ import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
 import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
 import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
-import { seatLayerPickerHoldLapseNews, seatLayerPickerToastRequest } from './toastBridge';
+import { useSeatLayerPickerHoldLapseMessages } from './holdLapseMessages';
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
 import { SeatLayerPickerAccessPanel, SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerBookedOverlay, SeatLayerPickerSoldOutOverlay } from './SeatLayerPickerStateOverlays';
@@ -65,6 +65,7 @@ import { SeatLayerPickerActionError } from './actionError';
 import { invokeSeatLayerPickerCallback } from './callback';
 import type { SeatLayerPickerCallbacks } from './callbacks';
 import { SeatLayerPickerPromptTransition } from './SeatLayerPickerPromptTransition';
+import { useSeatLayerPickerRetirePendingSeat } from './retirePendingSeat';
 import {
   SeatLayerSelectionFlight,
   type SeatLayerSelectionFlightMoment,
@@ -413,16 +414,9 @@ export function SeatLayerPickerAdaptiveLayout({
         : removeActive ? `remove:${removalSeat?.label ?? ''}` : null;
   const shouldRetirePending = scope.pendingSeat !== null && !gaActive && !panoramaUp && !promptVisible &&
     !tableEnded && scope.presentation.prompt === null;
-  const retiredPendingRef = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    const key = pendingId === undefined || candidateEpoch === undefined ? undefined : `${pendingId}:${candidateEpoch}`;
-    if (!shouldRetirePending || key === undefined || retiredPendingRef.current === key) return;
-    retiredPendingRef.current = key;
-    scope.confirmPending();
-  }, [candidateEpoch, pendingId, scope.confirmPending, shouldRetirePending]);
-  useLayoutEffect(() => {
-    if (!shouldRetirePending) retiredPendingRef.current = undefined;
-  }, [shouldRetirePending]);
+  useSeatLayerPickerRetirePendingSeat(
+    scope, shouldRetirePending, pendingId === undefined || candidateEpoch === undefined ? undefined : `${pendingId}:${candidateEpoch}`,
+  );
   useLayoutEffect(() => { if (!cardActive) setCardBand(0); }, [cardActive]);
   // §3.8.4/§3.9 — the add choreography is one sentence, and this is its only
   // tense: press launches the chip and HOLDS the lift, the landing swells the
@@ -592,17 +586,9 @@ export function SeatLayerPickerAdaptiveLayout({
       reserveInset={false}
     />)
     : null;
-  // §3.12 — one toast at a time, fed by the buyer-state machine's own
-  // payloads. `reselectLapsedSeats` is the only recovery there is.
+  // §3.12 — one toast at a time.
   const toasts = useSeatLayerPickerToastQueue();
-  const toldRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const news = seatLayerPickerHoldLapseNews(scope.holdLapse, scope.holdLapsed, scope.strings.locale);
-    if (news === undefined) { toldRef.current = undefined; return; }
-    if (toldRef.current === news.key) return;
-    toldRef.current = news.key;
-    toasts.show(seatLayerPickerToastRequest(news, scope));
-  }, [scope.holdLapse, scope.holdLapsed, scope.strings, toasts]);
+  useSeatLayerPickerHoldLapseMessages(scope, toasts.show);
   useSeatLayerPickerConnectionMessages(scope, toasts.show);
   useSeatLayerPickerPageMessages(scope, toasts.show);
   const toastLayer = <SeatLayerPickerToastLayer

@@ -20,6 +20,7 @@ import {
 
 import type { SeatLayerPickerPromptLease } from './promptOwnership';
 import { SeatLayerPickerPromptFootScroll } from './promptFootScroll';
+import { SeatLayerPickerPromptAnswers, SeatLayerPickerPromptButton, type SeatLayerPickerPromptAnswerStyles } from './promptAnswers';
 import { SeatLayerPickerPromptModal } from './promptModal';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
@@ -41,7 +42,6 @@ import {
   type SeatLayerPickerDecisionScope,
   type SeatLayerPickerTableRemovalOperation,
 } from './decisionPrompts';
-import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { seatLayerPickerBuyerError } from './errorWords';
 import { seatLayerPriceOfferOf } from './offer';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
@@ -55,13 +55,9 @@ type PromptKind = Extract<SeatLayerPickerDecisionKind, 'ga' | 'table'>;
 type PromptSlots = Pick<SeatLayerPickerStyles,
   'confirmCardContainer' | 'confirmCardIdentityText' | 'confirmCardPrimaryButton' |
   'confirmCardPrimaryButtonText' | 'confirmCardSecondaryButton' | 'confirmCardSecondaryButtonText'>;
-type DecisionPromptStyles = Readonly<{
+type DecisionPromptStyles = SeatLayerPickerPromptAnswerStyles & Readonly<{
   card: StyleProp<ViewStyle> | undefined;
   title: StyleProp<TextStyle> | undefined;
-  primary: StyleProp<ViewStyle> | undefined;
-  primaryText: StyleProp<TextStyle> | undefined;
-  secondary: StyleProp<ViewStyle> | undefined;
-  secondaryText: StyleProp<TextStyle> | undefined;
 }>;
 
 export interface SeatLayerPickerDecisionObservation {
@@ -243,57 +239,6 @@ function usePromptLease(
   return active?.sourceKey === sourceKey ? active : undefined;
 }
 
-type PromptAnswer = Readonly<{ busy: boolean; disabled: boolean; label: string; onPress: () => void }>;
-
-function PromptButton({
-  label, accessibilityLabel, disabled, busy, primary, onPress, scope, styles, whole = false,
-}: Readonly<{
-  /** The button has a line of its own. */
-  whole?: boolean;
-  label: string; accessibilityLabel?: string; disabled: boolean; busy: boolean; primary: boolean; onPress: () => void;
-  scope: SeatLayerPickerScopeValue; styles: DecisionPromptStyles;
-}>): React.ReactElement {
-  const surface = primary ? styles.primary : styles.secondary;
-  const text = primary ? styles.primaryText : styles.secondaryText;
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled, busy }} disabled={disabled} onPress={onPress} style={whole ? stylesNative.wholeHit : stylesNative.hit}>
-    <View style={[stylesNative.buttonPaint, { backgroundColor: primary ? scope.resolvedTheme.colors.accent : scope.resolvedTheme.colors.surface, borderColor: primary ? scope.resolvedTheme.colors.accent : scope.resolvedTheme.colors.divider, borderRadius: seatLayerPickerTokens.radius.button, opacity: disabled ? .5 : 1 }, surface]}>
-      <Text style={[stylesNative.buttonText, { color: primary ? scope.resolvedTheme.colors.onAccent : scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }, text]}>{label}</Text>
-    </View>
-  </Pressable>;
-}
-
-/**
- * The two answers of a question, side by side. Where a word of either does not
- * fit its half they stand one over the other, the primary answer first: a word
- * is never broken in the middle.
- */
-function PromptAnswers({ primary, scope, secondary, styles }: Readonly<{
-  primary: PromptAnswer; scope: SeatLayerPickerScopeValue; secondary: PromptAnswer; styles: DecisionPromptStyles;
-}>): React.ReactElement {
-  const [room, setRoom] = useState<number>();
-  const drawn = (slot: StyleProp<TextStyle>) => StyleSheet.flatten([
-    stylesNative.buttonText, { fontFamily: scope.resolvedTheme.fontFamily }, slot,
-  ]) as TextStyle;
-  const words = [[primary.label, drawn(styles.primaryText)], [secondary.label, drawn(styles.secondaryText)]] as const;
-  const parts = words.flatMap(([label, style]) => label.split(/\s+/).filter(Boolean).map((text) => ({ style, text })));
-  const ruler = useSeatLayerCartBarRuler(parts, [], anyTextSize);
-  const half = room === undefined ? undefined : (room - answerGap) / 2 - answerSides;
-  const stacked = half !== undefined && parts.some(({ style, text }) => Math.ceil(ruler.width(text, style)) > half);
-  const button = (answer: PromptAnswer, isPrimary: boolean) =>
-    <PromptButton key={isPrimary ? 'primary' : 'secondary'} {...answer} primary={isPrimary} scope={scope} styles={styles} whole={stacked} />;
-  return <View
-    onLayout={(event) => {
-      const next = event.nativeEvent.layout.width;
-      if (next > 0) setRoom((current) => current !== undefined && Math.abs(current - next) < .5 ? current : next);
-    }}
-    style={[stylesNative.actions, stacked ? stylesNative.stacked : null]}
-    testID="seatlayer-prompt-answers"
-  >
-    {ruler.box}
-    {stacked ? [button(primary, true), button(secondary, false)] : [button(secondary, false), button(primary, true)]}
-  </View>;
-}
-
 function Quantity({
   value, minimum, maximum, onChange, disabled, guests, label, scope, styles,
 }: Readonly<{
@@ -308,11 +253,11 @@ function Quantity({
     if (event.nativeEvent.actionName === 'decrement' && value > minimum) decrement();
   };
   return <View style={stylesNative.quantity}>
-    <PromptButton label="−" accessibilityLabel={scope.strings.translate(guests ? 'fewerGuests' : 'fewerTickets')} disabled={disabled || value <= minimum} busy={disabled} primary={false} onPress={decrement} scope={scope} styles={styles} />
+    <SeatLayerPickerPromptButton label="−" accessibilityLabel={scope.strings.translate(guests ? 'fewerGuests' : 'fewerTickets')} disabled={disabled || value <= minimum} busy={disabled} primary={false} onPress={decrement} scope={scope} styles={styles} />
     <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={action} accessibilityState={{ disabled }} accessibilityValue={{ min: minimum, max: maximum, now: value }} style={stylesNative.quantityValue}>
       <Text style={[stylesNative.quantityText, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{value}</Text>
     </View>
-    <PromptButton label="+" accessibilityLabel={scope.strings.translate(guests ? 'moreGuests' : 'moreTickets')} disabled={disabled || value >= maximum} busy={disabled} primary={false} onPress={increment} scope={scope} styles={styles} />
+    <SeatLayerPickerPromptButton label="+" accessibilityLabel={scope.strings.translate(guests ? 'moreGuests' : 'moreTickets')} disabled={disabled || value >= maximum} busy={disabled} primary={false} onPress={increment} scope={scope} styles={styles} />
   </View>;
 }
 
@@ -417,7 +362,7 @@ function ModalPrompt({
         <Quantity value={decision.quantity} minimum={decision.minimum} maximum={decision.maximum} onChange={setQuantity} disabled={inFlight} guests={decision.kind === 'table'} label={scope.strings.translate(decision.kind === 'table' ? 'numberOfGuests' : 'chooseTickets')} scope={scope} styles={styles} />
         {decision.kind === 'ga' && (decision.area.tiers?.length ?? 0) > 0 ? <ScrollView nestedScrollEnabled style={stylesNative.tierScroll} contentContainerStyle={stylesNative.tierScrollContent} testID="seatlayer-prompt-tiers"><TierChoices decision={decision} value={tierId ?? decision.tierId} onChange={setTierId} disabled={inFlight} scope={scope} styles={styles} /></ScrollView> : null}
         {refused ? <Text accessibilityLiveRegion="assertive" style={[stylesNative.error, { color: scope.resolvedTheme.colors.error, fontFamily: scope.resolvedTheme.fontFamily }]}>{[refused.message, refused.detail].filter(Boolean).join(' ')}</Text> : null}
-        <PromptAnswers
+        <SeatLayerPickerPromptAnswers
           primary={{
             busy: inFlight, disabled: !canConfirm, onPress: () => { void confirm(); },
             label: scope.strings.translate(kind === 'ga' ? 'addTickets' : held ? 'updateTable' : 'selectTable'),
@@ -494,14 +439,6 @@ export function SeatLayerPickerSeatTierSelector(props: SeatLayerPickerSeatTierSe
   </View>;
 }
 
-/** The two answers of a question: the gap between them and the room beside a word. */
-const answerGap = 10;
-const answerPadX = 10;
-/** Both paddings and both edges of a button. */
-const answerSides = (answerPadX + 1) * 2;
-/** These words grow with every text size the platform offers. */
-const anyTextSize = 100;
-
 const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   scrim: { ...StyleSheet.absoluteFill },
   modalLayer: { flex: 1, justifyContent: 'flex-end' },
@@ -509,7 +446,6 @@ const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   title: { ...seatLayerPickerLineStart, fontSize: 17, fontWeight: '900' }, subtitle: { ...seatLayerPickerLineStart, marginTop: 3, fontSize: 14 },
   quantity: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, marginTop: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
   quantityValue: { minWidth: 70, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }, quantityText: { fontSize: 24, fontWeight: '700' },
-  hit: { flex: 1, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' }, wholeHit: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' }, buttonPaint: { flexGrow: 1, minHeight: seatLayerPickerTokens.size.confirmActionHeight, justifyContent: 'center', alignItems: 'center', borderWidth: 1, paddingHorizontal: answerPadX, paddingVertical: 4 }, buttonText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   tierScroll: { maxHeight: seatLayerPickerTokens.size.confirmActionHeight * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
-  actions: { flexDirection: 'row', gap: answerGap, marginTop: 14 }, stacked: { flexDirection: 'column' }, error: { ...seatLayerPickerLineStart, marginTop: 10, fontSize: 13 }, inline: { gap: 8 },
+  error: { ...seatLayerPickerLineStart, marginTop: 10, fontSize: 13 }, inline: { gap: 8 },
 }));
