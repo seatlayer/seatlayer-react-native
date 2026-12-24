@@ -160,7 +160,8 @@ These need a map that offers whole suites (`whole-suites-v1`).
   them again. The chips stood in the panel before. Your own `legend` builder is
   drawn as before, `chrome: { priceLegend: false }` leaves the list out, and
   `legendContainer`, `legendChipContainer` and `legendChipText` style it.
-- **The heading "Your seats"** stands over the best-seats card and the tickets.
+- **The heading "Your seats"** stands over the best-seats card, and over the
+  tickets once there are any.
 - **The panel's foot is always there,** as wide as the rest of the panel: the
   number of tickets and their total, or "No seats selected", and the checkout
   button under it. With an empty cart the button is off and says "Find best
@@ -175,8 +176,8 @@ These need a map that offers whole suites (`whole-suites-v1`).
 - **The header says the date and the venue** under the event's name.
 - **The map's buttons stand at the foot of the map:** the way back, `Map | 3D`,
   the accessibility filter, and the zoom.
-- **Above a text size of 1.3** the prices, the best-seats card and the tickets
-  scroll as one list over the panel's foot.
+- **Above a text size of 1.3** the prices and the tickets scroll as one list
+  over the panel's foot.
 - **A screen reader reads the map and its buttons first,** then the whole panel.
 - **The `Map | 3D` switch keeps its own width** next to a longer button.
 
