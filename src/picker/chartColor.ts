@@ -1,4 +1,4 @@
-import { pickerColor } from './colors';
+import { parseSeatLayerPickerColor, pickerColor } from './colors';
 
 /**
  * Chart transport colours use the #AARRGGBB wire form. Host/theme
@@ -12,4 +12,9 @@ export function chartSeatLayerPickerColor(value: unknown, fallback: string): str
   if (!match?.[1]) return pickerColor(source, fallback);
   const argb = match[1];
   return pickerColor(`#${argb.slice(2)}${argb.slice(0, 2)}`, fallback);
+}
+
+/** The colour of a category's dot; the fallback where the page's value is no colour. */
+export function seatLayerPickerCategoryDot(value: unknown, fallback: string): string {
+  return chartSeatLayerPickerColor(parseSeatLayerPickerColor(value) ? value : undefined, fallback);
 }

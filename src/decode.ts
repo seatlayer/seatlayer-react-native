@@ -102,6 +102,7 @@ export function decodeSelectedSeat(value: unknown): SelectedSeat | undefined {
       : { tierId: asString(object?.tierId) }),
     ...decodeSelectedSeatStrings(object),
     ...decodeSelectedSeatIntegers(object),
+    ...(typeof object?.aisle === 'boolean' ? { aisle: object.aisle } : {}),
     ...(object?.accessibility === undefined || object?.accessibility === null
       ? {}
       : { accessibility }),
@@ -137,6 +138,8 @@ function decodeSelectedSeatStrings(
     'bookingMode',
     'wheelchairSpaceType',
     'status',
+    'boothType',
+    'entrance',
   ]) {
     const value = asString(object?.[key]);
     if (value !== undefined) result[key] = value;

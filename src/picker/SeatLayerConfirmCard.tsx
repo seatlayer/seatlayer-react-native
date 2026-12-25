@@ -1,52 +1,17 @@
 import React from 'react';
-import {
-  AccessibilityInfo, Animated, StyleSheet, View,
-  findNodeHandle, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle,
-} from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
 import type { SelectedSeat } from '../types';
-import { useSeatLayerPickerBesideSeatRoom } from './besideSeat';
-import { invokeSeatLayerPickerCallback } from './callback';
-import { SeatLayerPickerCardScroll } from './cardScroll';
-import { chartSeatLayerPickerColor } from './chartColor';
+import { ConfirmSeatCard } from './confirmCardSeat';
 import {
-  ConfirmCardAnswers, ConfirmPrimaryAnswer, ConfirmPrimaryFill, type ConfirmCardLook,
-} from './confirmCardAnswers';
-import {
-  ConfirmPrimaryHalo, seatLayerPickerBezier, seatLayerPickerCardArrivalStyle, useSeatLayerPickerCardArrival,
-} from './confirmCardArrival';
-import { useSeatLayerPickerCardDrag } from './confirmCardDrag';
-import { ConfirmCardHead, ConfirmCardSurface } from './confirmCardFace';
-import {
-  ConfirmPhotoStrip, ConfirmSeatNotes, seatLayerPickerConfirmCardTheme, useSeatLayerPickerSeatPhoto,
-} from './confirmCardParts';
-import {
-  ConfirmInspection, hasConfirmInspection, seatLayerPickerImmersiveAnswersPadding,
-} from './confirmCardInspection';
-import { ConfirmSeatViewLead, seatLayerPickerSeatViewMaxHeight, useConfirmSeatView } from './confirmCardSeatView';
-import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNotes } from './seatNotes';
-import {
-  seatLayerPickerConfirmCardSentence, seatLayerPickerConfirmPlace, seatLayerPickerSeatSectionId,
-} from './confirmCardIdentity';
-import { seatLayerPickerConfirmAcceptsPress } from './confirmCardMotion';
-import { seatLayerConfirmSuiteWords } from './confirmCardSuite';
-import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompts';
-import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
-import { useSeatLayerPickerReducedMotion } from './reducedMotion';
-import {
-  SeatLayerPickerConfirmationState, seatLayerPickerConfirmationPrice, seatLayerPickerMayShowVenue3D,
+  SeatLayerPickerConfirmationState,
   type SeatLayerPickerConfirmationActionEvent, type SeatLayerPickerConfirmationActions,
-  type SeatLayerPickerConfirmationModel, type SeatLayerPickerDeepReadonly,
+  type SeatLayerPickerDeepReadonly,
 } from './seatConfirmationState';
 import {
-  seatLayerPickerConfirmCardModel, useSeatLayerPickerConfirmCardRemoval,
-  useSeatLayerPickerSeatEvidence, type SeatLayerPickerConfirmCardModel,
+  SeatLayerPickerRemovalState, seatLayerPickerConfirmCardModel, type SeatLayerPickerConfirmCardModel,
 } from './seatConfirmationRemoval';
-import { useSeatLayerPickerSelectionFocus } from './selectionFocusEffect';
-import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
-import { seatLayerPickerHasTierContent } from './tierGuidance';
-import { seatLayerPickerTokens } from './tokens.g';
-import { seatLayerPickerLineWidth } from './lineWidth';
+import type { SeatLayerPickerStyles } from './styles';
 
 type ConfirmSlots = Pick<SeatLayerPickerStyles,
   'confirmCardContainer' | 'confirmCardIdentityText' | 'confirmCardPrimaryButton' |
@@ -62,353 +27,44 @@ export interface SeatLayerConfirmCardProps extends SeatLayerPickerConfirmationAc
   /** Internal composition hook: records where a confirmed card should fly from. */
   readonly onConfirmOrigin?: (origin: Readonly<{ x: number; y: number }>) => void;
   /**
-   * The band the card covers, measured from the map's foot (§3.8.2). The
-   * layout folds it into `picker.frameSeat` so the map pans out from under
-   * the sheet; 0 once the card has gone.
+   * The band the card covers, measured from the foot of what it stands in
+   * (§3.8.2). The layout folds it into `picker.frameSeat` so the map pans out
+   * from under the card.
    */
   readonly onBandChange?: (band: number) => void;
   /**
-   * The most height the card may take: what the map leaves once its top
-   * chrome, a strip for the seat and the card's resting inset are taken
-   * ({@link seatLayerPickerConfirmCardRoom}). Past it the notes and tiers
-   * scroll. Without it, 72% of the window.
+   * The most height the card may take. Past it the card goes without its view,
+   * and then its words scroll. Without it, 72% of the window.
    */
   readonly maxHeight?: number;
   /**
-   * Opens the seat's passport. With it, the card inside the 3D venue draws the
-   * passport as a chip; without it, what the model is based on is plain text.
+   * Opens the seat's passport. With it, what the 3D model of the seat is based
+   * on is a button; without it, it is plain text.
    */
   readonly onSeatConfidence?: (seat: SeatLayerPickerDeepReadonly<SelectedSeat>) => void | Promise<void>;
 }
 
 /**
- * §3.8 — the picker's one native moment, as a fixed bottom sheet.
+ * §3.8 — the picker's one native moment, at the foot of the screen.
  *
- * It has ONE home, `confirmCardRestInset` above the foot of whatever the
- * chrome has left of the map, on every tap and for every seat. Keeping the
+ * It asks about the pressed seat, and about the free ones beside it where the
+ * page offers them (`seats-together-v1`), or whether to give back a seat that is
+ * in the cart. It has ONE home, on every tap and for every seat: keeping the
  * seat and its card together is the map's job (§3.8.2), never the card's.
  */
 export function SeatLayerConfirmCard(props: SeatLayerConfirmCardProps): React.ReactElement | null {
-  const { width, height } = useWindowDimensions();
-  const removal = useSeatLayerPickerConfirmCardRemoval(props);
+  const sides = React.useMemo(() => insets(props.safeAreaInsets), [props.safeAreaInsets]);
+  const card = (model: SeatLayerPickerConfirmCardModel) =>
+    <ConfirmSeatCard model={model} nodeID="seatLayerConfirmCard" props={{ ...props, sides }} />;
   return <>
     <SeatLayerPickerConfirmationState {...props}>
-      {(model) => <Card model={seatLayerPickerConfirmCardModel(model)} props={props} viewportHeight={height} viewportWidth={width} />}
+      {(model) => card(seatLayerPickerConfirmCardModel(model))}
     </SeatLayerPickerConfirmationState>
-    {removal === undefined ? null : <Card model={removal} props={props} viewportHeight={height} viewportWidth={width} />}
+    <SeatLayerPickerRemovalState {...props}>{card}</SeatLayerPickerRemovalState>
   </>;
 }
 
-/** The share of the window a card may take when no room is given. */
-export const seatLayerPickerConfirmCardMaxHeightShare = 0.72;
-/** The map left above the card for the seat it asks about: two hit targets. */
-export const seatLayerPickerConfirmCardSeatStrip = seatLayerPickerTokens.size.minimumHitTarget * 2;
-
-/**
- * The room a card has on a map `mapHeight` tall: under its top chrome, over
- * the dock and its resting inset, with the seat strip kept free above it.
- */
-export function seatLayerPickerConfirmCardRoom(mapHeight: number, chromeTop: number, dock: number): number | undefined {
-  if (!(mapHeight > 0)) return undefined;
-  return Math.max(0, mapHeight - Math.max(0, chromeTop) - Math.max(0, dock)
-    - seatLayerPickerConfirmCardSeatStrip - seatLayerPickerTokens.size.confirmCardRestInset);
-}
-
-/**
- * The most the scrolling part may take: the room less the parts that never
- * scroll, and never less than one note row (one hit target with no notes).
- */
-export function seatLayerPickerConfirmCardBodyMax(
-  room: number, fixed: number | undefined, firstRow: number | undefined, hasNotes: boolean,
-): number | undefined {
-  if (fixed === undefined) return undefined;
-  const floor = hasNotes ? firstRow ?? 0 : seatLayerPickerTokens.size.minimumHitTarget;
-  return Math.max(floor, room - fixed);
-}
-
-function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
-  model: SeatLayerPickerConfirmCardModel;
-  props: SeatLayerConfirmCardProps;
-  viewportHeight: number;
-  viewportWidth: number;
-}>): React.ReactElement {
-  const { scope, seat, mode, candidate, tierId, setTierId, busy, inspection, run } = model;
-  const reducedMotion = useSeatLayerPickerReducedMotion();
-  const arrival = useSeatLayerPickerCardArrival(reducedMotion, mode === 'remove');
-  const { plan, motion, motionRef, dispatch } = arrival;
-
-  const theme = seatLayerPickerConfirmCardTheme(scope);
-  const category = scope.snapshot?.categories.find((item) => item.key === seat.categoryKey);
-  const categoryColor = chartSeatLayerPickerColor(category?.color, theme.accent);
-  const categoryName = category?.label?.trim() ?? '';
-  // A seat of a whole suite stands for all of it.
-  const suite = seatLayerConfirmSuiteWords(scope, seat, categoryName);
-  // The remove card asks about a line in the cart: a party table names its party.
-  const place = suite?.place ?? seatLayerPickerConfirmPlace(seat, seatLayerPickerSeatSectionId(scope, seat), scope.strings.translate, mode === 'remove');
-  const selectedPrice = seatLayerPickerConfirmationPrice(seat, tierId);
-  const price = suite !== undefined ? suite.price : selectedPrice
-    ? scope.formatMoney(selectedPrice.amount, selectedPrice.currency ?? scope.snapshot?.currency ?? 'USD')
-    : undefined;
-  const sentence = suite?.sentence ?? seatLayerPickerConfirmCardSentence(
-    seat, seatLayerPickerSeatSectionId(scope, seat), scope.strings.translate, [categoryName, price], mode === 'remove',
-  );
-
-  // Inside the 3D venue the card takes its own, smaller dimensions (§3.8.8), and
-  // has no strip under the seat's name: the view from the seat opens it.
-  const immersive = scope.snapshot?.map.buyerView === 'venue3d';
-  const evidence = useSeatLayerPickerSeatEvidence(scope, seat);
-  const photo = useSeatLayerPickerSeatPhoto(evidence.assetLoader, immersive ? undefined : evidence.photoReference);
-  const hasPhoto = !immersive && evidence.photoReference !== undefined && photo.state !== 'missing';
-  const seatViewPill = inspection.find((action) => action.kind === 'seatView');
-  const venue3D = inspection.find((action) => action.kind === 'venue3d');
-  // A buyer who already looks from this very seat has the view itself.
-  const view = useConfirmSeatView({
-    allowed: immersive && suite === undefined && seatViewPill !== undefined && scope.snapshot?.map.view3DTargetSeatId !== seat.id,
-    evidence, mayFly: seatLayerPickerMayShowVenue3D(scope, props), scope, seat,
-  });
-  const sightline = hasPhoto && evidence.sightlineMetres !== undefined
-    ? scope.strings.translate('sightline', { values: { m: String(evidence.sightlineMetres) } })
-    : undefined;
-
-  const safe = insets(props.safeAreaInsets);
-  const maxWidth = Math.max(0, Math.min(
-    immersive ? seatLayerPickerTokens.size.confirmCardImmersiveMaxWidth : seatLayerPickerTokens.size.confirmCardMaxWidth,
-    viewportWidth - seatLayerPickerTokens.size.confirmCardGutter * 2 - safe.left - safe.right,
-  ));
-  const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
-  const cardRef = React.useRef<View>(null);
-  const primaryRef = React.useRef<View>(null);
-
-  // The runtime paints the candidate the card is asking about (§3.8.1a). Both
-  // questions focus: an add card and a remove card each stand over one seat.
-  useSeatLayerPickerSelectionFocus(scope.controller, seat.id);
-
-  useSeatLayerPickerOutsideAnswer(() => { if (!busy) run('cancel'); });
-  const drag = useSeatLayerPickerCardDrag({ busy, onClose: () => run('cancel'), reducedMotion });
-
-  // The focus lands on the answer the card exists to collect, not on Cancel.
-  React.useEffect(() => {
-    try {
-      const handle = findNodeHandle(primaryRef.current);
-      if (typeof handle === 'number') AccessibilityInfo.setAccessibilityFocus(handle);
-    } catch { /* Optional platform surface. */ }
-  }, []);
-
-  const sweep = React.useRef(new Animated.Value(0)).current;
-  const answer = () => {
-    if (!seatLayerPickerConfirmAcceptsPress(motionRef.current) || busy) return;
-    dispatch('press');
-    const commit = () => {
-      const card = cardRef.current;
-      if (card === null || props.onConfirmOrigin === undefined || !plan.flight) { run('confirm'); return; }
-      card.measureInWindow((x, y, width, height) => {
-        if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
-          props.onConfirmOrigin?.(Object.freeze({ x: x + width / 2, y: y + height / 2 }));
-        }
-        run('confirm');
-      });
-    };
-    // The cart, the totals and every snapshot-derived surface update on the
-    // press tick; only the DEPARTURE waits for the sweep.
-    commit();
-    if (plan.pressSweepMs === 0) return;
-    Animated.timing(sweep, {
-      duration: plan.pressSweepMs, easing: seatLayerPickerBezier(seatLayerPickerTokens.motion.curve.easeEnter.cubicBezier),
-      toValue: 1, useNativeDriver: false,
-    }).start(() => dispatch('swept'));
-  };
-
-  const remove = mode === 'remove';
-  // The question the primary answer asks, and its receipt: the answers are
-  // laid out for the wider of the two, so the row keeps its shape under the
-  // press.
-  const questionLabel = remove
-    ? suite?.removeLabel ?? scope.strings.translate('removeSeat')
-    : suite?.addLabel ?? scope.strings.translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
-  const receiptLabel = scope.strings.translate('added');
-  const primaryLabel = motion.answered && !remove ? receiptLabel : questionLabel;
-  const cancelLabel = scope.strings.translate('cancel');
-  // §3.8.9 — every attribute the seat carries, from the one row model, in the
-  // one fixed order. Never the card's own subset.
-  const notes = suite?.notes ?? seatLayerPickerSeatNotes(seat, scope.strings);
-  const notePalette = seatLayerPickerSeatNotePalette(scope.resolvedTheme.colors, scope.resolvedTheme.themeMode);
-  // A choice between several ticket types, or the one type's guidance.
-  const tierContent = seatLayerPickerHasTierContent(scope, candidate);
-  const [typesScroll, setTypesScroll] = React.useState(false);
-  const bodyContent = tierContent || notes.length > 0;
-  const passportUp = immersive && evidence.confidence !== undefined && props.onSeatConfidence !== undefined;
-  const seatView = immersive && seatViewPill !== undefined ? () => run('seatView') : undefined;
-  const inspect = {
-    confidence: immersive ? evidence.confidence : undefined,
-    // Beside the passport the view from the seat is a chip; without it, it is
-    // the middle answer. The picture at the top of the card is the way itself.
-    onSeatView: passportUp && view === undefined ? seatView : undefined,
-  };
-  const inspectUp = hasConfirmInspection(inspect);
-  // A photograph carries the way into the 3D venue on itself.
-  const look: ConfirmCardLook | undefined = immersive
-    ? seatView === undefined || passportUp || view !== undefined ? undefined : {
-      icon: 'eye', label: scope.strings.translate('viewFromHere'), name: scope.strings.translate('viewFromThisSeat'),
-      onPress: seatView, nodeID: 'seatLayerConfirmSeatView',
-    }
-    : venue3D === undefined || hasPhoto ? undefined : {
-      icon: 'cube', label: scope.strings.translate('seeItIn3D'), name: scope.strings.translate('seeItIn3D'),
-      onPress: () => run('venue3d'), nodeID: 'seatLayerConfirm3dSquare',
-    };
-  const { onSeatConfidence } = props;
-  // The parts that never scroll: everything above the body (the body's own
-  // top in the card) and the answers under it, plus the card's two edges.
-  // Neither moves with the body's cap, so the cap settles at once; the card
-  // less its body would not, as the two are reported apart and each changes
-  // with the cap.
-  const [measured, setMeasured] = React.useState<Readonly<{ above?: number; answers?: number; inspect?: number; row?: number }>>({});
-  const remember = (key: 'above' | 'answers' | 'inspect' | 'row') =>
-    (event: { nativeEvent: { layout: { y?: number; height: number } } }) => {
-      const next = key === 'above' ? event.nativeEvent.layout.y ?? 0 : event.nativeEvent.layout.height;
-      setMeasured((current) => Math.abs((current[key] ?? -1) - next) < .5 ? current : { ...current, [key]: next });
-    };
-  const besideRoom = useSeatLayerPickerBesideSeatRoom();
-  const room = besideRoom ?? props.maxHeight ?? viewportHeight * seatLayerPickerConfirmCardMaxHeightShare;
-  const fixed = measured.above !== undefined && measured.answers !== undefined
-    ? measured.above + measured.answers + (inspectUp ? measured.inspect ?? 0 : 0) + seatLayerPickerLineWidth * 2
-    : undefined;
-  // Read off the seat: `candidate` is gone while the card is busy, and the view
-  // over the ticket types must not grow for that moment.
-  const severalTypes = !remove && (seat.tiers?.length ?? 0) > 1;
-  const bodyMax = seatLayerPickerConfirmCardBodyMax(room, fixed, measured.row, notes.length > 0);
-  const primaryAnswer = <ConfirmPrimaryAnswer
-    buttonRef={primaryRef}
-    busy={busy}
-    destructive={remove}
-    fill={<ConfirmPrimaryFill destructive={remove} invite={arrival.invite} sweep={sweep} theme={theme} />}
-    halo={<ConfirmPrimaryHalo breathe={arrival.breathe} color={remove ? theme.error : theme.accent} />}
-    label={primaryLabel}
-    onFocus={() => dispatch('engaged')}
-    onPress={answer}
-    paintStyle={styles.confirmCardPrimaryButton}
-    nodeID="seatLayerConfirmPrimary"
-    textStyle={styles.confirmCardPrimaryButtonText}
-    theme={theme}
-  />;
-
-  return <Animated.View
-    accessibilityViewIsModal
-    accessibilityLabel={sentence}
-    accessibilityActions={[
-      Object.freeze({ name: 'activate', label: primaryLabel }),
-      Object.freeze({ name: 'cancel', label: cancelLabel }),
-    ]}
-    onAccessibilityAction={(event: { nativeEvent: { actionName: string } }) => {
-      if (event.nativeEvent.actionName === 'activate') answer();
-      if (event.nativeEvent.actionName === 'cancel') run('cancel');
-    }}
-    onStartShouldSetResponderCapture={(event: GestureResponderEvent) => { dispatch('engaged'); drag.begin(event); return false; }}
-    {...drag.responder}
-    ref={cardRef as never}
-    onLayout={(event: { nativeEvent: { layout: { height: number } } }) => props.onBandChange?.(
-      event.nativeEvent.layout.height + (immersive
-        ? seatLayerPickerTokens.size.confirmCardImmersiveRestInset : seatLayerPickerTokens.size.confirmCardRestInset),
-    )}
-    style={[nativeStyles.hit, {
-      marginEnd: safe.right, marginStart: safe.left, maxWidth,
-      ...seatLayerPickerCardArrivalStyle(arrival.enter, drag.offset),
-    }]}
-    testID="seatLayerConfirmCard"
-  >
-    <ConfirmCardSurface
-      style={[styles.confirmCardContainer, sanitizeSeatLayerPickerStyle(props.style), { maxWidth, width: '100%' }]}
-      nodeID="seatLayerConfirmCardSurface"
-      theme={theme}
-    >
-      <ConfirmSeatViewLead
-        busy={busy}
-        label={scope.strings.translate('viewFromHere')}
-        maxHeight={seatLayerPickerSeatViewMaxHeight({ room, severalTypes, windowHeight: viewportHeight })}
-        name={scope.strings.translate('viewFromThisSeat')}
-        // The photograph opens, and a drawn picture is a flight to the seat.
-        onPress={() => run(view?.kind === 'photo' ? 'seatView' : 'venue3d')}
-        theme={theme}
-        view={view}
-        width={maxWidth - seatLayerPickerLineWidth * 2}
-      />
-      <ConfirmCardHead
-        categoryName={suite?.bandName ?? categoryName}
-        color={categoryColor}
-        identityStyle={styles.confirmCardIdentityText}
-        place={place}
-        // Several ticket types carry a price each, and the first line none,
-        // unless some of them are out of view.
-        price={candidate !== undefined && (seat.tiers?.length ?? 0) > 1 && !typesScroll ? undefined : price}
-        spoken={scope.strings.translate('seatIdentity', { values: { parts: [place.section, place.place].filter(Boolean).join(' \u00b7 ') } })}
-        theme={theme}
-      />
-      {hasPhoto ? <View style={nativeStyles.part}><ConfirmPhotoStrip
-        disabled={busy}
-        photo={photo}
-        pills={[
-          ...(seatViewPill ? [{ kind: 'seatView', label: seatViewPill.label, onPress: () => run('seatView') }] : []),
-          ...(venue3D ? [{
-            kind: 'venue3d', label: venue3D.label,
-            accessibilityLabel: scope.strings.translate('seeItIn3D'),
-            onPress: () => run('venue3d'),
-          }] : []),
-        ]}
-        sightline={sightline}
-        theme={theme}
-      /></View> : null}
-      {/* §3.8.3 item 6 — the note bands sit right under the seat's name and
-          ABOVE the tier chooser: below it they read as a footnote to the
-          price list instead of as facts about the seat. */}
-      {/* The notes and the tiers are the part that scrolls once the card
-          reaches its height; the seat's name and the answers stay. */}
-      {bodyContent ? <SeatLayerPickerCardScroll
-        ground={theme.surface}
-        maxHeight={bodyMax}
-        nodeID="seatLayerConfirmCardBody"
-        onLayout={remember('above')}
-        onOverflow={setTypesScroll}
-      >
-        {notes.length === 0 ? null : <View style={nativeStyles.part}>
-          <ConfirmSeatNotes fontFamily={theme.fontFamily} onFirstRowLayout={remember('row')} palette={notePalette} rows={notes} />
-        </View>}
-        {/* The bands reach both edges, so the CARD's body owns no padding of
-            its own and the tier chooser carries the gutter itself. */}
-        {tierContent ? <View style={nativeStyles.tiers}>
-          <SeatLayerPickerSeatTierSelector candidate={candidate} value={tierId} onValueChange={setTierId} slots={props.slots} />
-        </View> : null}
-      </SeatLayerPickerCardScroll> : null}
-      {inspectUp ? <ConfirmInspection
-        {...inspect}
-        disabled={busy}
-        onLayout={remember('inspect')}
-        onPassport={onSeatConfidence === undefined ? undefined
-          : () => invokeSeatLayerPickerCallback(onSeatConfidence, model.observedSeat, scope.reportError)}
-        passportLabel={scope.strings.translate('passport')}
-        theme={theme}
-        underBody={bodyContent}
-        viewLabel={scope.strings.translate('viewFromHere')}
-        viewSpokenLabel={scope.strings.translate('viewFromThisSeat')}
-      /> : null}
-      <ConfirmCardAnswers
-        busy={busy}
-        closeLabel={cancelLabel}
-        closePaintStyle={styles.confirmCardSecondaryButton}
-        closeTextStyle={styles.confirmCardSecondaryButtonText}
-        look={look}
-        onClose={() => run('cancel')}
-        onLayout={remember('answers')}
-        primary={primaryAnswer}
-        primaryLabels={remove ? [questionLabel] : [questionLabel, receiptLabel]}
-        primaryTextStyle={styles.confirmCardPrimaryButtonText}
-        style={immersive ? seatLayerPickerImmersiveAnswersPadding(bodyContent || inspectUp) : undefined}
-        nodeID="seatLayerConfirmCardAnswers"
-        theme={theme}
-      />
-    </ConfirmCardSurface>
-  </Animated.View>;
-}
-
-function insets(value: unknown): Required<SeatLayerConfirmCardInsets> {
+function insets(value: unknown): Readonly<{ left: number; right: number }> {
   const read = (key: 'left' | 'right'): number => {
     try {
       const descriptor = value && typeof value === 'object' && !Array.isArray(value)
@@ -419,10 +75,3 @@ function insets(value: unknown): Required<SeatLayerConfirmCardInsets> {
   };
   return { left: read('left'), right: read('right') };
 }
-
-const nativeStyles = StyleSheet.create({
-  hit: { alignSelf: 'center', width: '100%' },
-  // The room between the seat's name and what stands under it.
-  part: { marginTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
-  tiers: { paddingHorizontal: 10, paddingTop: seatLayerPickerTokens.size.confirmHeadGapBelow },
-});

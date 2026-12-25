@@ -61,10 +61,11 @@ function normalizeReactNativeColorTokens(value) {
   return `#${argb.slice(2)}${argb.slice(0, 2)}`;
 }
 
-/** A list of numbers, such as a curve's four, stands on one line. */
+/** A list of numbers, such as a curve's four, and a type style stand on one line each. */
 function printJson(value) {
   return JSON.stringify(value, null, 2)
-    .replace(/\[\n\s+(-?[\d.]+(?:,\n\s+-?[\d.]+)*)\n\s+\]/g, (_, numbers) => `[${numbers.replace(/,\n\s+/g, ', ')}]`);
+    .replace(/\[\n\s+(-?[\d.]+(?:,\n\s+-?[\d.]+)*)\n\s+\]/g, (_, numbers) => `[${numbers.replace(/,\n\s+/g, ', ')}]`)
+    .replace(/\{\n\s+("size": [\d.]+),\n\s+("weight": \d+)\n\s+\}/g, '{ $1, $2 }');
 }
 
 /** @param {string} path */

@@ -559,6 +559,9 @@ export function SeatLayerPickerHeaderView(
   );
 }
 
+/** One slow breath of the expiring dot, out and in. */
+const holdDotBreathMs = 2_400;
+
 /** The expiring dot's slow infinite breath; skipped under reduced motion. */
 function HoldDot({ color, pulsing }: {
   readonly color: string;
@@ -571,7 +574,7 @@ function HoldDot({ color, pulsing }: {
       breath.setValue(1);
       return undefined;
     }
-    const duration = seatLayerPickerTokens.motion.durationOutsideBudget.inviteBreathe;
+    const duration = holdDotBreathMs;
     const [x1, y1, x2, y2] = resolveSeatLayerPickerMotion("enter", false).curve.cubicBezier;
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(breath, { duration: duration / 2, easing: Easing.bezier(x1, y1, x2, y2), toValue: .35, useNativeDriver: true }),

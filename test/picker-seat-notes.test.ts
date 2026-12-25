@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', () => ({ Image: 'Image' }));
 
 import {
-  seatLayerPickerSeatNoteAccessLabel, seatLayerPickerSeatNoteHairline,
+  seatLayerPickerSeatNoteAccessLabel, seatLayerPickerSeatNoteSpoken,
   seatLayerPickerSeatNotePalette, seatLayerPickerSeatNoteRows,
   seatLayerPickerSeatNoteToneColors, seatLayerPickerSeatNotes,
   type SeatLayerPickerSeatNoteTone,
@@ -17,7 +17,7 @@ import { createSeatLayerPickerStringResolver } from '../src/picker/locale';
 
 const strings = createSeatLayerPickerStringResolver();
 
-describe('§3.8.9 seat notes — one row model', () => {
+describe('seat notes — one row model', () => {
   it('lists every attribute the seat carries, in the one fixed order', () => {
     const rows = seatLayerPickerSeatNotes({
       accessibility: ['hearing', 'companion'],
@@ -103,43 +103,61 @@ describe('§3.8.9 seat notes — one row model', () => {
   });
 });
 
-describe('§3.8.9 tone — measured on the tint each pair actually paints on', () => {
-  const modes = ['light', 'dark'] as const;
-  for (const mode of modes) {
-    const palette = seatLayerPickerSeatNotePalette(seatLayerPickerTokens.color[mode], mode);
+describe('where a seat is', () => {
+  it('names the kind of booth first, the aisle after what the seat provides, and the way in last', () => {
+    const rows = seatLayerPickerSeatNotes({
+      accessibility: ['hearing'], aisle: true, boothType: 'corner', entrance: ' Gate B ',
+      commercial: { restrictedView: true, note: 'Behind a pillar.' },
+    }, strings);
+    expect(rows.map((row) => [row.key, row.tone])).toEqual([
+      ['booth:corner', 'place'], ['access:hearing', 'access'], ['place:aisle', 'place'],
+      ['mark:restrictedView', 'warn'], ['place:entrance', 'place'],
+    ]);
+    expect(rows.map((row) => row.title)).toEqual(['Corner booth · 2 open sides', 'Assistive listening', 'Aisle seat', 'Restricted view', 'Entrance']);
+    expect(rows[4]?.note).toBe('Gate B');
+    expect(seatLayerPickerSeatNoteSpoken(rows[4]!)).toBe('Entrance: Gate B');
+  });
+
+  it('draws each of the four kinds of booth, and names no other', () => {
+    const titles = ['inline', 'corner', 'peninsula', 'island'].map((boothType) => seatLayerPickerSeatNotes({ boothType }, strings)[0]?.title);
+    expect(new Set(titles).size).toBe(4);
+    expect(titles.every((title) => typeof title === 'string' && title.length > 0)).toBe(true);
+    for (const boothType of ['round', 'constructor', '']) expect(seatLayerPickerSeatNotes({ boothType }, strings)).toEqual([]);
+  });
+
+  it('says nothing of a seat that is not at an aisle, or whose way in has no name', () => {
+    expect(seatLayerPickerSeatNotes({ aisle: false, entrance: '  ' }, strings)).toEqual([]);
+  });
+
+  it('leaves the way in out where the app asks for that', () => {
+    const seat = { aisle: true, entrance: 'Gate B' };
+    expect(seatLayerPickerSeatNotes(seat, strings, { showEntrance: false }).map((row) => row.key)).toEqual(['place:aisle']);
+  });
+});
+
+describe('every note is read on the box it stands on, in both themes', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const colors = seatLayerPickerTokens.color[mode];
+    const palette = seatLayerPickerSeatNotePalette(colors, mode);
     for (const tone of ['access', 'warn', 'premium', 'note'] as SeatLayerPickerSeatNoteTone[]) {
-      it(`clears 4.5:1 for ${tone} in ${mode}`, () => {
-        const colors = seatLayerPickerSeatNoteToneColors(palette, tone);
-        expect(contrast(colors.ink, colors.ground)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(colors.bodyInk, colors.ground)).toBeGreaterThanOrEqual(4.5);
+      it(`${tone} in ${mode}`, () => {
+        const painted = seatLayerPickerSeatNoteToneColors(palette, tone);
+        // Measured on the box, which is a little darker than the card it is on.
+        expect(painted.ground).not.toBe(colors.surface);
+        expect(contrast(painted.ink, painted.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(painted.bodyInk, painted.ground)).toBeGreaterThanOrEqual(4.5);
+        // A drawing beside words needs less.
+        expect(contrast(painted.iconInk, painted.ground)).toBeGreaterThanOrEqual(3);
       });
     }
-    it(`takes the amber and the gold from the tokens in ${mode}`, () => {
-      const warn = seatLayerPickerSeatNoteToneColors(palette, 'warn');
-      const premium = seatLayerPickerSeatNoteToneColors(palette, 'premium');
-      expect(warn.ink).toBe(seatLayerPickerTokens.color[mode].warnText);
-      expect(premium.ink).toBe(seatLayerPickerTokens.color[mode].premiumText);
-      // The glyph takes the title's ink on a toned row, the muted ink on a neutral one.
-      expect(warn.iconInk).toBe(warn.ink);
-      expect(seatLayerPickerSeatNoteToneColors(palette, 'access').iconInk).toBe(palette.mutedText);
+    it(`takes the amber and the gold of ${mode} for the drawings alone`, () => {
+      const [warn, premium, access] = (['warn', 'premium', 'access'] as const).map((tone) => seatLayerPickerSeatNoteToneColors(palette, tone));
+      expect([warn!.iconInk, premium!.iconInk]).toEqual([colors.warnText, colors.premiumText]);
+      // One quiet box for all of them, and the text's own ink on it.
+      expect(new Set([warn!.ground, premium!.ground, access!.ground]).size).toBe(1);
+      expect([warn!.ink, premium!.ink, access!.ink]).toEqual([colors.text, colors.text, colors.text]);
     });
   }
-
-  it('washes the ground with the note opacity tokens, never a number of its own', () => {
-    const palette = seatLayerPickerSeatNotePalette(seatLayerPickerTokens.color.light, 'light');
-    const opacity = seatLayerPickerTokens.opacity;
-    expect(opacity.noteToneWash).toBe(0.1);
-    expect(opacity.noteNeutralWash).toBe(0.06);
-    expect(opacity.noteBodyInk).toBe(0.75);
-    expect(opacity.noteHairline).toBe(0.6);
-    expect(seatLayerPickerSeatNoteToneColors(palette, 'access').ground)
-      .not.toBe(seatLayerPickerSeatNoteToneColors(palette, 'warn').ground);
-    // The hairline RE-alphas the divider rather than blending it opaque.
-    const divider = seatLayerPickerTokens.color.light.divider;
-    const alpha = parseSeatLayerPickerColor(divider)?.alpha ?? 1;
-    expect(seatLayerPickerSeatNoteHairline(divider))
-      .toBe(`rgba(23, 32, 51, ${alpha * opacity.noteHairline})`);
-  });
 });
 
 function channel(value: number): number {

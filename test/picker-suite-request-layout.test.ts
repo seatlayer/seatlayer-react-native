@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const state = vi.hoisted(() => ({ asks: undefined as boolean | undefined, scope: undefined as any, window: { width: 390, height: 844, fontScale: 1 } }));
+const state = vi.hoisted(() => ({ asks: undefined as boolean | undefined, place: undefined as any, scope: undefined as any, window: { width: 390, height: 844, fontScale: 1 } }));
 
 vi.mock('react-native', () => {
   const still = { start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => {} };
@@ -22,8 +22,12 @@ vi.mock('../src/picker/SeatLayerPickerChart', async () => {
   const { SeatLayerSuiteAskingContext } = await import('../src/picker/suiteAsking');
   return { SeatLayerPickerChart: () => { state.asks = useContext(SeatLayerSuiteAskingContext); return null; } };
 });
-vi.mock('../src/picker/SeatLayerSuiteRequestCard', () => ({ SeatLayerSuiteRequestCard: 'suite-request' }));
-vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm', seatLayerPickerConfirmCardRoom: () => 400 }));
+vi.mock('../src/picker/SeatLayerSuiteRequestCard', async () => {
+  const { createElement, useContext } = await import('react');
+  const { SeatLayerPickerCardPlaceContext } = await import('../src/picker/confirmCardRoom');
+  return { SeatLayerSuiteRequestCard: (props: object) => { state.place = useContext(SeatLayerPickerCardPlaceContext); return createElement('suite-request', props); } };
+});
+vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerDecisionPrompts', () => ({ SeatLayerPickerGAPrompt: 'ga-prompt', SeatLayerPickerTablePrompt: 'table-prompt' }));
@@ -109,6 +113,7 @@ async function open(props: Partial<SeatLayerPickerAdaptiveLayoutProps> = {}): Pr
     tree.root.findAll((node) => typeof node.type === 'string' && String(node.props.testID).startsWith('seatlayer-adaptive-') && node.props.onLayout)[0]!
       .props.onLayout(layout(state.window.width, state.window.height));
     map().props.onLayout(layout(state.window.width, 600));
+    map().parent!.props.onLayout(layout(state.window.width, 740));
   });
   await act(async () => { page.ask(); });
 }
@@ -134,11 +139,15 @@ describe('a suite without a price in the ready-made layout', () => {
     }
   });
 
-  it.each([['phone', 390, 844], ['wide', 1180, 820]])('stands at the foot of the map (%s), over a map that keeps its colours and its touches', async (_layout, width, height) => {
+  it.each([['phone', 390, 844], ['wide', 1180, 820]])('stands at the foot (%s), over a map that keeps its colours and its touches', async (layoutName, width, height) => {
     state.window = { width, height, fontScale: 1 };
     await open();
     const card = all('suite-request')[0]!;
-    expect(card.props).toMatchObject({ maxHeight: 400, show3D: true, showSeatView: true });
+    expect(card.props).toMatchObject({ show3D: true, showSeatView: true });
+    // The screen's own foot on a phone, the map's beside the panel; and never more than there is.
+    expect(state.place.docked).toBe(layoutName === 'phone');
+    expect(state.place.room.words).toBeGreaterThan(300);
+    expect(state.place.room.words).toBeLessThan(layoutName === 'phone' ? 740 : 600);
     const surface = all('Animated.View').find((node) => node.findAll((child) => child === card).length > 0)!;
     expect(style(surface)).toMatchObject({ justifyContent: 'flex-end' });
     expect(find('seatlayer-chart-owner').props.pointerEvents).toBe('auto');

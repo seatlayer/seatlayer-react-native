@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { SelectedSeat } from '../types';
+import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
+import { seatLayerPickerConfirmMotionPlan } from './confirmCardMotion';
 import type { SeatLayerPickerController } from './controller';
 import {
   commitSeatLayerPickerTierDecision,
@@ -8,8 +10,12 @@ import {
   type SeatLayerPickerDecisionCandidate,
   type SeatLayerPickerDecisionScope,
 } from './decisionPrompts';
+import type { SeatLayerPickerSnapshot } from './models';
 import { seatLayerPickerSeatIdentity } from './pendingConfirmationState';
+import { useSeatLayerPickerReducedMotion } from './reducedMotion';
+import { resolveSeatLayerSeatCardOptions, type SeatLayerSeatCardOptions } from './seatCardOptions';
 import { seatLayerPickerMayAskAboutSeat } from './seatRetap';
+import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 export type SeatLayerPickerConfirmationAction = 'confirm' | 'cancel' | 'seatView' | 'venue3d';
@@ -25,17 +31,39 @@ export interface SeatLayerPickerConfirmationActionEvent {
 export interface SeatLayerPickerConfirmationActions {
   readonly showSeatView?: boolean;
   readonly show3D?: boolean;
+  /** Called once for each seat where the buyer adds several together. */
   readonly onAction?: (event: SeatLayerPickerConfirmationActionEvent) => void | Promise<void>;
+  /** What the card shows, and your own words on it. The ready-made picker takes it from `options.seatCard`. */
+  readonly seatCard?: SeatLayerSeatCardOptions;
+}
+
+/** The free seats beside the pressed one, which the same card can take. */
+export interface SeatLayerPickerConfirmationTogether {
+  /** How many the buyer has asked for: their own number while the page still answers. */
+  readonly count: number;
+  /** How many there can be. */
+  readonly most: number;
+  readonly ask: (count: number) => void;
 }
 
 export interface SeatLayerPickerConfirmationModel {
   readonly scope: SeatLayerPickerScopeValue;
   readonly seat: SelectedSeat;
   readonly observedSeat: SeatLayerPickerDeepReadonly<SelectedSeat>;
+  /** Every seat the card asks about, the pressed one first. */
+  readonly seats: readonly [SelectedSeat, ...SelectedSeat[]];
+  /** Undefined for a seat that is sold on its own. */
+  readonly together: SeatLayerPickerConfirmationTogether | undefined;
   readonly candidate: SeatLayerPickerDecisionCandidate | undefined;
   readonly tierId: string | null | undefined;
   readonly setTierId: React.Dispatch<React.SetStateAction<string | null | undefined>>;
   readonly busy: boolean;
+  /** An answer given on this card is on its way. */
+  readonly answering: boolean;
+  /** The seats are in the cart, and the card says so before it goes. */
+  readonly added: boolean;
+  /** How the card comes in and goes, and whether it is on its way out. */
+  readonly presence: Pick<SeatLayerPickerHeldCard<unknown>, 'leaving' | 'moves'>;
   readonly inspection: readonly Readonly<{ kind: 'seatView' | 'venue3d'; label: string }>[];
   readonly run: (action: SeatLayerPickerConfirmationAction) => void;
 }
@@ -70,6 +98,10 @@ type PendingLease = Readonly<{
 }>;
 type Flight = Readonly<{ readonly key: string; readonly token: object }>;
 
+/** What the buyer has chosen on a card that waits behind the view from its seat. */
+interface CoveredChoices { readonly key: string; readonly tierId: string | null | undefined; readonly count: number }
+const coveredChoices = new WeakMap<object, CoveredChoices>();
+
 const controllerKeys = new WeakMap<object, number>();
 let controllerKeyCount = 0;
 const noSeatView = () => undefined;
@@ -93,31 +125,72 @@ export function SeatLayerPickerConfirmationState(props: SeatLayerPickerConfirmat
   // The view from this very seat covers the whole map, and the question waits
   // behind it. The 3D venue does not: a seat is asked about inside it.
   const insideSeatView = seatView?.seatId !== undefined && seatView.seatId === pending?.id;
-  if (!pending || !lease || insideSeatView) return null;
-  return <Session key={lease.key} lease={lease} pending={pending} props={props} scope={scope} />;
+  const card = useSeatLayerPickerHeldCard<CardQuestion>({
+    cut: insideSeatView,
+    id: lease?.key,
+    live: pending && lease ? { lease, pending } : undefined,
+    session: `${scope.sessionId}:${scope.snapshot?.sessionId ?? ''}`,
+  });
+  if (card === undefined) return null;
+  return <Session card={card} key={card.value.lease.key} props={props} scope={scope} />;
 }
 
-function Session({ lease, pending, props, scope }: Readonly<{
-  lease: PendingLease;
-  pending: SelectedSeat;
+interface CardQuestion { readonly lease: PendingLease; readonly pending: SelectedSeat }
+
+function Session({ card, props, scope }: Readonly<{
+  card: SeatLayerPickerHeldCard<CardQuestion>;
   props: SeatLayerPickerConfirmationActions & { readonly children: (model: SeatLayerPickerConfirmationModel) => React.ReactElement };
   scope: SeatLayerPickerScopeValue;
 }>): React.ReactElement {
-  const [tierId, setTierId] = useState<string | null | undefined>(undefined);
+  const { hold, leaving, value: { lease, pending } } = card;
+  const { controller } = scope;
+  const reducedMotion = useSeatLayerPickerReducedMotion();
+  const [covered] = useState(() => {
+    const choices = coveredChoices.get(controller);
+    return choices?.key === lease.key ? choices : undefined;
+  });
+  const [tierId, setTierId] = useState<string | null | undefined>(covered?.tierId);
+  const [added, setAdded] = useState(false);
   const [flightKey, setFlightKey] = useState<string | undefined>(undefined);
   const flightRef = useRef<Flight | undefined>(undefined);
   const waitForSeatViewRef = useRef<(() => void) | undefined>(undefined);
   const activeRef = useRef(false);
   const scopeRef = useRef(scope);
   const propsRef = useRef(props);
+  // The seats of an answered card stay as they were: the page has let go of them.
+  const seatsRef = useRef<readonly [SelectedSeat, ...SelectedSeat[]]>([pending]);
+  const seats = leaving ? seatsRef.current : seatsOf(scope.snapshot, pending);
+  const offersMore = resolveSeatLayerSeatCardOptions(props.seatCard).showSeatsTogether
+    && controller.supportsSeatsTogether === true;
+  const asked = useSeatLayerPickerSeatsAsked(controller, pending.id, offersMore ? covered?.count ?? 1 : undefined, !leaving);
+  const leftRef = useRef(leaving);
+  leftRef.current = leaving;
+  const beside = scope.snapshot?.together;
+  const together = useRef<SeatLayerPickerConfirmationTogether | undefined>(undefined);
+  if (!leaving) {
+    together.current = !offersMore || beside?.seatId !== pending.id || beside.most < 2 ? undefined : {
+      ask: (count) => { if (!leftRef.current && flightRef.current === undefined) asked.ask(count); },
+      count: asked.count ?? seats.length,
+      most: beside.most,
+    };
+  }
+  const choices = useRef<CoveredChoices>({ count: 1, key: lease.key, tierId });
   useLayoutEffect(() => {
     scopeRef.current = scope;
     propsRef.current = props;
+    seatsRef.current = seats;
+    choices.current = { count: together.current?.count ?? 1, key: lease.key, tierId };
   });
   useLayoutEffect(() => {
     activeRef.current = true;
-    return () => { activeRef.current = false; waitForSeatViewRef.current?.(); };
-  }, []);
+    return () => {
+      activeRef.current = false;
+      waitForSeatViewRef.current?.();
+      // A buyer back from the seat finds the card as it was.
+      if ((controller.getSeatView ?? noSeatView)() === undefined) coveredChoices.delete(controller);
+      else coveredChoices.set(controller, choices.current);
+    };
+  }, [controller]);
   const candidate = useMemo(
     () => tierCandidate(scope, pending, tierEpoch(lease.key)),
     [lease.key, pending, scope.controller, scope.isBusy, scope.readOnly, scope.sessionId, scope.snapshot],
@@ -128,9 +201,9 @@ function Session({ lease, pending, props, scope }: Readonly<{
     const callback = propsRef.current.onAction;
     try { void Promise.resolve(callback?.(Object.freeze({ action, seat }))).catch(() => undefined); } catch { /* observational */ }
   };
-  const run = (action: SeatLayerPickerConfirmationAction) => {
+  const answer = (action: SeatLayerPickerConfirmationAction) => {
     const live = scopeRef.current;
-    if (!isActiveCurrent(activeRef, live, lease) || flightRef.current?.key === lease.key) return;
+    if (leaving || !isActiveCurrent(activeRef, live, lease) || flightRef.current?.key === lease.key) return;
     const flight = Object.freeze({ key: lease.key, token: Object.freeze({}) });
     flightRef.current = flight;
     setFlightKey(lease.key);
@@ -140,16 +213,30 @@ function Session({ lease, pending, props, scope }: Readonly<{
         return;
       }
       if (action === 'confirm') {
-        const selectedTier = tierId === undefined ? candidateTier(candidate, live) : tierId;
-        let taken = observedSeat;
-        if (candidate && selectedTier !== candidateTier(candidate, live)) {
-          const committed = await commitSeatLayerPickerTierDecision(() => decisionScope(scopeRef.current), candidate, selectedTier);
-          if (!committed || !isActiveCurrent(activeRef, scopeRef.current, lease)) return;
-          taken = seatInTier(scopeRef.current, pending, selectedTier);
+        // A press on plus and one on this button right after it: the seats are
+        // those the page has answered with, not the ones from before.
+        const answered = asked.settled();
+        if (answered !== undefined) {
+          await answered;
+          if (!isActiveCurrent(activeRef, scopeRef.current, lease)) return;
         }
-        if (!isActiveCurrent(activeRef, scopeRef.current, lease)) return;
+        // One ticket type counts for all of them, and is set for the pressed one.
+        const tierNow = candidateTier(candidate, controller);
+        let tier: string | null | undefined;
+        if (candidate && tierId !== undefined && tierId !== tierNow) {
+          const committed = await commitSeatLayerPickerTierDecision(() => decisionScope(scopeRef.current), candidate, tierId);
+          if (!committed || !isActiveCurrent(activeRef, scopeRef.current, lease)) return;
+          tier = tierId;
+        }
+        const taken = seatsOf(controller.getSnapshot?.() ?? scopeRef.current.snapshot, pending)
+          .map((seat) => tier === undefined ? immutableSeat(seat) : seatInTier(seat, tier));
+        // The card says "Added" and stays for it; its question goes last. Where
+        // React draws after every update, nothing that waits for the answer may
+        // see the question gone before it has heard of the answer.
+        setAdded(true);
+        hold(seatLayerPickerConfirmMotionPlan(reducedMotion).pressSweepMs);
+        taken.forEach((seat) => observe('confirm', seat));
         scopeRef.current.confirmPending();
-        if (mayComplete(activeRef, scopeRef.current, lease)) observe('confirm', taken);
         return;
       }
       try {
@@ -172,7 +259,22 @@ function Session({ lease, pending, props, scope }: Readonly<{
       if (activeRef.current) setFlightKey((current) => current === lease.key ? undefined : current);
     });
   };
-  return props.children(Object.freeze({ scope, seat: pending, observedSeat, candidate, tierId, setTierId, busy: scope.isBusy || scope.readOnly || flightKey === lease.key, inspection, run }));
+  const answering = leaving || flightKey === lease.key;
+  return props.children(Object.freeze({
+    scope, seat: seats[0], observedSeat, seats, together: together.current, candidate, tierId, setTierId,
+    busy: scope.isBusy || scope.readOnly || answering, answering, added, presence: card, inspection, run: answer,
+  }));
+}
+
+/** The seats one card asks about, as `snapshot` has them: the pressed one first, and those beside it. */
+function seatsOf(
+  snapshot: Pick<SeatLayerPickerSnapshot, 'selection' | 'together'> | undefined, pending: SelectedSeat,
+): readonly [SelectedSeat, ...SelectedSeat[]] {
+  const selection: readonly SelectedSeat[] = snapshot?.selection ?? [];
+  const identity = seatLayerPickerSeatIdentity(pending);
+  const pressed = selection.find((seat) => seatLayerPickerSeatIdentity(seat) === identity) ?? pending;
+  const run = snapshot?.together?.seatId === pending.id ? snapshot.together.seatIds : [];
+  return [pressed, ...selection.filter((seat) => seat.id !== pending.id && run.includes(seat.id))];
 }
 
 function currentPending(scope: SeatLayerPickerScopeValue): SelectedSeat | undefined {
@@ -219,13 +321,12 @@ function tierEpoch(key: string): number {
   for (let index = 0; index < key.length; index += 1) value = Math.imul(value ^ key.charCodeAt(index), 16_777_619);
   return (value >>> 0) % 2_147_483_646 + 1;
 }
-function candidateTier(candidate: SeatLayerPickerDecisionCandidate | undefined, scope: SeatLayerPickerScopeValue): string | null | undefined {
-  return candidate === undefined ? undefined : scope.snapshot?.selection.find((seat) => seat.id === candidate.id)?.tierId;
+function candidateTier(candidate: SeatLayerPickerDecisionCandidate | undefined, controller: SeatLayerPickerController): string | null | undefined {
+  return candidate === undefined ? undefined : controller.getSnapshot()?.selection.find((seat) => seat.id === candidate.id)?.tierId;
 }
-/** The seat once its ticket type has changed: as the map now has it, with that type's price. */
-function seatInTier(scope: SeatLayerPickerScopeValue, seat: SelectedSeat, tierId: string | null | undefined): SeatLayerPickerDeepReadonly<SelectedSeat> {
-  const now = scope.controller.getSnapshot()?.selection.find((selected) => selected.id === seat.id);
-  if (now !== undefined && (now.tierId ?? null) === (tierId ?? null)) return immutableSeat(now);
+/** The seat once its ticket type has changed: as the page has it, or with that type's price where it has not said so yet. */
+function seatInTier(seat: SelectedSeat, tierId: string | null | undefined): SeatLayerPickerDeepReadonly<SelectedSeat> {
+  if ((seat.tierId ?? null) === (tierId ?? null)) return immutableSeat(seat);
   const tier = seat.tiers?.find((candidate) => candidate.id === tierId);
   return immutableSeat(tier === undefined ? seat : { ...seat, tierId: tier.id, price: tier.price, ...(tier.currency === undefined ? {} : { currency: tier.currency }) });
 }

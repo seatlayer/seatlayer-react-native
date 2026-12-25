@@ -26,11 +26,15 @@ vi.mock('../src/picker/accessibility', () => ({
   SeatLayerPickerAccessibilityFilters: 'accessibility',
   canRenderSeatLayerPickerAccessibilityFilters: () => state.accessibility,
 }));
-vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm', seatLayerPickerConfirmCardRoom: () => undefined }));
+vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
 vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
   SeatLayerPickerPromptTransition: (props: Record<string, unknown>) =>
     React.createElement('prompt-transition', props, props.prompt as React.ReactNode),
+}));
+vi.mock('../src/picker/cardTransition', () => ({
+  SeatLayerPickerCardTransition: (props: Record<string, unknown>) =>
+    React.createElement('card-transition', props, props.card as React.ReactNode),
 }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerCartSheet', () => ({ SeatLayerCartSheet: 'cart-sheet', SeatLayerBookButton: 'checkout' }));
@@ -63,6 +67,7 @@ vi.mock('../src/picker/SeatLayerPickerToast', () => ({
 }));
 
 import { SeatLayerPickerAdaptiveLayout } from '../src/picker/SeatLayerPickerAdaptiveLayout';
+import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -106,7 +111,11 @@ async function render(current: any) {
     tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout }));
   });
   const map = tree.root.findByProps({ testID: 'seatlayer-chart-owner' }).parent!;
-  await act(async () => { map.props.onLayout({ nativeEvent: { layout: { height: 600, width: 390 } } }); });
+  await act(async () => {
+    map.props.onLayout({ nativeEvent: { layout: { height: 600, width: 390 } } });
+    // The map and the cart row under it.
+    map.parent!.props.onLayout({ nativeEvent: { layout: { height: 690, width: 390 } } });
+  });
   return { tree, current };
 }
 
@@ -120,10 +129,12 @@ describe('integrated picker composition', () => {
     // §3.8.4a — the same card, in its remove mode, for a seat with no pending
     // confirmation at all.
     expect(tree.root.findAllByType('confirm' as any)).toHaveLength(1);
-    const transition = tree.root.findByType('prompt-transition' as any);
-    expect(transition.props.anchor).toBe('foot');
+    const transition = tree.root.findByType('card-transition' as any);
+    expect(transition.props.foot).toBe(true);
     // The spotlight glass is the veil; the flat scrim would double it.
-    expect(transition.props.scrimColor).toBe('transparent');
+    expect(transition.props.scrimColor).toBeUndefined();
+    // The questions about an amount wait elsewhere, with nothing to ask.
+    expect(tree.root.findByType('prompt-transition' as any).props.prompt).toBeNull();
     expect(tree.root.findByType('spotlight' as any).props.visible).toBe(true);
     await act(async () => { tree.unmount(); });
   });
@@ -148,7 +159,7 @@ describe('integrated picker composition', () => {
     expect(current.controller.frameSeat).toHaveBeenCalled();
     // §3.8.2: a runtime that pans is never also given the card's band.
     const lastBand = current.lease.set.mock.calls.at(-1)?.[0];
-    expect(lastBand?.bottom ?? 0).toBeLessThan(260);
+    expect(lastBand?.bottom ?? 0).toBeLessThan(260 - 90);
     await act(async () => { tree.unmount(); });
   });
 
@@ -162,7 +173,9 @@ describe('integrated picker composition', () => {
     const card = tree.root.findByType('confirm' as any);
     await act(async () => { card.props.onBandChange(260); });
     expect(current.controller.frameSeat).not.toHaveBeenCalled();
-    expect(current.lease.set.mock.calls.at(-1)?.[0].bottom).toBeGreaterThanOrEqual(260);
+    // The card stands on the screen's foot, over the 90 points of the cart: the
+    // map is covered by the rest of it, and its seat keeps a gap over it.
+    expect(current.lease.set.mock.calls.at(-1)?.[0].bottom).toBe(260 - 90 + seatLayerPickerTokens.size.confirmCardSeatGap);
     await act(async () => { tree.unmount(); });
   });
 

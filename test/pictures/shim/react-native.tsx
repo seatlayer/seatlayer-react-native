@@ -57,7 +57,15 @@ function wrap(Base: React.ElementType, styleKeys: readonly string[] = ['style'])
   });
 }
 
-export const View = wrap(Web.View as React.ElementType);
+const DirectedView = wrap(Web.View as React.ElementType);
+
+/**
+ * On a phone nothing in a view with `pointerEvents="none"` takes a press; in the
+ * browser a view inside it still can. The layout checks read it from the element.
+ */
+export const View = forwardRef<unknown, AnyProps>(function Resting(props, ref) {
+  return <DirectedView {...props} {...(props.pointerEvents === 'none' ? { dataSet: { rests: 'true' } } : {})} ref={ref} />;
+});
 const DirectedPressable = wrap(Web.Pressable as React.ElementType);
 
 /** The browser has no `hitSlop`; the layout checks read it from the element. */

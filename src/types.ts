@@ -232,6 +232,12 @@ export interface SelectedSeat {
   maxOccupancy?: number;
   accessibility?: string[];
   wheelchairSpaceType?: string | (string & {});
+  /** Whether the seat is at an aisle: the end of its row, or beside a way through it. */
+  aisle?: boolean;
+  /** How a booth stands, by its open sides: `inline`, `corner`, `peninsula` or `island`. */
+  boothType?: string | (string & {});
+  /** The way in to this seat ("Door 4"), in the organizer's own words. */
+  entrance?: string;
   /**
    * What the runtime says the seat's inventory state is.
    *

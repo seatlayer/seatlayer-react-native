@@ -3,9 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { useSeatLayerPickerBlockedRegion } from './blockedRegionsContext';
 import { resolveSeatLayerPickerMotion } from './motion';
-import { SeatLayerPickerOutsideAnswerContext, SeatLayerPickerPromptOutside } from './promptOutside';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
-import { seatLayerPickerTokens } from './tokens.g';
 
 export interface SeatLayerPickerPromptTransitionProps {
   readonly prompt: ReactNode | null;
@@ -14,22 +12,6 @@ export interface SeatLayerPickerPromptTransitionProps {
   readonly scrimColor: string;
   /** A controller/runtime replacement must never retain an old prompt surface. */
   readonly sessionId: string | number;
-  /**
-   * The seat card is a fixed sheet at the foot of the map, one home for the
-   * whole session (§3.8.2); every other prompt is centred over the scrim.
-   */
-  readonly anchor?: 'centre' | 'foot';
-  /** The chrome band the foot-anchored card rests above. */
-  readonly bottomInset?: number;
-  /** How far over that band it rests; the 3D venue's card has its own (§3.8.8). */
-  readonly restInset?: number;
-  /**
-   * A tap beside the prompt. The card that is up answers it when it can, and
-   * this is what happens when it cannot. Without it such a tap does nothing.
-   */
-  readonly onOutsidePress?: () => void;
-  /** The map beside the prompt keeps its touches. The prompt reports the place it takes itself. */
-  readonly mapStaysLive?: boolean;
 }
 
 type TransitionState = Readonly<{ current: ReactNode | null; currentKey: string | number | null; outgoing: ReactNode | null }>;
@@ -37,21 +19,20 @@ const empty: TransitionState = Object.freeze({ current: null, currentKey: null, 
 const promptProjectionRatio = 0.035;
 const promptScale = 0.965;
 
-/** Scoped adaptive prompt transition; it owns no prompt/back/presentation state. */
+/**
+ * How the prompts about a standing area and a table come and go, in the middle
+ * of the map. It owns no prompt/back/presentation state. The cards about a seat
+ * have a way of their own, `SeatLayerPickerCardTransition`.
+ */
 export function SeatLayerPickerPromptTransition({
-  anchor = 'centre',
-  bottomInset = 0,
-  mapStaysLive = false,
-  onOutsidePress,
   prompt,
   promptKey,
-  restInset = seatLayerPickerTokens.size.confirmCardRestInset,
   scrimColor,
   sessionId,
 }: SeatLayerPickerPromptTransitionProps): React.ReactElement {
   // The raised prompt layer is native chrome over the map: it reports its own
   // rectangle so the runtime stops routing touches under it (§2.4).
-  const blocked = useSeatLayerPickerBlockedRegion(prompt !== null && !mapStaysLive);
+  const blocked = useSeatLayerPickerBlockedRegion(prompt !== null);
   const reducedMotion = useSeatLayerPickerReducedMotion();
   const [surfaces, setSurfaces] = useState<TransitionState>(() => (
     prompt === null ? empty : { current: prompt, currentKey: promptKey, outgoing: null }
@@ -110,26 +91,16 @@ export function SeatLayerPickerPromptTransition({
 
   const present = surfaces.current !== null || surfaces.outgoing !== null;
   const interactive = prompt !== null;
-  const outsideAnswer = useRef<(() => void) | undefined>(undefined);
-  const outside = interactive && !mapStaysLive ? onOutsidePress : undefined;
-  const surfaceStyle = anchor === 'foot'
-    ? [styles.surface, styles.footSurface, {
-      paddingBottom: restInset + Math.max(0, bottomInset),
-    }]
-    : styles.surface;
   return (
-    <SeatLayerPickerOutsideAnswerContext.Provider value={outsideAnswer}>
     <View collapsable={false} onLayout={(event) => {
       blocked.onLayout(event);
       if (sessionRef.current !== sessionId) return;
       const next = event.nativeEvent.layout.height;
       if (typeof next === 'number' && Number.isFinite(next)) setHeight(Math.max(0, next));
-    }} pointerEvents={!interactive ? 'none' : mapStaysLive ? 'box-none' : 'auto'} ref={blocked.ref as never} style={[styles.root, { backgroundColor: present ? scrimColor : 'transparent' }]}>
-      {outside === undefined ? null : <SeatLayerPickerPromptOutside onPress={() => (outsideAnswer.current ?? outside)()} promptKey={promptKey} />}
-      {surfaces.outgoing === null ? null : <Animated.View pointerEvents="none" style={[surfaceStyle, exitStyle(exit, height * promptProjectionRatio)]}>{surfaces.outgoing}</Animated.View>}
-      {surfaces.current === null ? null : <Animated.View pointerEvents={outside === undefined && !mapStaysLive ? 'auto' : 'box-none'} style={[surfaceStyle, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
+    }} pointerEvents={interactive ? 'auto' : 'none'} ref={blocked.ref as never} style={[styles.root, { backgroundColor: present ? scrimColor : 'transparent' }]}>
+      {surfaces.outgoing === null ? null : <Animated.View pointerEvents="none" style={[styles.surface, exitStyle(exit, height * promptProjectionRatio)]}>{surfaces.outgoing}</Animated.View>}
+      {surfaces.current === null ? null : <Animated.View pointerEvents="auto" style={[styles.surface, enterStyle(enter, height * promptProjectionRatio)]}>{surfaces.current}</Animated.View>}
     </View>
-    </SeatLayerPickerOutsideAnswerContext.Provider>
   );
 }
 
@@ -182,5 +153,4 @@ const fill = { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left:
 const styles = StyleSheet.create({
   root: fill,
   surface: { ...fill, alignItems: 'center', justifyContent: 'center' },
-  footSurface: { justifyContent: 'flex-end' },
 });

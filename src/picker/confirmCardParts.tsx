@@ -1,254 +1,207 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { SeatLayerPickerBuyerAssetLoader } from './buyerAssetLoader';
-import { blendSeatLayerPickerColor, seatLayerPickerColorAlpha } from './colors';
-import { SeatLayerPickerSeatIcon } from './seatIcons';
-import {
-  seatLayerPickerSeatNoteHairline, seatLayerPickerSeatNoteToneColors,
-  type SeatLayerPickerSeatNote, type SeatLayerPickerSeatNotePalette,
-} from './seatNotes';
-import type { SeatLayerPickerThemeData } from './theme';
-import { seatLayerPickerTokens } from './tokens.g';
+import { seatLayerPickerAnnounce } from './a11y';
 import { seatLayerPickerBoldStyles } from './boldText';
-import { seatLayerPickerFontWeight } from './fontWeight';
-import { seatLayerPickerLineWidth } from './lineWidth';
+import { blendSeatLayerPickerColor } from './colors';
+import { ConfirmFirstLine } from './confirmCardFace';
+import type { ConfirmCardTheme } from './confirmCardTheme';
 import { seatLayerPickerLineStart } from './drawnShape';
+import { SeatLayerPickerSeatIcon } from './seatIcons';
+import type { SeatLayerPickerSeatNote, SeatLayerPickerSeatNoteTone } from './seatNotes';
+import { seatLayerPickerTokens } from './tokens.g';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
 
-/** §3.8.3 — the parts the seat card is assembled from. */
+/** What the seat card says under its first lines: its boxes, the seat's notes, and the plus and minus. */
 
+const size = seatLayerPickerTokens.size;
 const clamp = seatLayerPickerTokens.type.scaleClamp.card;
+const noteLine = size.confirmNoteFontSize * 1.4;
+/** How strong the mark of a plus or a minus is that does nothing now. */
+const restingInk = 0.45;
 
-export interface ConfirmCardTheme {
-  readonly surface: string;
-  readonly text: string;
-  readonly mutedText: string;
-  readonly divider: string;
-  readonly accent: string;
-  readonly onAccent: string;
-  readonly warning: string;
-  readonly error: string;
-  readonly fontFamily?: string;
-}
-
-/** The picker's colours, as the seat card uses them. */
-export function seatLayerPickerConfirmCardTheme(
-  scope: { readonly resolvedTheme: Pick<SeatLayerPickerThemeData, 'colors' | 'fontFamily'> },
-): ConfirmCardTheme {
-  const { colors, fontFamily } = scope.resolvedTheme;
-  return Object.freeze({
-    accent: colors.accent,
-    divider: colors.divider,
-    error: colors.error ?? colors.accent,
-    fontFamily,
-    mutedText: colors.mutedText ?? colors.text,
-    onAccent: colors.onAccent,
-    surface: colors.surface,
-    text: colors.text,
-    warning: colors.warning ?? colors.text,
-  });
-}
-
-export type SeatLayerPickerSeatPhotoState = 'loading' | 'ready' | 'missing';
-
-export interface SeatLayerPickerSeatPhoto {
-  readonly state: SeatLayerPickerSeatPhotoState;
-  readonly source?: string;
+/** The ink of a note's drawing: only a warning and a premium seat have one of their own. */
+function noteInk(theme: ConfirmCardTheme, tone: SeatLayerPickerSeatNoteTone): string {
+  if (tone === 'warn') return theme.warnText;
+  if (tone === 'premium') return theme.premiumText;
+  return tone === 'place' ? theme.mutedText : theme.mutedOnQuiet;
 }
 
 /**
- * The photograph's bytes for one reference.
- *
- * `undefined` from the loader is "no photograph" for every reason at once, and
- * the reference is evicted on a miss so reopening the seat tries again.
+ * A quiet box on the card: a line in the text's own weight, and a softer one
+ * under it. `leading` is a drawing before the words; `trailing` says that a
+ * press opens more.
  */
-export function useSeatLayerPickerSeatPhoto(
-  loader: SeatLayerPickerBuyerAssetLoader | undefined,
-  reference: string | undefined,
-): SeatLayerPickerSeatPhoto {
-  const [photo, setPhoto] = useState<SeatLayerPickerSeatPhoto>(
-    () => reference === undefined || loader === undefined ? { state: 'missing' } : { state: 'loading' },
-  );
-  const liveRef = useRef(0);
-  useEffect(() => {
-    const generation = ++liveRef.current;
-    if (reference === undefined || loader === undefined) {
-      setPhoto({ state: 'missing' });
-      return () => { liveRef.current += 1; };
-    }
-    setPhoto({ state: 'loading' });
-    void loader.load(reference).then((source) => {
-      if (generation !== liveRef.current) return;
-      if (typeof source === 'string' && source.length > 0) setPhoto({ state: 'ready', source });
-      else {
-        loader.evict(reference);
-        setPhoto({ state: 'missing' });
-      }
-    });
-    return () => { liveRef.current += 1; };
-  }, [loader, reference]);
-  return photo;
-}
-
-/** What a view's frame shows until its picture is there. */
-export function ConfirmViewGround({ theme }: Readonly<{ theme: ConfirmCardTheme }>): React.ReactElement {
-  const start = blendSeatLayerPickerColor(theme.accent, theme.surface, 0.22, theme.surface);
-  const end = blendSeatLayerPickerColor(theme.text, theme.surface, 0.12, theme.surface);
-  return <View pointerEvents="none" style={styles.stripGround}>
-    {Array.from({ length: 16 }, (_, index) => <View
-      key={index}
-      style={{ backgroundColor: blendSeatLayerPickerColor(end, start, index / 15, theme.surface), flex: 1 }}
-    />)}
-  </View>;
-}
-
-/**
- * The strip: the neutral gradient while the bytes are in flight, the image
- * over it on arrival, the pills in the trailing bottom corner and the sight
- * line in the trailing top one. A miss takes the whole slot away.
- */
-export function ConfirmPhotoStrip(props: Readonly<{
-  photo: SeatLayerPickerSeatPhoto;
-  theme: ConfirmCardTheme;
-  sightline?: string;
-  pills: readonly Readonly<{ kind: string; label: string; accessibilityLabel?: string; onPress: () => void }>[];
+export function ConfirmCardBox(props: Readonly<{
+  title: string;
+  detail?: string;
+  leading?: React.ReactNode;
+  trailing?: string;
+  /** Opens what `trailing` names. Without it the box is no button. */
+  onPress?: () => void;
   disabled?: boolean;
+  nodeID?: string;
+  theme: Pick<ConfirmCardTheme, 'accentOnQuiet' | 'fontFamily' | 'mutedOnQuiet' | 'quiet' | 'text'>;
 }>): React.ReactElement {
-  const { theme } = props;
-  return <View style={styles.strip} testID="seatLayerConfirmPhotoStrip">
-    <ConfirmViewGround theme={theme} />
-    {props.photo.state === 'ready' && props.photo.source !== undefined
-      ? <Image
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        resizeMode="cover"
-        source={{ uri: props.photo.source }}
-        style={StyleSheet.absoluteFill}
-        testID="seatLayerConfirmPhoto"
-      />
-      : null}
-    {props.sightline === undefined ? null : <View style={[styles.sightPill, { backgroundColor: seatLayerPickerConfirmPlate }]} testID="seatLayerConfirmSightline">
-      <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.sightText, { fontFamily: theme.fontFamily }]}>{props.sightline}</Text>
-    </View>}
-    <View style={styles.stripPills}>
-      {props.pills.map((pill) => <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={pill.accessibilityLabel ?? pill.label}
-        accessibilityState={{ disabled: props.disabled === true }}
-        disabled={props.disabled}
-        key={pill.kind}
-        onPress={pill.onPress}
-        style={[styles.pill, { backgroundColor: seatLayerPickerConfirmPlate, opacity: props.disabled === true ? 0.5 : 1 }]}
-        testID={`seatLayerConfirmPill-${pill.kind}`}
-      >
-        <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[styles.pillText, { fontFamily: theme.fontFamily }]}>{pill.label}</Text>
-      </Pressable>)}
+  const { detail, theme, trailing } = props;
+  const font = { fontFamily: theme.fontFamily };
+  const spoken = [props.title, detail, trailing].filter(Boolean).join('. ');
+  const words = <>
+    {props.leading === undefined ? null : <View style={styles.leading}><ConfirmFirstLine lineHeight={noteLine}>{props.leading}</ConfirmFirstLine></View>}
+    <View style={styles.words}>
+      <Text maxFontSizeMultiplier={clamp} style={[styles.title, font, { color: theme.text }]}>{props.title}</Text>
+      {detail === undefined || detail === '' ? null
+        : <Text maxFontSizeMultiplier={clamp} style={[styles.detail, styles.under, font, { color: theme.mutedOnQuiet }]}>{detail}</Text>}
     </View>
-  </View>;
+    {trailing === undefined ? null : <Text
+      maxFontSizeMultiplier={clamp} numberOfLines={1}
+      style={[styles.title, styles.trailing, font, { color: theme.accentOnQuiet }]}
+    >{trailing}</Text>}
+  </>;
+  const box = [styles.box, { backgroundColor: theme.quiet }];
+  return props.onPress === undefined
+    ? <View accessibilityLabel={spoken} accessible style={box} testID={props.nodeID}>{words}</View>
+    : <Pressable
+      accessibilityLabel={spoken} accessibilityRole="button" accessibilityState={{ disabled: props.disabled === true }}
+      disabled={props.disabled} onPress={props.onPress} style={[box, styles.pressed]} testID={props.nodeID}
+    >{words}</Pressable>;
+}
+
+/** What a lone ticket type has to say for itself: words on the card, and no choice. */
+export function ConfirmCardGuidance({ children, theme }: Readonly<{
+  children: string; theme: ConfirmCardTheme;
+}>): React.ReactElement {
+  return <Text
+    maxFontSizeMultiplier={clamp}
+    style={[styles.detail, { color: theme.mutedOnQuiet, fontFamily: theme.fontFamily }]}
+    testID="seatLayerConfirmGuidance"
+  >{children}</Text>;
 }
 
 /**
- * §3.8.9 — a seat's notes, as full-bleed BANDS under the seat's name.
- *
- * No radius, no border and no inset: a band is the card's full width or it is
- * a plate again — four rounded plates inset inside the card's padding read as
- * four small cards floating inside a card. The hairline lives on the JOIN
- * between two bands.
- *
- * `compact` is the wide layout's tap card — a narrower popup floating over the
- * map — so the type comes down a rung and the text inset moves to that card's
- * own leading inset. The bands stay bands.
+ * A seat's notes, one under the other: what the buyer has to know in quiet
+ * boxes, and where the seat is in plain lines.
  */
-export function ConfirmSeatNotes(props: Readonly<{
+export function ConfirmSeatNotes({ rows, theme }: Readonly<{
   rows: readonly SeatLayerPickerSeatNote[];
-  palette: SeatLayerPickerSeatNotePalette;
-  compact?: boolean;
-  fontFamily?: string;
-  /** The first band's laid-out size: one row is the least a card body shows. */
-  onFirstRowLayout?: (event: { nativeEvent: { layout: { height: number } } }) => void;
-}>): React.ReactElement | null {
-  if (props.rows.length === 0) return null;
-  const compact = props.compact === true;
-  const hairline = seatLayerPickerSeatNoteHairline(props.palette.divider);
-  const size = seatLayerPickerTokens.size;
-  const type = seatLayerPickerTokens.type;
-  const title = compact ? type.noteTitleCompact : type.noteTitle;
-  const body = compact ? type.noteBodyCompact : type.noteBody;
-  return <View testID="seatLayerConfirmSeatNotes">
-    {props.rows.map((row, index) => {
-      const tone = seatLayerPickerSeatNoteToneColors(props.palette, row.tone);
-      return <View
-        key={row.key}
-        onLayout={index === 0 ? props.onFirstRowLayout : undefined}
-        style={[styles.noteBand, {
-          backgroundColor: tone.ground,
-          borderTopColor: hairline,
-          // Only BETWEEN bands: the first one's tint is its own edge.
-          borderTopWidth: index === 0 ? 0 : seatLayerPickerLineWidth,
-          paddingBottom: compact ? size.noteCompactPadY : size.notePadY,
-          paddingEnd: compact ? size.noteCompactPadX : size.notePadX,
-          paddingStart: compact ? size.noteCompactPadLeading : size.notePadX,
-          paddingTop: compact ? size.noteCompactPadY : size.notePadY,
-        }]}
-        testID={`seatLayerConfirmSeatNote-${row.key}`}
-      >
-        <SeatLayerPickerSeatIcon
-          color={tone.iconInk}
-          iconKey={row.iconKey}
-          size={compact ? size.noteCompactIconSize : size.noteIconSize}
-          style={styles.noteIcon}
-        />
-        <View style={styles.noteText}>
-          <Text
-            maxFontSizeMultiplier={clamp}
-            style={[styles.noteTitle, {
-              color: tone.ink, fontFamily: props.fontFamily,
-              fontSize: title.size, fontWeight: seatLayerPickerFontWeight(title.weight),
-            }]}
-          >{row.title}</Text>
-          {row.note === undefined ? null : <Text
-            maxFontSizeMultiplier={clamp}
-            style={[styles.noteBody, {
-              color: tone.bodyInk, fontFamily: props.fontFamily,
-              fontSize: body.size, lineHeight: body.size * 1.4,
-              fontWeight: seatLayerPickerFontWeight(body.weight),
-            }]}
-          >{row.note}</Text>}
-        </View>
+  theme: ConfirmCardTheme;
+}>): React.ReactElement {
+  return <View style={styles.notes} testID="seatLayerConfirmSeatNotes">
+    {rows.map((row) => {
+      const nodeID = `seatLayerConfirmSeatNote-${row.key}`;
+      const icon = row.iconKey === '' ? undefined : <SeatLayerPickerSeatIcon
+        color={noteInk(theme, row.tone)} iconKey={row.iconKey} size={size.confirmNoteIconSize}
+      />;
+      if (row.tone !== 'place') {
+        return <ConfirmCardBox detail={row.note} key={row.key} leading={icon} nodeID={nodeID} theme={theme} title={row.title} />;
+      }
+      return <View accessible key={row.key} style={styles.placeRow} testID={nodeID}>
+        <View style={styles.leading}><ConfirmFirstLine lineHeight={noteLine}>{icon}</ConfirmFirstLine></View>
+        <Text maxFontSizeMultiplier={clamp} style={[styles.detail, styles.words, { color: theme.text, fontFamily: theme.fontFamily }]}>
+          {row.note === undefined ? row.title : `${row.title}: ${row.note}`}
+        </Text>
       </View>;
     })}
   </View>;
 }
 
-/** The dark plate the words on a photograph stand on, in BOTH themes. */
-export const seatLayerPickerConfirmPlate = seatLayerPickerColorAlpha('#0B0F19', 0.62);
+/** The plus or the minus. */
+function Step({ glyph, name, onPress, nodeID, theme }: Readonly<{
+  glyph: 'plus' | 'minus';
+  /** What a screen reader calls it. */
+  name: string;
+  /** Undefined while it does nothing. */
+  onPress: (() => void) | undefined;
+  nodeID: string;
+  theme: ConfirmCardTheme;
+}>): React.ReactElement {
+  const disabled = onPress === undefined;
+  return <Pressable
+    accessibilityLabel={name}
+    accessibilityRole="button"
+    accessibilityState={{ disabled }}
+    disabled={disabled}
+    hitSlop={seatLayerPickerCardButtonSlop}
+    onPress={onPress}
+    style={[styles.step, { backgroundColor: theme.quiet }]}
+    testID={nodeID}
+  >
+    <SeatLayerPickerUiGlyph
+      color={disabled ? blendSeatLayerPickerColor(theme.text, theme.quiet, restingInk, theme.mutedText) : theme.text}
+      name={glyph}
+      size={size.confirmStepFontSize}
+    />
+  </Pressable>;
+}
+
+/** "Seats together": how many seats next to each other the card asks about. */
+export function ConfirmSeatsTogether({ count, labels, most, onChange, theme }: Readonly<{
+  count: number;
+  labels: Readonly<{ title: string; more: string; fewer: string }>;
+  most: number;
+  /** Asks for another number; undefined while the picker is busy. */
+  onChange: ((count: number) => void) | undefined;
+  theme: ConfirmCardTheme;
+}>): React.ReactElement {
+  const step = (by: 1 | -1) => {
+    const next = count + by;
+    return onChange === undefined || next < 1 || next > most ? undefined : () => {
+      onChange(next);
+      // iOS has no live region, so the new number is said on both platforms.
+      seatLayerPickerAnnounce(String(next));
+    };
+  };
+  const ink = { color: theme.text, fontFamily: theme.fontFamily };
+  return <View accessibilityLabel={labels.title} style={styles.together} testID="seatLayerConfirmTogether">
+    <Text maxFontSizeMultiplier={clamp} style={[styles.togetherTitle, styles.words, ink]}>{labels.title}</Text>
+    <Step glyph="minus" name={labels.fewer} nodeID="seatLayerConfirmFewer" onPress={step(-1)} theme={theme} />
+    <Text
+      maxFontSizeMultiplier={clamp}
+      style={[styles.count, ink]}
+      testID="seatLayerConfirmCount"
+    >{count}</Text>
+    <Step glyph="plus" name={labels.more} nodeID="seatLayerConfirmMore" onPress={step(1)} theme={theme} />
+  </View>;
+}
+
+/** Android asks for 48 points under a finger; a button of the card is drawn at 44. */
+export const seatLayerPickerCardButtonSlop = Object.freeze({ bottom: 2, left: 2, right: 2, top: 2 });
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
-  strip: { height: seatLayerPickerTokens.size.confirmPhotoHeight, overflow: 'hidden', position: 'relative' },
-  stripGround: { bottom: 0, flexDirection: 'row', left: 0, position: 'absolute', right: 0, top: 0 },
-  stripPills: { bottom: 6, end: 6, flexDirection: 'row', gap: 6, position: 'absolute' },
-  pill: {
+  box: {
+    alignItems: 'flex-start',
+    borderRadius: seatLayerPickerTokens.radius.confirmNote,
+    flexDirection: 'row',
+    paddingHorizontal: size.confirmNotePadX,
+    paddingVertical: size.confirmNotePadY,
+  },
+  pressed: { minHeight: size.minimumHitTarget },
+  leading: { marginEnd: size.confirmNoteGap },
+  words: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
+  title: { ...seatLayerPickerLineStart, fontSize: size.confirmNoteFontSize, fontWeight: '600', lineHeight: noteLine },
+  detail: { ...seatLayerPickerLineStart, fontSize: size.confirmNoteFontSize, fontWeight: '400', lineHeight: noteLine },
+  under: { marginTop: 2 },
+  trailing: { flexShrink: 0, marginStart: size.confirmNoteGap },
+  notes: { gap: size.confirmBodyGap },
+  placeRow: { alignItems: 'flex-start', flexDirection: 'row' },
+  together: { alignItems: 'center', flexDirection: 'row', gap: size.confirmStepGap },
+  togetherTitle: {
+    ...seatLayerPickerLineStart,
+    fontSize: size.confirmTogetherFontSize, fontWeight: '500', lineHeight: size.confirmTogetherFontSize * 1.2,
+  },
+  count: {
+    fontSize: size.confirmTogetherCountFontSize,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '700',
+    lineHeight: size.confirmTogetherCountFontSize * 1.2,
+    minWidth: size.confirmTogetherCountWidth,
+    textAlign: 'center',
+  },
+  step: {
     alignItems: 'center',
-    borderRadius: seatLayerPickerTokens.radius.pill,
-    height: seatLayerPickerTokens.size.confirmPillHeight,
+    borderRadius: seatLayerPickerTokens.radius.confirmTier,
+    height: size.confirmStepSize,
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    width: size.confirmStepSize,
   },
-  pillText: { color: '#FFFFFF', fontSize: seatLayerPickerTokens.size.confirmInspectChipFontSize, fontWeight: '800' },
-  sightPill: {
-    borderRadius: seatLayerPickerTokens.radius.pill,
-    end: 6,
-    paddingHorizontal: seatLayerPickerTokens.size.confirmSightPadX,
-    paddingVertical: seatLayerPickerTokens.size.confirmSightPadY,
-    position: 'absolute',
-    top: 6,
-  },
-  sightText: { color: '#FFFFFF', fontSize: seatLayerPickerTokens.size.confirmSightFont, fontWeight: '700' },
-  noteBand: { alignItems: 'flex-start', flexDirection: 'row' },
-  // A point down, matching the reference: the glyph's own box is taller
-  // than its cap height, so a flush top reads as a point high.
-  noteIcon: { marginEnd: seatLayerPickerTokens.size.noteIconGap, marginTop: 1 },
-  noteText: { flexGrow: 1, flexShrink: 1 },
-  noteTitle: { ...seatLayerPickerLineStart },
-  noteBody: { ...seatLayerPickerLineStart, marginTop: 2 },
 }));

@@ -3,24 +3,29 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type
 
 import type { SeatLayerPriceOffer } from '../types';
 import { seatLayerPickerBoldStyles } from './boldText';
-import { blendSeatLayerPickerColor } from './colors';
-import { seatLayerPickerInnerCorners } from './confirmCardFace';
-import { seatLayerPickerMarkContrast, seatLayerPickerReadableAccent } from './confirmCardIdentity';
+import { seatLayerPickerMarkContrast } from './confirmCardIdentity';
+import { seatLayerPickerInkOnQuiet, seatLayerPickerQuietGround } from './confirmCardTheme';
 import { seatLayerPickerLineStart } from './drawnShape';
 import { SeatLayerOfferBadge } from './offerMark';
 import type { SeatLayerPickerThemeData } from './theme';
 import { seatLayerPickerTokens } from './tokens.g';
 
+const size = seatLayerPickerTokens.size;
+/** The ring round the chosen row, and the edge of the mark in the others. */
+const ring = 2;
+/** How much of the chosen row's mark is filled, from its edge inwards. */
+const filled = 6;
+
 /**
- * One ticket type, as a row the buyer presses: its name with its offer and its
- * guidance under it, and its price at the end.
+ * One ticket type, as a row the buyer presses: a mark, its name with its offer
+ * and its guidance under it, and its price at the end.
  *
- * The chosen row is marked three ways at once, by an accent edge, an accent
- * wash and a rail at its start, because on a phone the difference between two
- * rows a few points apart has to survive a glance.
+ * The chosen row carries a filled mark and a ring of the accent. A brand colour
+ * too close to the row's ground draws both in its readable shade.
  */
 export function SeatLayerPickerTierRow(props: Readonly<{
-  compact: boolean;
+  /** How far the text size setting may grow the row's words; as far as it likes without. */
+  clamp?: number;
   disabled: boolean;
   guidance?: string;
   name: string;
@@ -28,70 +33,70 @@ export function SeatLayerPickerTierRow(props: Readonly<{
   offer?: Readonly<SeatLayerPriceOffer> | null;
   onPress: () => void;
   paintStyle?: StyleProp<ViewStyle>;
-  price: string;
+  /** Undefined draws none. */
+  price?: string;
   selected: boolean;
   textStyle?: StyleProp<TextStyle>;
   theme: Pick<SeatLayerPickerThemeData, 'colors' | 'fontFamily' | 'themeMode'>;
 }>): React.ReactElement {
-  const { compact, disabled, guidance, offer, selected, theme: { colors, fontFamily } } = props;
-  const words = [props.name, offer?.name, props.price, guidance].filter(Boolean).join(' · ');
-  const chosenGround = blendSeatLayerPickerColor(colors.accent, colors.surface, 0.13, colors.surface);
-  // A pale brand colour, or a dark one on a dark card, still marks the choice.
-  const mark = seatLayerPickerReadableAccent(colors.accent, chosenGround, chosenGround, colors.text, seatLayerPickerMarkContrast);
-  // A shade off the surface, so the rows read as choices on the card rather
-  // than as lines ruled across it.
-  const ground = selected ? chosenGround : blendSeatLayerPickerColor(colors.background, colors.surface, 0.72, colors.surface);
-  const paint = StyleSheet.flatten([styles.paint, compact ? styles.paintCompact : null, {
-    backgroundColor: ground,
-    borderColor: selected ? mark : colors.divider,
-  }, props.paintStyle]) as ViewStyle;
-  const edge = typeof paint.borderWidth === 'number' ? paint.borderWidth : 0;
+  const { clamp, disabled, guidance, offer, price, selected, theme: { colors, fontFamily } } = props;
+  const ground = seatLayerPickerQuietGround(colors);
+  const muted = colors.mutedText ?? colors.text;
+  const mark = seatLayerPickerInkOnQuiet(colors, colors.accent, seatLayerPickerMarkContrast);
+  const words = [styles.name, { color: colors.text, fontFamily }, props.textStyle];
   return <Pressable
-    accessibilityLabel={words}
+    accessibilityLabel={[props.name, offer?.name, price, guidance].filter(Boolean).join(' · ')}
     accessibilityRole="radio"
     accessibilityState={{ checked: selected, disabled }}
     disabled={disabled}
     onPress={props.onPress}
     style={styles.hit}
-  ><View style={paint}>
-      {selected ? <View pointerEvents="none" style={[styles.railRoom, seatLayerPickerInnerCorners(paint, edge)]}>
-        <View style={[styles.rail, { backgroundColor: mark }]} />
-      </View> : null}
+  ><View style={[styles.paint, { backgroundColor: ground, borderColor: selected ? mark : ground }, props.paintStyle]}>
+      <View style={[styles.mark, { borderColor: selected ? mark : muted, borderWidth: selected ? filled : ring }]} />
       <View style={styles.words}>
-        <Text style={[styles.name, { color: colors.text, fontFamily }, props.textStyle]}>{props.name}</Text>
-        {offer?.name ? <View style={styles.offer}><SeatLayerOfferBadge
-          color={seatLayerPickerReadableAccent(colors.accent, ground, ground, colors.text)}
-          earlyBird={offer.earlyBird}
-          name={offer.name}
-          textStyle={props.textStyle}
-          theme={props.theme}
-        /></View> : null}
-        {guidance ? <Text style={[
-          styles.guidance, { color: selected ? colors.text : colors.mutedText, fontFamily }, props.textStyle,
-        ]}>{guidance}</Text> : null}
+        <View style={styles.nameLine}>
+          <Text maxFontSizeMultiplier={clamp} style={[words, styles.whole]}>{props.name}</Text>
+          {offer?.name ? <SeatLayerOfferBadge
+            color={seatLayerPickerInkOnQuiet(colors, colors.accent)}
+            earlyBird={offer.earlyBird}
+            name={offer.name}
+            textStyle={props.textStyle}
+            theme={props.theme}
+          /> : null}
+        </View>
+        {guidance ? <Text
+          maxFontSizeMultiplier={clamp}
+          style={[styles.guidance, { color: seatLayerPickerInkOnQuiet(colors, muted), fontFamily }, props.textStyle]}
+        >{guidance}</Text> : null}
       </View>
-      <Text numberOfLines={1} style={[styles.price, { color: colors.text, fontFamily }, props.textStyle]}>{props.price}</Text>
+      {price === undefined ? null
+        : <Text maxFontSizeMultiplier={clamp} numberOfLines={1} style={[words, styles.price]}>{price}</Text>}
     </View></Pressable>;
 }
 
 const styles = seatLayerPickerBoldStyles(StyleSheet.create({
-  hit: { justifyContent: 'center', minHeight: seatLayerPickerTokens.size.minimumHitTarget },
+  hit: { justifyContent: 'center', minHeight: size.minimumHitTarget },
   paint: {
     alignItems: 'center',
-    borderRadius: seatLayerPickerTokens.radius.button,
-    borderWidth: 1,
+    borderRadius: seatLayerPickerTokens.radius.confirmTier,
+    borderWidth: ring,
     flexDirection: 'row',
-    gap: 9,
-    minHeight: seatLayerPickerTokens.size.confirmActionHeight,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    gap: size.confirmTierMarkGap,
+    minHeight: size.confirmTierHeight,
+    paddingHorizontal: size.confirmTierPadX - ring,
+    paddingVertical: size.confirmTierPadY - ring,
   },
-  paintCompact: { minHeight: seatLayerPickerTokens.size.confirmTierHeight, paddingHorizontal: 10 },
-  railRoom: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-  rail: { bottom: 0, position: 'absolute', start: 0, top: 0, width: 3 },
+  mark: { borderRadius: size.confirmTierMark / 2, height: size.confirmTierMark, width: size.confirmTierMark },
   words: { flexBasis: 0, flexGrow: 1, flexShrink: 1 },
-  name: { ...seatLayerPickerLineStart, fontSize: 12.5, fontWeight: '800' },
-  offer: { marginTop: 1 },
-  guidance: { ...seatLayerPickerLineStart, fontSize: 10.5, lineHeight: 10.5 * 1.3, marginTop: 1 },
-  price: { flexShrink: 0, fontSize: 13, fontVariant: ['tabular-nums'], fontWeight: '800' },
+  nameLine: { alignItems: 'center', columnGap: 8, flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
+  whole: { flexShrink: 1 },
+  name: {
+    ...seatLayerPickerLineStart,
+    fontSize: size.confirmTierFontSize, fontWeight: '600', lineHeight: size.confirmTierFontSize * 1.3,
+  },
+  guidance: {
+    ...seatLayerPickerLineStart,
+    fontSize: size.confirmTierNoteFontSize, fontWeight: '400', lineHeight: size.confirmTierNoteFontSize * 1.3, marginTop: 2,
+  },
+  price: { flexShrink: 0, fontVariant: ['tabular-nums'] },
 }));

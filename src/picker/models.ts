@@ -9,6 +9,7 @@ import type {
   SelectionValidity,
 } from '../types';
 import type { SeatLayerTicketOffer } from './offer';
+import type { SeatLayerSeatsTogether } from './seatsTogether';
 import type { SeatLayerCategorySuites, SeatLayerPickerSuite } from './suites';
 import type { SeatLayerWaitingLine } from './waitingLine';
 
@@ -360,6 +361,12 @@ export interface SeatLayerPickerSnapshot {
   readonly bestAvailableZones: readonly SeatLayerPickerZone[];
   readonly map: SeatLayerPickerMapState;
   readonly selection: readonly Readonly<SeatLayerPickerSelectedSeat>[];
+  /**
+   * The seats that the open seat card asks about together (`seats-together-v1`);
+   * absent while it asks about one. They are in `selection` and in `cartLines`,
+   * but none is the buyer's until the card's "Add".
+   */
+  readonly together?: SeatLayerSeatsTogether;
   readonly selectionValidity?: Readonly<SelectionValidity>;
   readonly maxSelection: number;
   readonly ticketCount: number;

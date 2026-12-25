@@ -9,7 +9,7 @@ import {
   type SeatLayerPickerAvailabilityOutcome,
 } from './availability';
 import { SeatLayerPickerChartLoadSubscriptions, type SeatLayerChartLoadListener } from './chartLoadSubscription';
-import { SeatLayerPickerSeatStillController } from './controllerSeatStill';
+import { SeatLayerPickerSeatsTogetherController } from './controllerSeatsTogether';
 import {
   seatLayerHostPricesPayload,
   seatLayerHostPricingCapability,
@@ -51,7 +51,6 @@ import {
   seatLayerFrameSeatCommand,
   seatLayerSeatRetapEvent,
   seatLayerSetBlockedRegionsCommand,
-  seatLayerSetSelectionFocusCommand,
 } from '../bridge/protocol';
 import {
   SeatLayerConnectionWatch,
@@ -128,7 +127,7 @@ interface SeatLayerPickerResume {
 }
 
 /** Public picker controller; recovery additions retain the original controller identity. */
-export class SeatLayerPickerController extends SeatLayerPickerSeatStillController {
+export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherController {
   private reloadGenerationValue = 0;
   private readonly pageRecovery = new SeatLayerPickerPageRecovery();
   private pageLostError: SeatLayerError | undefined;
@@ -592,16 +591,10 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatStillControlle
 
   /* --- Native-chrome contract, hosted runtime 0.80.3 -------------------- */
   //
-  // `setSelectionFocus`, `setBlockedRegions` and `frameSeat` change nothing a
-  // snapshot reports, so the contract gives them no capability string and
+  // `setBlockedRegions` and `frameSeat` change nothing a snapshot reports, so the contract gives them no capability string and
   // presence in the hello command table is the whole gate. Each answers
   // `undefined` on a runtime that does not list it: a capability the runtime
   // does not advertise is a feature this host does not offer, never a failure.
-
-  get supportsSelectionFocus(): boolean {
-    return this.mapController.isReady &&
-      this.mapController.supportsPickerCommand(seatLayerSetSelectionFocusCommand);
-  }
 
   get supportsBlockedRegions(): boolean {
     return this.mapController.isReady &&
@@ -626,20 +619,6 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatStillControlle
       seatLayerAccessibilityFocusCapability,
       seatLayerFocusNextAccessibleSectionCommand,
     );
-  }
-
-  /** A seat the shell's own card is asking about, or `null` when it closes. */
-  setSelectionFocus(seatId: string | null): Promise<void> {
-    if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
-    if (seatId !== null && !validateNonEmptySeat(seatId)) {
-      return Promise.reject(
-        badPayload('SeatLayer selection focus needs a seat id or null.'),
-      );
-    }
-    if (!this.supportsSelectionFocus) return Promise.resolve();
-    return this.serial(async () => {
-      await this.command(seatLayerSetSelectionFocusCommand, { seatId });
-    });
   }
 
   /** Where the shell's chrome lies over the map, in the map's own CSS pixels. */
@@ -763,10 +742,6 @@ function decodeSnapshot(value: unknown): SeatLayerPickerSnapshot | undefined {
   } catch {
     return undefined;
   }
-}
-
-function validateNonEmptySeat(seatId: unknown): boolean {
-  return typeof seatId === 'string' && seatId.trim().length > 0;
 }
 
 /** Mirrors the runtime's own bounds so a bad ask fails here, not on the wire. */

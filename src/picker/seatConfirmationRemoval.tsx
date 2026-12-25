@@ -2,6 +2,7 @@ import React from 'react';
 
 import { seatLayerSeatViewThumbnailCapability } from '../bridge/protocol';
 import type { SelectedSeat } from '../types';
+import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
 import { SeatLayerPickerBuyerAssetLoader } from './buyerAssetLoader';
 import type { SeatLayerPickerSeatConfidence, SeatLayerPickerSelectedSeat } from './models';
 import { seatLayerPickerSeatIdentity } from './pendingConfirmationState';
@@ -14,15 +15,16 @@ import {
   type SeatLayerPickerConfirmationAction, type SeatLayerPickerConfirmationActions,
   type SeatLayerPickerConfirmationModel,
 } from './seatConfirmationState';
+import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 /**
  * §3.8.4a — the remove question, and the evidence both questions draw from.
  *
  * The remove card is the SAME card: same box, same placement, same spotlight
- * glass, same identity grid, band and photograph. Only the primary answer
- * changes, so it is modelled as one more mode of the confirmation model rather
- * than as a card of its own.
+ * glass, same lines and view. Only the primary answer changes, so it is
+ * modelled as one more mode of the confirmation model rather than as a card of
+ * its own.
  */
 
 export interface SeatLayerPickerConfirmCardModel extends SeatLayerPickerConfirmationModel {
@@ -157,25 +159,42 @@ export function useSeatLayerPickerSeatRemovalSeat(): SelectedSeat | null {
   return scope.pendingSeat === null ? removal.seatAwaitingRemoval : null;
 }
 
-export function useSeatLayerPickerConfirmCardRemoval(
-  props: SeatLayerPickerConfirmationActions,
-): SeatLayerPickerConfirmCardModel | undefined {
+/** Shares the remove question between the cards that ask it. */
+export function SeatLayerPickerRemovalState(props: SeatLayerPickerConfirmationActions & {
+  readonly children: (model: SeatLayerPickerConfirmCardModel) => React.ReactElement;
+}): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
-  const selection = scope.snapshot?.selection ?? emptySelection;
-  const pending = scope.pendingSeat;
+  const session = seatLayerPickerRemovalSessionKey(scope);
   const removal = useSeatLayerPickerSeatRemoval(
     scope.controller,
     seatLayerPickerRemovalPolicy(scope),
-    selection,
-    seatLayerPickerRemovalSessionKey(scope),
+    scope.snapshot?.selection ?? emptySelection,
+    session,
   );
-  const [busy, setBusy] = React.useState(false);
-  const seat = removal.seatAwaitingRemoval;
-  const dismiss = removal.dismissSeatRemoval;
+  const seat = scope.pendingSeat === null ? removal.seatAwaitingRemoval : null;
+  const card = useSeatLayerPickerHeldCard<SelectedSeat>({ id: seat?.label, live: seat ?? undefined, session });
+  if (card === undefined) return null;
+  return <RemovalSession
+    card={card} dismiss={removal.dismissSeatRemoval} key={`${session}:${seatLayerPickerSeatIdentity(card.value) ?? ''}`}
+    props={props} scope={scope}
+  />;
+}
+
+function RemovalSession({ card, dismiss, props, scope }: Readonly<{
+  card: SeatLayerPickerHeldCard<SelectedSeat>;
+  dismiss: () => void;
+  props: SeatLayerPickerConfirmationActions & { readonly children: (model: SeatLayerPickerConfirmCardModel) => React.ReactElement };
+  scope: SeatLayerPickerScopeValue;
+}>): React.ReactElement {
+  const { leaving, value: seat } = card;
+  const [removing, setRemoving] = React.useState(false);
+  const removingRef = React.useRef(false);
   const propsRef = React.useRef(props);
   propsRef.current = props;
-  const run = React.useCallback((action: SeatLayerPickerConfirmationAction) => {
-    if (seat === null) return;
+  // The page marks the seat the buyer is asked to give back as well.
+  useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving);
+  const run = (action: SeatLayerPickerConfirmationAction) => {
+    if (leaving || removingRef.current) return;
     const observe = () => {
       try {
         void Promise.resolve(propsRef.current.onAction?.(Object.freeze({ action, seat: seat as never })))
@@ -184,36 +203,41 @@ export function useSeatLayerPickerConfirmCardRemoval(
     };
     if (action === 'cancel') { dismiss(); observe(); return; }
     if (action === 'confirm') {
-      if (busy) return;
-      setBusy(true);
+      removingRef.current = true;
+      setRemoving(true);
       // One line of a whole suite gives back all of it, and its hold with it.
       void scope.controller.removeCartLine(seat.label)
         .then(() => { dismiss(); observe(); })
         .catch((error: unknown) => { try { scope.reportError(error); } catch { /* contained */ } })
-        .finally(() => setBusy(false));
+        .finally(() => { removingRef.current = false; setRemoving(false); });
       return;
     }
     if (action === 'venue3d') void scope.controller.setBuyerView('venue3d', { flyToSeatId: seat.id }).catch(() => undefined);
     if (action === 'seatView') void scope.controller.openSeatView(seat.id).catch(() => undefined);
     observe();
-  }, [busy, dismiss, scope.controller, scope.reportError, seat]);
+  };
   const inspection = React.useMemo(
     () => inspectionActions(scope, props),
     [props.show3D, props.showSeatView, scope.controller, scope.snapshot],
   );
-  if (seat === null || pending !== null) return undefined;
-  return Object.freeze({
-    busy: busy || scope.isBusy,
+  const answering = leaving || removing;
+  return props.children(Object.freeze({
+    added: false,
+    answering,
+    busy: scope.isBusy || answering,
     candidate: undefined,
     inspection,
     mode: 'remove' as const,
     observedSeat: seat as never,
+    presence: card,
     run,
     scope,
     seat,
+    seats: [seat] as const,
     setTierId: noTier,
     tierId: undefined,
-  });
+    together: undefined,
+  }));
 }
 
 const emptySelection: readonly SelectedSeat[] = Object.freeze([]);

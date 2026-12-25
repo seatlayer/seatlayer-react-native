@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 /** How far the foot of a list that goes on fades into the card. */
 const fadeHeight = 18;
@@ -21,42 +21,35 @@ export function seatLayerPickerCardFade({ content, offset, viewport }: SeatLayer
 
 /**
  * The part of a seat card that scrolls where the card is short of room: its
- * notes and its ticket types. The parts over and under it stay where they are.
+ * words. The view over them and the answers under them stay where they are.
  *
  * A list cut exactly between two rows looks complete, so its foot fades into
  * the card for as long as more follows.
  */
 export function SeatLayerPickerCardScroll({
-  children, ground, maxHeight, nodeID, onLayout, onMeasures, onOverflow, scroller, typing = false,
+  children, ground, nodeID, onMeasures, scroller, typing = false,
 }: Readonly<{
   children: React.ReactNode;
   /** The card's own colour. */
   ground: string;
-  maxHeight?: number;
   nodeID: string;
-  onLayout?: (event: LayoutChangeEvent) => void;
   /** Told of every scroll and every change of size. */
   onMeasures?: (measures: SeatLayerPickerCardMeasures) => void;
-  /** Whether some of the list is out of view, wherever it is scrolled to. */
-  onOverflow?: (overflow: boolean) => void;
   scroller?: React.Ref<ScrollView>;
   /** The list holds fields: a press on a button in it counts while the keyboard is up. */
   typing?: boolean;
 }>): React.ReactElement {
   const [measures, setMeasures] = useState<SeatLayerPickerCardMeasures>({ content: 0, offset: 0, viewport: 0 });
   const live = React.useRef(measures);
-  const told = React.useRef(false);
   const measure = (change: Partial<SeatLayerPickerCardMeasures>) => {
     const next = { ...live.current, ...change };
     live.current = next;
     onMeasures?.(next);
     // A scroll redraws only where the fade comes, goes or changes.
     setMeasures((current) => seatLayerPickerCardFade(current) === seatLayerPickerCardFade(next) ? current : next);
-    const overflow = next.viewport > 0 && next.content - next.viewport > slack;
-    if (overflow !== told.current) { told.current = overflow; onOverflow?.(overflow); }
   };
   const fade = seatLayerPickerCardFade(measures);
-  return <View onLayout={onLayout} style={[styles.box, maxHeight === undefined ? null : { maxHeight }]} testID={`${nodeID}Box`}>
+  return <View style={styles.box} testID={`${nodeID}Box`}>
     <ScrollView
       alwaysBounceVertical={false}
       {...(typing ? { keyboardShouldPersistTaps: 'handled' as const } : {})}

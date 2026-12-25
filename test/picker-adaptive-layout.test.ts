@@ -30,15 +30,15 @@ vi.mock('../src/picker/accessibility', () => ({
   SeatLayerPickerAccessibilityFilters: 'accessibility',
   canRenderSeatLayerPickerAccessibilityFilters: () => state.accessibility,
 }));
-vi.mock('../src/picker/SeatLayerConfirmCard', () => ({
-  SeatLayerConfirmCard: 'confirm',
-  seatLayerPickerConfirmCardRoom: (mapHeight: number, chromeTop: number, dock: number) => ({ mapHeight, chromeTop, dock }),
-}));
+vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm' }));
 vi.mock('../src/picker/SeatLayerSuiteRequestCard', () => ({ SeatLayerSuiteRequestCard: 'suite-request' }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
 vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
   SeatLayerPickerPromptTransition: (props: { prompt: React.ReactNode }) => React.createElement('prompt-transition', props, props.prompt),
+}));
+vi.mock('../src/picker/cardTransition', () => ({
+  SeatLayerPickerCardTransition: (props: { card: React.ReactNode }) => React.createElement('card-transition', props, props.card),
 }));
 vi.mock('../src/picker/SeatLayerCartSheet', () => ({ SeatLayerCartSheet: 'cart-sheet', SeatLayerBookButton: 'checkout' }));
 vi.mock('../src/picker/SeatLayerCartList', () => ({ SeatLayerCartList: 'cart-list' }));
@@ -548,11 +548,22 @@ describe('adaptive picker composition', () => {
     const chart = tree.root.findByType('chart' as any);
     expect(chart.props.onReady).toBe(onReady);
     const confirm = tree.root.findByType('confirm' as any);
-    // The card is given the room the map leaves, from the map's own height.
-    let map = chart.parent!;
-    while ((map.type as unknown) !== 'View' || typeof map.props.onLayout !== 'function') map = map.parent!;
-    await act(async () => { map.props.onLayout({ nativeEvent: { layout: { width: 320, height: 600 } } }); });
-    expect(tree.root.findByType('confirm' as any).props.maxHeight).toMatchObject({ mapHeight: 600 });
+    // The card stands on the screen's foot, and is given the room of the map
+    // and the cart under it together.
+    const laidOut = (from: TestRenderer.ReactTestInstance): TestRenderer.ReactTestInstance => {
+      let at = from.parent!;
+      while ((at.type as unknown) !== 'View' || typeof at.props.onLayout !== 'function') at = at.parent!;
+      return at;
+    };
+    const map = laidOut(chart);
+    await act(async () => {
+      map.props.onLayout({ nativeEvent: { layout: { width: 320, height: 600 } } });
+      laidOut(map).props.onLayout({ nativeEvent: { layout: { width: 320, height: 700 } } });
+    });
+    const { place } = tree.root.findByType('card-transition' as any).props;
+    expect(place).toMatchObject({ docked: true, room: { most: 700 } });
+    expect(place.room.words).toBeGreaterThan(600);
+    expect(place.room.withView).toBeLessThan(place.room.words);
     await act(async () => { confirm.props.onAction({ action: 'confirm', seat }); });
     await act(async () => { confirm.props.onAction({ action: 'seatView', seat }); });
     await act(async () => { confirm.props.onAction({ action: 'venue3d', seat }); });
@@ -634,6 +645,7 @@ describe('adaptive picker composition', () => {
     expect(current.confirmPending).toHaveBeenCalledTimes(1);
     expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(current.calls).not.toContainEqual({ type: 'setSheet', sheet: 'collapsed' });
+    expect(tree.root.findByType('card-transition' as any).props.card).toBeNull();
     expect(tree.root.findByType('prompt-transition' as any).props.prompt).toBeNull();
     await act(async () => { tree.unmount(); });
   });
@@ -766,7 +778,12 @@ describe('adaptive picker composition', () => {
     const confirmation = tree.root.findByType('wide-confirm' as any);
     expect(confirmation.props.showSeatView).toBe(true);
     expect(confirmation.props.show3D).toBe(true);
-    expect(tree.root.findByType('prompt-transition' as any).props.prompt).toBeTruthy();
+    const asked = tree.root.findByType('card-transition' as any).props;
+    expect(asked.card).toBeTruthy();
+    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, {
+      onCheckout: checkout, options: { enableSeatView: true, enable3D: true },
+    })); });
+    expect(tree.root.findByType('card-transition' as any).props.cardKey).toBe(asked.cardKey);
     await act(async () => { tree.unmount(); });
   });
 
@@ -1359,7 +1376,7 @@ describe('a seat asked about inside the 3D venue', () => {
     return { tree, again: () => act(async () => { tree.update(element()); }) };
   }
   const all = (tree: TestRenderer.ReactTestRenderer, type: string) => tree.root.findAllByType(type as any);
-  const layer = (tree: TestRenderer.ReactTestRenderer) => tree.root.findByType('prompt-transition' as any).props;
+  const layer = (tree: TestRenderer.ReactTestRenderer) => tree.root.findByType('card-transition' as any).props;
 
   it.each([['phone', 320], ['wide', 920]])('draws the seat card there on the %s layout, with nothing over the scene', async (_layout, width) => {
     const page = venue();
@@ -1367,9 +1384,10 @@ describe('a seat asked about inside the 3D venue', () => {
     expect(tree.root.findByProps({ testID: `seatlayer-adaptive-${_layout}` })).toBeTruthy();
     expect(all(tree, 'confirm')).toHaveLength(1);
     expect(all(tree, 'wide-confirm')).toHaveLength(0);
-    expect(layer(tree)).toMatchObject({
-      anchor: 'foot', restInset: seatLayerPickerTokens.size.confirmCardImmersiveRestInset, scrimColor: 'transparent',
-    });
+    // On the screen's own foot on a phone; over the map's beside the panel.
+    expect(layer(tree)).toMatchObject({ foot: true, place: { docked: width === 320 }, scrimColor: undefined });
+    if (width === 320) expect(layer(tree).rest).toBe(0);
+    else expect(layer(tree).rest).toBeGreaterThanOrEqual(seatLayerPickerTokens.size.confirmCardRestInset);
     expect(all(tree, 'spotlight').some((node) => node.props.visible)).toBe(false);
     // The scene's own buttons make room; the page takes no taps under the card.
     expect(tree.root.findByType('venue' as any).props.cardAsking).toBe(true);
@@ -1387,7 +1405,7 @@ describe('a seat asked about inside the 3D venue', () => {
     const built = vi.fn(({ defaultChild }: { defaultChild: React.ReactNode }) => defaultChild);
     const { tree, again } = await draw(920, { builders: { seatConfirmation: built } });
     expect(all(tree, 'wide-confirm')).toHaveLength(1);
-    expect(layer(tree)).toMatchObject({ anchor: 'centre', restInset: undefined });
+    expect(layer(tree)).toMatchObject({ foot: false, place: { docked: false } });
     page.show('venue3d'); built.mockClear();
     await again();
     expect(all(tree, 'wide-confirm')).toHaveLength(0);
@@ -1401,7 +1419,7 @@ describe('a seat asked about inside the 3D venue', () => {
     const { tree } = await draw(width);
     await act(async () => { page.look('A-1'); });
     expect(all(tree, 'confirm')).toHaveLength(0);
-    expect(all(tree, 'prompt-transition')).toHaveLength(0);
+    for (const asks of ['card-transition', 'prompt-transition']) expect(all(tree, asks)).toHaveLength(0);
     expect(state.scope.confirmPending).not.toHaveBeenCalled();
     await act(async () => { page.look(undefined); });
     expect(all(tree, 'confirm')).toHaveLength(1);
@@ -1478,7 +1496,7 @@ describe('a seat asked about inside the 3D venue', () => {
     const beside = tree.root.findByProps({ testID: 'seatLayerBesideSeat' });
     expect(beside.findAllByType('confirm' as any)).toHaveLength(1);
     // Nothing is washed over the map: the card does not cover its seat.
-    expect(layer(tree)).toMatchObject({ anchor: 'centre', scrimColor: 'transparent' });
+    expect(layer(tree)).toMatchObject({ foot: false, scrimColor: undefined });
     await act(async () => { tree.unmount(); });
   });
 
@@ -1489,8 +1507,9 @@ describe('a seat asked about inside the 3D venue', () => {
     const { tree, again } = await draw(320);
     expect(all(tree, 'table-prompt')).toHaveLength(1);
     expect(all(tree, 'confirm')).toHaveLength(0);
-    // Such a prompt has its own ground, and nothing beside it to tap.
-    expect(layer(tree)).toMatchObject({ onOutsidePress: undefined, scrimColor: 'transparent' });
+    // Such a prompt has its own ground, and there is no card beside which to tap.
+    expect(layer(tree)).toMatchObject({ card: null, onOutsidePress: undefined });
+    expect(all(tree, 'prompt-transition')[0]!.props.scrimColor).toBe('transparent');
     page.change({ pendingSeat: null });
     const click = { areaId: 'lawn', clickEpoch: 1 };
     page.controller.getGACandidate = () => click as never;

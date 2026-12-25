@@ -349,6 +349,11 @@ export {
   type SeatLayerConfirmCardInsets,
   type SeatLayerConfirmCardProps,
 } from './picker/SeatLayerConfirmCard';
+export type {
+  SeatLayerSeatCardOptions,
+  SeatLayerSeatCardText,
+} from './picker/seatCardOptions';
+export type { SeatLayerSeatsTogether } from './picker/seatsTogether';
 export {
   SeatLayerSuiteRequestCard,
   type SeatLayerSuiteRequestCardProps,

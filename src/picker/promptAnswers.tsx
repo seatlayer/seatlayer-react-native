@@ -94,7 +94,7 @@ const anyTextSize = 100;
 const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   hit: { flex: 1, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' },
   wholeHit: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center' },
-  buttonPaint: { flexGrow: 1, minHeight: seatLayerPickerTokens.size.confirmActionHeight, justifyContent: 'center', alignItems: 'center', borderWidth: 1, paddingHorizontal: answerPadX, paddingVertical: 4 },
+  buttonPaint: { flexGrow: 1, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center', borderWidth: 1, paddingHorizontal: answerPadX, paddingVertical: 4 },
   ringing: { flexDirection: 'row', gap: ringGap },
   ringed: { flexShrink: 1 },
   buttonText: { fontSize: 14, fontWeight: '800', textAlign: 'center' },

@@ -158,20 +158,37 @@ category's own line. There is no command, and nothing to turn on.
   3D as on the map, with the same commands. The level goes along when the buyer
   changes between the map and 3D.
 
-### The view from a seat on its card in 3D: `seat-still-3d-v1`
+### The view from a seat on its card: `seat-still-3d-v1` and `seat-still-map-v1`
 
-Over the 3D view a seat's card opens with what that seat sees. Where the seat has
-no photograph of the venue's own (`seatViewThumb`), the page draws the picture.
+A seat's card opens with what that seat sees. Where the seat has no photograph of
+the venue's own (`seatViewThumb`), the page draws the picture.
 
 - `picker.seatStill` takes `{ seatId, width? }` and answers `{ image }`: a 16:9
   JPEG as a `data:` URL, up to `width` pixels wide (160 to 960, 720 without it).
-  `image` is `null` where the page is not in 3D, where the event shows no views
-  from its seats, and where nothing can be drawn.
+  `image` is `null` where the event shows no views from its seats and where
+  nothing can be drawn.
+- A page that names `seat-still-3d-v1` draws it over the 3D view. On the flat map
+  it draws one only where it names `seat-still-map-v1` as well and the snapshot has
+  `features.seatStillOnMap: true`; elsewhere `image` is `null`.
 - The answer can take up to three seconds, while the camera flies back from
   another seat. The SDK sends the command beside its queue of other commands, so
   no press waits for a picture. An error counts as no picture.
 - The command changes nothing: no snapshot follows, and it works in a read-only
   picker too.
+
+### Seats beside each other on one card: `seats-together-v1`
+
+- `picker.setSelectionFocus` takes a `count` beside the `seatId` of the seat whose
+  card is open: 1 when the card opens, then the number the buyer chose. The page
+  takes the free seats beside it, in its own row and at its price, into the
+  selection, or gives back the ones that are too many.
+- `selection.together` in the snapshot is `{ seatId, seatIds, most }`: the seat that
+  was pressed, all of the seats in the order of their row, and how many there can
+  be. It is absent where the seat is sold on its own.
+- These seats are in the selection, and in no cart yet: an app leaves them out of
+  its cart, its count and its total until the buyer has answered.
+- `seatId: null` answers for all of them: they stay. `picker.deselectObjects` with
+  the pressed seat gives them all back.
 
 ### The venue while its map is built: `venue-sketch-v1`
 

@@ -122,15 +122,19 @@ describe('the card of a suite without a price', () => {
   it('says the suite in the page’s words, and no price', async () => {
     await open();
     const said = texts();
-    expect(said).toEqual(expect.arrayContaining([
-      'Suite 4 · 12 guests', 'Whole suite · Price on request', 'Rows A–B, seats 1–6', 'Private bar and parking', 'See it in 3D', 'Ask for this suite',
-    ]));
+    const lines = (id: string) => words(byId(id));
+    expect(['seatLayerConfirmPlace', 'seatLayerConfirmTitle', 'seatLayerConfirmPrice', 'seatLayerSuiteRequestAsk'].map(lines))
+      .toEqual(['Whole suite · 12 guests', 'Suite 4', 'Price on request', 'Ask for this suite']);
+    expect(said).toEqual(expect.arrayContaining(['Rows A–B, seats 1–6', 'Private bar and parking', 'Look around']));
     expect(said.join('|')).not.toMatch(/€|EUR/);
-    expect(byId('seatLayerConfirmPrice')).toBeUndefined();
+    // The words that stand where a price would are no figure, and not as loud as one.
+    const [name, price] = ['seatLayerConfirmTitle', 'seatLayerConfirmPrice'].map((id) => style(byId(id)) as { fontSize: number; fontVariant?: unknown });
+    expect(price!.fontSize).toBeLessThan(name!.fontSize);
+    expect(price!.fontVariant).toBeUndefined();
     expect(byId('seatLayerConfirmTick')).toBeUndefined();
-    expect(last(byId('seatLayerConfirmCategory').findAll((node) => (node.type as unknown) === 'Text').map(style))!.color).toBe(scope.resolvedTheme.colors.text);
+    expect(byId('seatLayerConfirmTogether')).toBeUndefined();
     expect(style(byId('seatLayerConfirmDot')).backgroundColor).toBe('rgba(51, 102, 153, 1)');
-    expect(card().props.accessibilityLabel).toContain('Suite 4 · 12 guests · Whole suite · Price on request');
+    expect(card().props.accessibilityLabel).toBe('Suite 4 · Whole suite · 12 guests · Price on request');
     expect(cues).toEqual(['cardArrived']);
   });
 
@@ -177,17 +181,17 @@ describe('the card of a suite without a price', () => {
 
   it('looks at the suite in 3D, and in 3D from its seat', async () => {
     await open();
-    await press('See it in 3D');
+    await press('Look around');
     expect(page.commands.find(({ type: name }) => name === 'picker.setBuyerView')?.payload).toMatchObject({ view: 'venue3d', flyToSeatId: 's4-2' });
     await act(async () => { page.show({ buyerView: 'venue3d' }); });
-    expect(button('See it in 3D')).toBeUndefined();
+    expect(button('Look around')).toBeUndefined();
     await press('View from this seat');
     expect(page.commands.find(({ type: name }) => name === 'picker.openSeatView')?.payload).toEqual({ seatId: 's4-2' });
   });
 
   it('offers the view from its seat where the venue is not shown in 3D', async () => {
     await open({}, { show3D: false });
-    expect(button('See it in 3D')).toBeUndefined();
+    expect(button('Look around')).toBeUndefined();
     expect(button('View from this seat')).toBeDefined();
     await act(async () => { tree.update(React.createElement(Picker, { show3D: false, showSeatView: false })); });
     expect(button('View from this seat')).toBeUndefined();
@@ -199,7 +203,7 @@ describe('the card of a suite without a price', () => {
     act(() => { card().props.onLayout(layout(180)); });
     expect(last(bands)).toBeGreaterThan(180);
     await act(async () => { page.ask({ id: 'sec5', name: 'Suite 5', seatId: 's5-1', seatIds: ['s5-1'] }); });
-    expect(texts()).toContain('Suite 5 · 12 guests');
+    expect(words(byId('seatLayerConfirmTitle'))).toBe('Suite 5');
     expect(cues).toEqual(['cardArrived', 'cardArrived']);
     expect(page.givenBack()).toEqual([]);
   });
@@ -295,7 +299,8 @@ describe('the form that asks for it', () => {
     expect(texts()).toEqual(expect.arrayContaining(['Suite 4', suiteSent, 'Done']));
     expect(native('TextInput')).toHaveLength(0);
     expect(last(cues)).toBe('seatConfirmed');
-    expect(device.announced).toEqual([suiteSent]);
+    // Said once, after what the card said of itself when it came.
+    expect(device.announced).toEqual(['Suite 4 · Whole suite · 12 guests · Price on request', suiteSent]);
     await press('Done');
     expect(tree.toJSON()).toBeNull();
     expect(page.givenBack()).toEqual(['s4-2']);

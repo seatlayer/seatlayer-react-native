@@ -4,6 +4,7 @@ import {
   type SeatLayerCartLineLike,
   type SeatLayerSelectedSeatLike,
 } from "./cartLines";
+import type { SeatLayerSeatsTogether } from "./seatsTogether";
 
 export type { SeatLayerSelectedSeatLike } from "./cartLines";
 
@@ -12,6 +13,8 @@ export interface PickerSelectionSnapshotLike {
   readonly sessionId: string;
   readonly revision: number;
   readonly selection: readonly SeatLayerSelectedSeatLike[];
+  /** The seats that the open card asks about together. */
+  readonly together?: SeatLayerSeatsTogether;
   readonly hold?: { readonly active?: boolean; readonly owner?: string };
   readonly cartLines?: readonly SeatLayerCartLineLike[];
   readonly cartCountText?: string;
@@ -38,6 +41,8 @@ export interface PendingConfirmationState {
   readonly sessionId: string | null;
   readonly revision: number | null;
   readonly selection: readonly SeatLayerSelectedSeatLike[];
+  /** The seats that the open card asks about together; null while it asks about one. */
+  readonly together?: SeatLayerSeatsTogether | null;
   readonly answered: readonly string[];
   readonly pending: SeatLayerSelectedSeatLike | null;
   /** Tracks a config/read-only policy change even when revision is unchanged. */
@@ -65,6 +70,7 @@ export const initialPendingConfirmationState =
     sessionId: null,
     revision: null,
     selection: Object.freeze([]),
+    together: null,
     answered: Object.freeze([]),
     pending: null,
     confirmationEnabled: true,
@@ -82,7 +88,8 @@ export function resetPendingConfirmationState(): PendingConfirmationState {
  * Applies only newer immutable snapshots. The selection's last unanswered
  * seat wins, which makes a rapid multi-pick surface the newest confirmation
  * first without inserting a local field into the runtime snapshot. A whole
- * suite is one question, and one answer is the answer for all of its seats.
+ * suite is one question, and one answer is the answer for all of its seats. So
+ * are seats together: the question is about the one the buyer pressed.
  */
 export function applyPendingConfirmationSnapshot(
   state: PendingConfirmationState,
@@ -109,6 +116,7 @@ export function applyPendingConfirmationSnapshot(
     sessionId: snapshot.sessionId,
     revision: snapshot.revision,
     selection,
+    together: snapshot.together ?? null,
     answered,
     confirmationEnabled,
     holdActive,
@@ -159,12 +167,12 @@ function countedCart(snapshot: PickerSelectionSnapshotLike): SeatLayerCountedCar
  */
 export function confirmedCountTextForPending(
   state: Pick<PendingConfirmationState, "agreed" | "pending">,
-  snapshot: Pick<PickerSelectionSnapshotLike, "cartCountText" | "cartLines"> | undefined,
+  snapshot: Pick<PickerSelectionSnapshotLike, "cartCountText" | "cartLines" | "together"> | undefined,
 ): string | null {
   if (state.pending === null) return snapshot?.cartCountText ?? null;
   const { labels, words } = state.agreed;
   if (words === null) return null;
-  const left = projectConfirmedCart(snapshot?.cartLines ?? [], state.pending).items;
+  const left = projectConfirmedCart(snapshot?.cartLines ?? [], state.pending, snapshot?.together).items;
   return left.length === labels.length && left.every((line) => labels.includes(line.label ?? '')) ? words : null;
 }
 
@@ -184,7 +192,13 @@ export function confirmPending(
 ): PendingConfirmationState {
   const key = state.pending === null ? null : selectionKey(state.pending);
   if (key === null || state.answered.includes(key)) return state;
-  return withPending({ ...state, answered: Object.freeze([...state.answered, key]) });
+  // The seats that were asked about with it have the same answer.
+  const run = state.together?.seatId === state.pending?.id ? state.together?.seatIds ?? [] : [];
+  const keys = state.selection
+    .filter((seat) => run.includes(seat.id ?? ''))
+    .map(selectionKey)
+    .filter((other): other is string => other !== null && other !== key && !state.answered.includes(other));
+  return withPending({ ...state, answered: Object.freeze([...state.answered, key, ...keys]) });
 }
 
 /**
@@ -235,7 +249,7 @@ export function confirmedCartForPending<T extends SeatLayerCartLineLike>(
   state: PendingConfirmationState,
   items: readonly T[],
 ): ConfirmedCartProjection<T> {
-  return projectConfirmedCart(items, state.pending);
+  return projectConfirmedCart(items, state.pending, state.together);
 }
 
 function withPending(
@@ -246,8 +260,16 @@ function withPending(
   const answered = new Set(state.answered);
   let pending: SeatLayerSelectedSeatLike | null = null;
   if (state.pending === null) return settled({ ...state, pending });
+  const run = state.together?.seatIds ?? [];
+  const pressed = state.selection.find((seat) => seat.id === state.together?.seatId);
+  const pressedKey = pressed === undefined ? null : selectionKey(pressed);
+  if (pressed !== undefined && pressedKey !== null && !answered.has(pressedKey)) {
+    return settled({ ...state, pending: pressed });
+  }
   for (let index = state.selection.length - 1; index >= 0; index -= 1) {
     const seat = state.selection[index]!;
+    // The pressed seat was answered a moment ago, and these with it.
+    if (run.includes(seat.id ?? '')) continue;
     const key = selectionKey(seat);
     if (key !== null && !answered.has(key)) {
       // One card for a whole suite, on the first of its seats.

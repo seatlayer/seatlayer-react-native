@@ -20,7 +20,7 @@ describe('picker customization foundation', () => {
       peekHeight: 58,
       sheetMaxHeightFraction: 0.72,
       cartCardMinHeight: 58,
-      confirmActionHeight: 44,
+      confirmActionHeight: 50,
       confirmCardMaxWidth: 330,
       minimumHitTarget: 44,
     });

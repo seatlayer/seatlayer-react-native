@@ -1,851 +1,556 @@
 import React from 'react';
-import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const focused: unknown[] = [];
-(globalThis as never as { __slFocus: unknown[] }).__slFocus = focused;
-
-vi.mock('react-native', () => {
-  class Value {
-    constructor(public value: number) {}
-    setValue(next: number) { this.value = next; }
-    interpolate({ outputRange }: { outputRange: (number | string)[] }) { return outputRange[outputRange.length - 1]; }
-  }
-  const animation = (onDone?: () => void) => ({
-    start: (done?: (result: { finished: boolean }) => void) => { onDone?.(); done?.({ finished: true }); },
-    stop: () => undefined,
-  });
-  return {
-    AccessibilityInfo: {
-      setAccessibilityFocus: (handle: unknown) => { (globalThis as never as { __slFocus: unknown[] }).__slFocus.push(handle); },
-      isReduceMotionEnabled: async () => false,
-      addEventListener: () => ({ remove: () => undefined }),
-    },
-    Animated: {
-      View: 'Animated.View',
-      Value,
-      timing: (value: Value, config: { toValue: number }) => animation(() => value.setValue(config.toValue)),
-      sequence: () => animation(),
-      delay: () => animation(),
-      loop: () => animation(),
-    },
-    Easing: { bezier: () => 'bezier', inOut: () => 'inOut', ease: 'ease' },
-    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
-    findNodeHandle: () => 7,
-    useWindowDimensions: () => ({ width: 390, height: 844 }),
-    StyleSheet: {
-      create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' },
-      flatten: (value: unknown) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)),
-    },
-  };
+vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
+vi.mock('../src/picker/SeatLayerPickerScope', async () => {
+  const { seatCardDouble } = await import('./fixtures/seatCardDoubles');
+  return { useSeatLayerPickerScope: () => seatCardDouble.scope };
 });
 
-let scope: Record<string, any>;
-vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => scope }));
-vi.mock('../src/picker/SeatLayerPickerDecisionPrompts', () => ({
-  SeatLayerPickerSeatTierSelector: ({ onValueChange }: { onValueChange?: (value: string) => void }) =>
-    React.createElement('Pressable', { accessibilityLabel: 'chooseChildTier', onPress: () => onValueChange?.('child') }),
-}));
-
-import {
-  SeatLayerConfirmCard,
-  seatLayerPickerConfirmCardRoom,
-  seatLayerPickerConfirmCardSeatStrip,
-} from '../src/picker/SeatLayerConfirmCard';
-import { seatLayerPickerGluedPlace } from '../src/picker/confirmCardFace';
+import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
 import { SeatLayerPickerOutsideAnswerContext } from '../src/picker/promptOutside';
-import type { SeatLayerPickerSnapshot } from '../src/picker/models';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
+import { seatCardDouble } from './fixtures/seatCardDoubles';
+import {
+  mountElement, mountSeatCard, photographed, seatCardOf, seatCardPage, seatOf, styleOf, useSeatCardStage, type Raw,
+} from './fixtures/seatCardStage';
 
-const photoSeat = {
-  id: 'seat-a', label: 'inventory-a', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12',
-  price: 42, currency: 'USD', seatViewThumb: { reference: '/pub/events/event/assets/a1', kind: 'real' },
-  sightlineMetres: 24,
-};
+const { size, type } = seatLayerPickerTokens;
+const tiers = [{ id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 }];
 
-function pickerSnapshot(overrides: Partial<SeatLayerPickerSnapshot> = {}): SeatLayerPickerSnapshot {
-  return {
-    schema: 'seatlayer.picker.snapshot/1', sessionId: 'runtime', revision: 1,
-    event: { key: 'event', name: 'Event', mode: 'sale', currency: 'USD', salesClosed: false }, branding: { attributionRequired: false },
-    categories: [{ key: 'gold', label: 'Gold', color: '#F5E663', price: 42 }], zones: [], sections: [{ id: 'orchestra', label: 'Orchestra' }],
-    bestAvailableZones: [], generalAdmissionAreas: [],
-    map: { rung: 'overview', viewMode: 'map', buyerView: 'map', view3DNavigationMode: 'orbit', colorblindSafe: false, hideLimitedView: false, canZoomIn: true, canZoomOut: true, categoryFilter: [], accessibilityFilter: [], floors: [] },
-    selection: [{ id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12', price: 42, currency: 'USD' }],
-    maxSelection: 4, ticketCount: 1, cartLines: [], cartTotal: 42, currency: 'USD', hold: { active: false }, accessConfigured: true, accessStatus: 'available', capabilities: [], raw: null,
-    ...overrides,
-  } as SeatLayerPickerSnapshot;
-}
+const last = <Item,>(list: readonly Item[]): Item => list[list.length - 1]!;
 
-function setup(snapshot = pickerSnapshot(), options: { thumbnails?: boolean; retap?: boolean } = {}) {
-  let current = snapshot; let pending: any = snapshot.selection[0]; const commands: unknown[][] = []; const errors: unknown[] = [];
-  let confirmed = 0; let cancelled = 0; let readOnly = false; let nativeSeatChrome = false;
-  let seatView: { seatId?: string } | undefined; const seatViewListeners = new Set<() => void>();
-  const retapListeners = new Set<(seat: unknown) => void>();
-  const controller = {
-    getSnapshot: () => current,
-    mapController: {
-      isReady: true,
-      supportsPickerCapability: (value: string) =>
-        (options.thumbnails === true && value === 'seat-view-thumbnail-v1') ||
-        ['tiers', 'seat-view-v1', 'venue-3d-v1'].includes(value),
-      supportsPickerCommand: (value: string) => ['picker.setSeatTier', 'picker.openSeatView', 'picker.setBuyerView'].includes(value),
-    },
-    supportsSelectionFocus: true,
-    setSelectionFocus: async (seatId: string | null) => { commands.push(['focus', seatId]); },
-    removeCartLine: async (label: string) => { commands.push(['removeCartLine', label]); },
-    subscribeSeatRetap: (listener: (seat: unknown) => void) => {
-      if (options.retap === false) return () => undefined;
-      retapListeners.add(listener);
-      return () => retapListeners.delete(listener);
-    },
-    get supportsSeatView() { return current.capabilities.includes('seatView'); },
-    get supportsVenue3D() { return current.capabilities.includes('venue3d'); },
-    get supportsNativeSeatViewChrome() { return nativeSeatChrome; },
-    setSeatTier: async (...args: unknown[]) => { commands.push(['tier', ...args]); },
-    openSeatView: async (id: string) => { commands.push(['seatView', id]); },
-    setBuyerView: async (...args: unknown[]) => { commands.push(['venue3d', ...args]); },
-    getSeatView: () => seatView,
-    subscribeSeatView: (listener: () => void) => { seatViewListeners.add(listener); return () => seatViewListeners.delete(listener); },
-  };
-  const publishScope = () => {
-    scope = {
-      controller, snapshot: current, pendingSeat: pending, sessionId: 1, isBusy: false, readOnly,
-      configuration: { event: 'event', buyerAccessToken: { token: 't' } },
-      confirmPending: () => { confirmed += 1; pending = null; },
-      cancelPending: async () => { if (!pending || pending.id !== current.selection[0]?.id) return false; cancelled += 1; pending = null; return true; },
-      reportError: (error: unknown) => errors.push(error), styles: {},
-      formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`,
-      strings: { translate: (key: string, opts?: { values?: Record<string, string> }) => {
-        if (key === 'rowIdentity') return `Row ${opts?.values?.row}`;
-        if (key === 'seatNumberIdentity') return `Seat ${opts?.values?.seat}`;
-        if (key === 'seatIdentity') return opts?.values?.parts ?? '';
-        if (key === 'sightline') return `~ ${opts?.values?.m} m`;
-        return key;
-      } },
-      resolvedTheme: { colors: { surface: '#fff', divider: '#ccc', accent: '#06f', text: '#111', onAccent: '#fff', mutedText: '#666', error: '#b00', warning: '#fa0' }, fontFamily: 'Brand' },
-    };
-  };
-  publishScope();
-  return {
-    commands, errors, controller, counts: () => ({ confirmed, cancelled }),
-    update: (next: SeatLayerPickerSnapshot, nextPending = next.selection[0]) => { current = next; pending = nextPending; publishScope(); },
-    replaceController: () => { scope = { ...scope, controller: { ...controller } }; },
-    setReadOnly: (next: boolean) => { readOnly = next; publishScope(); },
-    setNativeSeatChrome: (next: boolean) => { nativeSeatChrome = next; },
-    setPending: (next: unknown) => { pending = next; publishScope(); },
-    retap: (seat: unknown) => { for (const listener of [...retapListeners]) listener(seat); },
-    setVenueTarget: (id: string | undefined) => { current = { ...current, map: { ...current.map, buyerView: 'venue3d', view3DTargetSeatId: id } } as SeatLayerPickerSnapshot; publishScope(); },
-    mountSeatView: (id?: string) => { seatView = id === undefined ? undefined : { seatId: id }; for (const listener of seatViewListeners) listener(); },
-  };
-}
+useSeatCardStage();
 
-async function mount(props: Record<string, unknown> = {}): Promise<ReactTestRenderer> {
-  let renderer!: ReactTestRenderer;
-  await act(async () => { renderer = create(React.createElement(SeatLayerConfirmCard, props)); });
-  return renderer;
-}
-const find = (tree: ReactTestRenderer, testID: string) => tree.root.findByProps({ testID });
-const findAll = (tree: ReactTestRenderer, testID: string) => tree.root.findAllByProps({ testID });
-const flatten = (style: unknown) => Object.assign({}, ...[style].flat(4)) as Record<string, unknown>;
-const texts = (tree: ReactTestRenderer) => tree.root.findAllByType('Text' as never).map((node) => node.props.children);
-
-describe('§3.8.5 pulling the card down', () => {
+describe('pulling the card down', () => {
   const touch = (pageY: number, timestamp: number, pageX = 100, fingers = 1) =>
     ({ nativeEvent: { pageX, pageY, timestamp, touches: Array.from({ length: fingers }, () => ({})) } });
-  const card = (tree: ReactTestRenderer) => find(tree, 'seatLayerConfirmCard');
-  const offset = (tree: ReactTestRenderer) => flatten(card(tree).props.style).transform as { translateY?: { value: number } }[];
-  /** One finger from `from` through `path`, let go `rest` milliseconds after its last move. */
-  const pull = async (tree: ReactTestRenderer, path: readonly (readonly [number, number])[], rest = 10) => {
-    const from = path[0]!;
-    const last = path[path.length - 1]!;
-    await act(async () => {
-      const view = card(tree).props;
-      expect(view.onStartShouldSetResponderCapture(touch(from[0], from[1]))).toBe(false);
-      expect(view.onMoveShouldSetResponder(touch(path[1]![0], path[1]![1]))).toBe(true);
-      for (const [y, time] of path.slice(1)) view.onResponderMove(touch(y, time));
-      view.onResponderRelease(touch(last[0], last[1] + rest));
-    });
-  };
+  type Card = Awaited<ReturnType<typeof mountSeatCard>>;
+  const box = (card: Card) => card.one('seatLayerConfirmCard').props;
+  /** How far the finger has the card under its place. */
+  const pulled = (card: Card) => last(card.style('seatLayerConfirmCard').transform as { translateY: { value: number } }[]).translateY.value;
+  /** One finger along `path`, let go `rest` milliseconds after its last move. */
+  const pull = (card: Card, path: readonly (readonly [number, number])[], rest = 10) => card.act(() => {
+    const [from, to] = [path[0]!, path[path.length - 1]!];
+    const view = box(card);
+    expect(view.onStartShouldSetResponderCapture(touch(from[0], from[1]))).toBe(false);
+    expect(view.onMoveShouldSetResponder(touch(path[1]![0], path[1]![1]))).toBe(true);
+    for (const [y, time] of path.slice(1)) view.onResponderMove(touch(y, time));
+    view.onResponderRelease(touch(to[0], to[1] + rest));
+  });
 
   it('gives the seat back past a comfortable distance, once', async () => {
-    const env = setup();
+    const page = seatCardPage();
     const actions: string[] = [];
-    const tree = await mount({ onAction: (event: { action: string }) => actions.push(event.action) });
-    await pull(tree, [[600, 0], [630, 200], [680, 500]], 300);
-    expect(env.counts()).toEqual({ confirmed: 0, cancelled: 1 });
+    const card = await mountSeatCard({ onAction: (event: { action: string }) => actions.push(event.action) });
+    await pull(card, [[600, 0], [630, 200], [680, 500]], 300);
+    expect(page.answered).toEqual({ confirmed: 0, cancelled: 1 });
     expect(actions).toEqual(['cancel']);
+    expect(card.up).toBe(false);
   });
 
   it('gives the seat back for a quick flick, however short', async () => {
-    const env = setup();
-    await pull(await mount(), [[600, 0], [612, 12], [630, 28]]);
-    expect(env.counts().cancelled).toBe(1);
+    const page = seatCardPage();
+    await pull(await mountSeatCard(), [[600, 0], [612, 12], [630, 28]]);
+    expect(page.answered.cancelled).toBe(1);
   });
 
   it('goes back to its place after a short, slow pull, or a finger that rested', async () => {
-    const env = setup();
-    const tree = await mount();
-    await act(async () => {
-      card(tree).props.onStartShouldSetResponderCapture(touch(600, 0));
-      card(tree).props.onResponderMove(touch(640, 300));
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    await card.act(() => {
+      box(card).onStartShouldSetResponderCapture(touch(600, 0));
+      box(card).onResponderMove(touch(640, 300));
     });
-    expect(offset(tree)[0]!.translateY!.value).toBe(40);
-    await act(async () => { card(tree).props.onResponderRelease(touch(640, 320)); });
-    await pull(tree, [[600, 0], [640, 30]], 400);
-    expect(offset(tree)[0]!.translateY!.value).toBe(0);
-    expect(env.counts().cancelled).toBe(0);
+    expect(pulled(card)).toBe(40);
+    await card.act(() => box(card).onResponderRelease(touch(640, 320)));
+    await pull(card, [[600, 0], [640, 30]], 400);
+    expect(pulled(card)).toBe(0);
+    expect(page.answered.cancelled).toBe(0);
   });
 
   it('leaves a sideways move, an upward one, a small one and a second finger alone', async () => {
-    setup();
-    const { props } = card(await mount());
-    props.onStartShouldSetResponderCapture(touch(600, 0));
-    expect([touch(620, 10, 140), touch(560, 10), touch(605, 10), touch(640, 10, 100, 2)].map((move) => props.onMoveShouldSetResponder(move)))
+    seatCardPage();
+    const view = box(await mountSeatCard());
+    view.onStartShouldSetResponderCapture(touch(600, 0));
+    expect([touch(620, 10, 140), touch(560, 10), touch(605, 10), touch(640, 10, 100, 2)].map((move) => view.onMoveShouldSetResponder(move)))
       .toEqual([false, false, false, false]);
   });
 
   it('goes back to its place when the Cancel is refused', async () => {
-    const env = setup();
-    const tree = await mount();
-    scope.cancelPending = async () => false;
-    await pull(tree, [[600, 0], [690, 400]]);
-    expect(env.counts().cancelled).toBe(0);
-    expect(offset(tree)[0]!.translateY!.value).toBe(0);
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    page.set({ cancelPending: async () => false });
+    await card.draw();
+    await pull(card, [[600, 0], [690, 400]]);
+    expect(card.up).toBe(true);
+    expect(pulled(card)).toBe(0);
   });
 
   it('keeps the seat in the cart where the card asks to remove it', async () => {
-    const env = setup();
-    env.setPending(null);
-    const tree = await mount();
-    await act(async () => { env.retap(env.controller.getSnapshot().selection[0]); });
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
-    await pull(tree, [[600, 0], [690, 400]]);
-    expect(tree.toJSON()).toBeNull();
-    expect(env.commands.filter(([name]) => name === 'removeCartLine')).toEqual([]);
+    const page = seatCardPage();
+    page.set({ pendingSeat: null });
+    const card = await mountSeatCard();
+    await card.act(() => page.retap());
+    expect(card.words('seatLayerConfirmPrimary')).toBe('Remove seat');
+    await pull(card, [[600, 0], [690, 400]]);
+    expect(card.up).toBe(false);
+    expect(page.asked('removeCartLine')).toEqual([]);
   });
 });
 
-describe('§3.8.3 the card’s anatomy', () => {
-  const flat = (node: ReactTestInstance) => Object.assign({}, ...[node.props.style].flat(4)) as Record<string, unknown>;
-
-  it('names the seat in one sentence, with its category under it and its price beside it', async () => {
-    setup();
-    const tree = await mount();
-    expect(find(tree, 'seatLayerConfirmPlace-0').props.children).toBe('Orchestra · rowWord A · seatWord 12');
-    expect(findAll(tree, 'seatLayerConfirmPlace-1')).toHaveLength(0);
-    expect(find(tree, 'seatLayerConfirmCategory').props.children).toBe('Gold');
-    expect(find(tree, 'seatLayerConfirmPrice').props.children).toBe('$42');
-    expect(flat(find(tree, 'seatLayerConfirmDot')).backgroundColor).toBe('rgba(245, 230, 99, 1)');
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
-    expect(find(tree, 'seatLayerConfirmCancel').props.accessibilityLabel).toBe('cancel');
+describe('the card’s first lines', () => {
+  it('say where the seat is, then its name and what it costs', async () => {
+    seatCardPage();
+    const card = await mountSeatCard();
+    expect(card.texts()).toEqual(['Orchestra · Gold', 'Row D, seat 3', '$42', 'Add seat']);
+    expect(card.words('seatLayerConfirmPlace')).toBe('Orchestra · Gold');
+    expect(card.words('seatLayerConfirmTitle')).toBe('Row D, seat 3');
+    expect(card.words('seatLayerConfirmPrice')).toBe('$42');
+    expect(card.style('seatLayerConfirmDot').backgroundColor).toBe('rgba(245, 230, 99, 1)');
+    expect(card.one('seatLayerConfirmTitle').props.accessibilityRole).toBe('header');
   });
 
-  it('reads the seat first, then its price, then its category', async () => {
-    setup();
-    const tree = await mount();
-    const parts = ['seatLayerConfirmPlace-0', 'seatLayerConfirmPrice', 'seatLayerConfirmCategory'];
-    expect(tree.root.findAll((node) => (node.type as unknown) === 'Text' && parts.includes(node.props.testID)).map((node) => node.props.testID))
-      .toEqual(parts);
+  it('leave out a category that the page does not name', async () => {
+    seatCardPage({ seat: seatOf('seat-a', { categoryKey: 'other' }) });
+    expect((await mountSeatCard()).words('seatLayerConfirmPlace')).toBe('Orchestra');
   });
 
-  it('breaks a long place only between its facts, unless a fact is wider than the line', () => {
-    const place = 'Table Grand Dining \u00b7 Seat 12';
-    expect(seatLayerPickerGluedPlace(place, () => true)).toBe('Table\u00a0Grand\u00a0Dining\u00a0\u00b7 Seat\u00a012');
-    expect(seatLayerPickerGluedPlace(place, (fact) => fact.length < 10)).toBe('Table Grand Dining \u00b7 Seat\u00a012');
-  });
-
-  it('moves the row and the seat to the next line together where the sentence is too long, and cuts nothing', async () => {
-    const section = 'The Upper Grand Circle';
-    setup(pickerSnapshot({ selection: [{ ...pickerSnapshot().selection[0]!, sectionLabel: section }] as never }));
-    const tree = await mount();
-    const measured = tree.root.findAll((node) => (node.type as unknown) === 'Text' && typeof node.props.onLayout === 'function' && String(node.props.children).startsWith(section))[0]!;
-    const words = tree.root.findAll((node) => (node.type as unknown) === 'View' && typeof node.props.onLayout === 'function' && node.findAllByProps({ testID: 'seatLayerConfirmPlace-0' }).length > 0).pop()!;
-    await act(async () => {
-      measured.props.onLayout({ nativeEvent: { layout: { width: 260, height: 19 } } });
-      words.props.onLayout({ nativeEvent: { layout: { width: 250, height: 40 } } });
-    });
-    const lines = [0, 1].map((index) => find(tree, `seatLayerConfirmPlace-${index}`));
-    expect(lines.map((line) => line.props.children)).toEqual([section, 'rowWord\u00a0A\u00a0· seatWord\u00a012']);
-    expect(lines.every((line) => line.props.numberOfLines === undefined)).toBe(true);
-    await act(async () => { words.props.onLayout({ nativeEvent: { layout: { width: 261, height: 40 } } }); });
-    expect(findAll(tree, 'seatLayerConfirmPlace-1')).toHaveLength(0);
-  });
-
-  it('leaves the price to the ticket types where there are several', async () => {
-    const tiers = [{ id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 }];
-    const priced = (list: typeof tiers) => pickerSnapshot({ capabilities: ['tiers'], selection: [{ ...pickerSnapshot().selection[0]!, tierId: 'adult', tiers: list }] as never });
-    setup(priced(tiers));
-    expect(findAll(await mount(), 'seatLayerConfirmPrice')).toHaveLength(0);
-    setup(priced(tiers.slice(0, 1)));
-    expect(find(await mount(), 'seatLayerConfirmPrice').props.children).toBe('$42');
-  });
-
-  it('gives the app’s own style for the seat’s name to the sentence', async () => {
-    setup();
-    const tree = await mount({ slots: { confirmCardIdentityText: { color: '#123456' } } });
-    expect(flat(find(tree, 'seatLayerConfirmPlace-0')).color).toBe('#123456');
-  });
-
-  it('closes with a square of its own beside the answers', async () => {
-    setup();
-    const tree = await mount();
-    const cancel = find(tree, 'seatLayerConfirmCancel');
-    expect(flat(cancel).width).toBe(seatLayerPickerTokens.size.minimumHitTarget);
-    expect(cancel.findAllByType('Text' as never)).toHaveLength(0);
-    expect(cancel.findAllByType('Image' as never)).toHaveLength(1);
-  });
-
-  it('casts its shadow from a box that does not clip', async () => {
-    setup();
-    const surface = flat(find(await mount(), 'seatLayerConfirmCardSurface'));
-    expect(surface.shadowRadius).toBeGreaterThan(0);
-    expect(surface.overflow).toBeUndefined();
-  });
-
-  it('draws no strip at all where the seat names no photograph, and offers 3D on the row', async () => {
-    setup();
-    const tree = await mount();
-    expect(findAll(tree, 'seatLayerConfirmPhotoStrip')).toHaveLength(0);
-    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
-    const withVenue = await (async () => { setup(pickerSnapshot({ capabilities: ['venue3d'] })); return mount(); })();
-    expect(findAll(withVenue, 'seatLayerConfirmPhotoStrip')).toHaveLength(0);
-    const square = find(withVenue, 'seatLayerConfirm3dSquare');
-    expect(square.props.accessibilityLabel).toBe('seeItIn3D');
-    expect(square.findAllByType('Text' as never).map((node) => node.props.children)).toEqual(['seeItIn3D']);
-    expect(square.findAllByType('Image' as never)).toHaveLength(1);
-  });
-
-  it('carries the answer mark in the primary action before it is answered', async () => {
-    setup();
-    const tree = await mount();
-    // Tick to accept — the glyph slot of the answer, not a receipt for one.
-    expect(findAll(tree, 'seatLayerConfirmTick')).toHaveLength(1);
-    expect(findAll(tree, 'seatLayerConfirmBin')).toHaveLength(0);
-  });
-
-  it('scales the answer down before it truncates, and clamps the platform’s scale', async () => {
-    setup();
-    const primary = find(await mount(), 'seatLayerConfirmPrimary');
-    const label = primary.findAllByType('Text' as never)[0]!;
-    expect(label.props.adjustsFontSizeToFit).toBe(true);
-    expect(label.props.numberOfLines).toBe(1);
-    expect(label.props.maxFontSizeMultiplier).toBe(seatLayerPickerTokens.type.scaleClamp.card);
-  });
-});
-
-describe('the card’s height', () => {
-  const notedSeat = {
-    id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12',
-    price: 42, currency: 'USD', accessibility: ['wheelchair', 'companion', 'hearing', 'step-free'],
-    commercial: { restrictedView: true, obstructedView: true, premium: true, note: 'Reached by six steps from the side aisle.' },
-  };
-  const within = (outer: { findAllByProps: (props: object) => unknown[] }, testID: string) =>
-    outer.findAllByProps({ testID }).length > 0;
-
-  const lay = (node: { props: { onLayout?: (event: unknown) => void } }, height: number, y = 0) =>
-    act(async () => { node.props.onLayout?.({ nativeEvent: { layout: { x: 0, y, width: 360, height } } }); });
-  const bodyMax = (tree: ReactTestRenderer) =>
-    Object.assign({}, ...[find(tree, 'seatLayerConfirmCardBodyBox').props.style].flat(3).filter(Boolean)).maxHeight;
-  /**
-   * 149 above the body, the answers 69 and the card's two edges 2: 220 never
-   * scrolls. The body 380, the first note row 50.
-   */
-  const measure = async (tree: ReactTestRenderer) => {
-    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 380, 149);
-    await lay(find(tree, 'seatLayerConfirmCardAnswers'), 69);
-    const firstRow = tree.root.findAll((node) => String(node.props.testID ?? '').startsWith('seatLayerConfirmSeatNote-')
-      && typeof node.props.onLayout === 'function')[0]!;
-    await lay(firstRow, 50);
-  };
-
-  it('scrolls the notes in what the map leaves, never the seat’s name or answers', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount({ maxHeight: 400 });
-    const body = find(tree, 'seatLayerConfirmCardBody');
-    expect(body.type).toBe('ScrollView');
-    expect(within(body, 'seatLayerConfirmSeatNotes')).toBe(true);
-    for (const fixed of ['seatLayerConfirmIdentity', 'seatLayerConfirmCancel', 'seatLayerConfirmPrimary']) {
-      expect(within(tree.root, fixed)).toBe(true);
-      expect(within(body, fixed)).toBe(false);
-    }
-    expect(body.props.style).toMatchObject({ flexShrink: 1 });
-    expect(bodyMax(tree)).toBeUndefined();
-    await measure(tree);
-    // 220 never scrolls; the body takes the other 180 of the 400.
-    expect(bodyMax(tree)).toBe(180);
-  });
-
-  it('settles its cap at once, whatever height the body reports next', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount({ maxHeight: 400 });
-    await measure(tree);
-    // The body at its cap, then at a passing height, as a renderer may report
-    // it between two frames: what never scrolls stays measured the same.
-    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 180, 149);
-    expect(bodyMax(tree)).toBe(180);
-    await lay(find(tree, 'seatLayerConfirmCardBodyBox'), 104, 149);
-    expect(bodyMax(tree)).toBe(180);
-  });
-
-  it('measures its room from the map: under the top chrome, over the dock, a seat strip kept free', () => {
-    const inset = seatLayerPickerTokens.size.confirmCardRestInset;
-    expect(seatLayerPickerConfirmCardSeatStrip).toBe(88);
-    expect(seatLayerPickerConfirmCardRoom(661, 90, 56)).toBe(661 - 90 - 56 - 88 - inset);
-    expect(seatLayerPickerConfirmCardRoom(200, 90, 56)).toBe(0);
-    expect(seatLayerPickerConfirmCardRoom(0, 90, 56)).toBeUndefined();
-  });
-
-  it('keeps one note row on a map too small for the rest', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount({ maxHeight: 150 });
-    await measure(tree);
-    expect(bodyMax(tree)).toBe(50);
-  });
-
-  it('takes 72 per cent of the window where no room is given', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount();
-    await measure(tree);
-    expect(bodyMax(tree)).toBeCloseTo(844 * 0.72 - 220);
-  });
-
-  it('says the chosen type’s price on its first line while the types scroll, and fades the list where it goes on', async () => {
-    setup(pickerSnapshot({ capabilities: ['tiers'], selection: [{ ...notedSeat, tierId: 'adult', tiers: [
-      { id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 },
-    ] }] as never }));
-    const tree = await mount({ maxHeight: 400 });
-    const price = () => tree.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.testID === 'seatLayerConfirmPrice')
-      .map((node) => node.props.children);
-    const fade = () => tree.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatLayerConfirmCardBodyFade')
-      .map((node) => Object.assign({}, ...node.props.style).height);
-    const list = find(tree, 'seatLayerConfirmCardBody');
-    const sizes = (content: number, viewport: number) => act(async () => {
-      list.props.onContentSizeChange(300, content); list.props.onLayout({ nativeEvent: { layout: { height: viewport } } });
-    });
-    const scrollTo = (y: number) => act(async () => { list.props.onScroll({ nativeEvent: { contentOffset: { x: 0, y } } }); });
-    await sizes(180, 180);
-    expect([price(), fade()]).toEqual([[], []]);
-    await sizes(300, 180);
-    expect([price(), fade()]).toEqual([['$42'], [18]]);
-    // At its end nothing more follows, but some of it is still out of view.
-    await scrollTo(120);
-    expect([price(), fade()]).toEqual([['$42'], []]);
-    await scrollTo(40);
-    expect(fade()).toEqual([18]);
-    await sizes(300, 50);
-    expect(fade()).toEqual([15]);
-  });
-
-  it('scrolls the tiers with the notes', async () => {
-    setup(pickerSnapshot({ capabilities: ['tiers'], selection: [{ ...notedSeat, tierId: 'adult', tiers: [
-      { id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 },
-    ] }] as never }));
-    const tree = await mount();
-    const body = find(tree, 'seatLayerConfirmCardBody');
-    expect(body.findAllByProps({ accessibilityLabel: 'chooseChildTier' })).not.toHaveLength(0);
-  });
-
-  it('draws no scroll for a seat with neither notes nor tiers', async () => {
-    setup();
-    expect(findAll(await mount(), 'seatLayerConfirmCardBody')).toHaveLength(0);
-  });
-});
-
-describe('§3.8.3 the photograph', () => {
-  it('draws the strip, its two pills and the sight line where the runtime names one', async () => {
-    setup(pickerSnapshot({ capabilities: ['seatView', 'venue3d'], selection: [photoSeat] as never }), { thumbnails: true });
-    const tree = await mount();
-    expect(find(tree, 'seatLayerConfirmPhotoStrip')).toBeTruthy();
-    expect(find(tree, 'seatLayerConfirmPill-seatView').props.accessibilityLabel).toBe('viewFromHere');
-    expect(find(tree, 'seatLayerConfirmPill-venue3d').props.accessibilityLabel).toBe('seeItIn3D');
-    expect(find(tree, 'seatLayerConfirmSightline').findAllByType('Text' as never)[0]!.props.children).toBe('~ 24 m');
-    // The strip's pill wins, so the decision row keeps no square of its own.
-    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
-  });
-
-  it('reads none of it on a runtime that does not advertise the capability', async () => {
-    setup(pickerSnapshot({ capabilities: ['venue3d'], selection: [photoSeat] as never }), { thumbnails: false });
-    const tree = await mount();
-    expect(findAll(tree, 'seatLayerConfirmPhotoStrip')).toHaveLength(0);
-    expect(findAll(tree, 'seatLayerConfirmSightline')).toHaveLength(0);
-    expect(find(tree, 'seatLayerConfirm3dSquare')).toBeTruthy();
-  });
-});
-
-describe('§3.8.1a the card names its candidate to the runtime', () => {
-  it('focuses the seat on open and clears the focus when it closes', async () => {
-    const runtime = setup();
-    const tree = await mount();
-    await act(async () => { await Promise.resolve(); });
-    expect(runtime.commands).toContainEqual(['focus', 'seat-a']);
-    await act(async () => { tree.unmount(); });
-    expect(runtime.commands).toContainEqual(['focus', null]);
-  });
-});
-
-describe('§3.8.4a the same card asking the opposite question', () => {
-  it('raises the remove card on a retap and takes the seat out down the cart’s own path', async () => {
-    const runtime = setup();
-    runtime.setPending(null);
-    const tree = await mount();
-    expect(tree.toJSON()).toBeNull();
-    await act(async () => { runtime.retap(runtime.controller.getSnapshot().selection[0]); });
-    const primary = find(tree, 'seatLayerConfirmPrimary');
-    expect(primary.props.accessibilityLabel).toBe('removeSeat');
-    expect(find(tree, 'seatLayerConfirmBin')).toBeTruthy();
-    await act(async () => { primary.props.onPress(); await Promise.resolve(); });
-    expect(runtime.commands).toContainEqual(['removeCartLine', 'inventory-a']);
-  });
-
-  it('names the party of a party table asked about from the cart', async () => {
-    const party = {
-      id: 'chair-1', label: 'T3', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'T3', objectType: 'table',
-      bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6, capacity: 6, quantity: 3, price: 42, currency: 'USD',
+  it('are smaller where the name is too long for its line, and never cut', async () => {
+    seatCardPage({ seat: seatOf('seat-a', { rowLabel: 'Balcony Left Upper Circle' }) });
+    const card = await mountSeatCard();
+    await card.measure((text) => text.length * 10);
+    const room = async (width: number) => {
+      const line = card.one('seatLayerConfirmTitle').parent!;
+      const at = line.props.onLayout === undefined ? line.parent! : line;
+      await card.act(() => at.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 30 } } }));
+      return card.style('seatLayerConfirmTitle').fontSize;
     };
-    const runtime = setup(pickerSnapshot({ selection: [party] as never }));
-    runtime.setPending(null);
-    const tree = await mount();
-    await act(async () => { runtime.retap(party); });
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
-    expect(find(tree, 'seatLayerConfirmPlace-0').props.children).toBe('Orchestra · guestsWord 3 · tableWord T3');
+    // "Row Balcony Left Upper Circle, seat 3" is 370 wide, "$42" is 30.
+    expect(await room(370 + 30 + size.confirmPriceGap)).toBe(size.confirmNameFontSize);
+    expect(await room(370 + 30 + size.confirmPriceGap - 1)).toBe(size.confirmNameLongFontSize);
+    for (const line of ['seatLayerConfirmTitle', 'seatLayerConfirmPlace']) expect(card.one(line).props.numberOfLines).toBeUndefined();
   });
 
-  it('keeps the seat when the buyer cancels out of the question', async () => {
-    const runtime = setup();
-    runtime.setPending(null);
-    const tree = await mount();
-    await act(async () => { runtime.retap(runtime.controller.getSnapshot().selection[0]); });
-    await act(async () => { find(tree, 'seatLayerConfirmCancel').props.onPress(); });
-    expect(runtime.commands.filter(([name]) => name === 'removeCartLine')).toHaveLength(0);
-    expect(tree.toJSON()).toBeNull();
+  it('say the price of the chosen ticket type, and each type its own', async () => {
+    seatCardPage({ features: ['tiers'], seat: seatOf('seat-a', { tierId: 'adult', tiers }) });
+    const card = await mountSeatCard();
+    const [adult, child] = card.one('seatLayerConfirmTiers').findAll((node) => (node.type as unknown) === 'Pressable');
+    expect(card.texts()).toEqual(['Orchestra · Gold', 'Row D, seat 3', '$42', 'Adult', '$42', 'Child', '$20', 'Add seat']);
+    expect([adult, child].map((row) => row!.props.accessibilityState.checked ?? row!.props.accessibilityState.selected)).toEqual([true, false]);
+    await card.act(() => child!.props.onPress());
+    expect(card.words('seatLayerConfirmPrice')).toBe('$20');
+    // The dialog's own name says it too.
+    expect(card.one('seatLayerConfirmCard').props.accessibilityLabel).toBe('Row D, seat 3 · Orchestra · Gold · $20');
   });
 
-  it('lets an unanswered add outrank a retap', async () => {
-    const runtime = setup();
-    const tree = await mount();
-    await act(async () => { runtime.retap(runtime.controller.getSnapshot().selection[0]); });
-    expect(findAll(tree, 'seatLayerConfirmPrimary')).toHaveLength(1);
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
+  it('give no choice where there is one ticket type, only what it has to say', async () => {
+    seatCardPage({ features: ['tiers'], seat: seatOf('seat-a', { tierId: 'adult', tiers: [{ ...tiers[0], buyerMessage: 'Bring your card.' }] }) });
+    const card = await mountSeatCard();
+    expect(card.has('seatLayerConfirmTiers')).toBe(false);
+    expect(card.words('seatLayerConfirmGuidance')).toBe('Bring your card.');
+    expect(card.words('seatLayerConfirmPrice')).toBe('$42');
   });
 
-  it('never raises it on a read-only picker', async () => {
-    const runtime = setup();
-    runtime.setPending(null);
-    runtime.setReadOnly(true);
-    const tree = await mount();
-    await act(async () => { runtime.retap(runtime.controller.getSnapshot().selection[0]); });
-    expect(tree.toJSON()).toBeNull();
-  });
-});
-
-describe('§3.8.6 the card is a dialog', () => {
-  it('names itself with the identity sentence and offers both answers as custom actions', async () => {
-    setup();
-    const tree = await mount();
-    const card = find(tree, 'seatLayerConfirmCard');
-    expect(card.props.accessibilityViewIsModal).toBe(true);
-    expect(card.props.accessibilityLabel).toBe('Orchestra · rowWord A · seatWord 12 · Gold · $42');
-    expect(card.props.accessibilityActions).toEqual([
-      { name: 'activate', label: 'addSeat' },
-      { name: 'cancel', label: 'cancel' },
-    ]);
+  it('take the app’s own style for the seat’s name', async () => {
+    seatCardPage();
+    const card = await mountSeatCard({ slots: { confirmCardIdentityText: { color: '#123456' } } });
+    expect(card.style('seatLayerConfirmTitle').color).toBe('#123456');
   });
 
-  it('answers both custom actions the way the buttons do', async () => {
-    const runtime = setup();
-    const tree = await mount();
-    await act(async () => { find(tree, 'seatLayerConfirmCard').props.onAccessibilityAction({ nativeEvent: { actionName: 'cancel' } }); });
-    expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 1 });
-  });
-
-  it('lands the focus on the answer the card exists to collect', async () => {
-    setup();
-    focused.length = 0;
-    await mount();
-    expect(focused).toEqual([7]);
+  it('never print how many seats are left', async () => {
+    seatCardPage({ snapshot: { categories: [{ key: 'gold', label: 'Gold', color: '#F5E663', price: 42, available: 2 }] } });
+    expect((await mountSeatCard()).texts().join(' ')).not.toMatch(/left/);
   });
 });
 
-describe('the workflow the card shares with the wide composition', () => {
-  it('confirms locally, observes once, and retires when the selection turns variable', async () => {
-    const runtime = setup(); const observed: any[] = [];
-    const tree = await mount({ onAction: (event: unknown) => observed.push(event) });
-    await act(async () => { find(tree, 'seatLayerConfirmPrimary').props.onPress(); });
-    expect(runtime.counts()).toEqual({ confirmed: 1, cancelled: 0 });
-    expect(observed).toHaveLength(1);
-    expect(observed[0]).toMatchObject({ action: 'confirm', seat: { id: 'seat-a' } });
-    runtime.update(pickerSnapshot({ selection: [{ id: 'table', label: 'table', objectType: 'table', bookingMode: 'variable' }] as never }));
-    await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard)); });
-    expect(tree.toJSON()).toBeNull();
+describe('the order of the card', () => {
+  const everything = () => seatCardPage({
+    draws: 'everywhere', features: ['tiers', 'seatView', 'venue3d'], thumbnails: true, together: true,
+    map: { buyerView: 'venue3d' },
+    seat: seatOf('seat-a', {
+      tierId: 'adult', tiers, aisle: true, entrance: 'Gate B', accessibility: ['hearing'],
+      commercial: { restrictedView: true, note: 'Behind a pillar.' },
+      seatViewConfidence: { headline: 'Built from the venue plan', reality: 'Modelled', limitations: [] },
+    }),
+    snapshot: { together: { seatId: 'seat-a', seatIds: ['seat-a'], most: 4 } },
   });
 
-  it('ignores a second press while the first is committing', async () => {
-    const runtime = setup(); const observed: string[] = [];
-    const tree = await mount({ onAction: ({ action }: { action: string }) => { observed.push(action); } });
-    const press = find(tree, 'seatLayerConfirmPrimary').props.onPress;
-    await act(async () => { press(); press(); });
-    expect(runtime.counts().confirmed).toBe(1);
-    expect(observed).toEqual(['confirm']);
+  it('is the view, the names, the notes, the ticket types, the passport, the app’s words, seats together, the answer', async () => {
+    everything();
+    const card = await mountSeatCard({ seatCard: { text: () => ['Doors at seven', 'Bags are checked.'] } });
+    const parts = [
+      'seatLayerConfirmView', 'seatLayerConfirm3dSquare', 'seatLayerConfirmIdentity', 'seatLayerConfirmSeatNotes', 'seatLayerConfirmTiers',
+      'seatLayerConfidenceTeaser', 'seatLayerConfirmOwnWords', 'seatLayerConfirmTogether', 'seatLayerConfirmPrimary', 'seatLayerConfirmCancel',
+    ];
+    expect(card.tree.root.findAll((node) => typeof node.type === 'string' && parts.includes(node.props.testID)).map((node) => node.props.testID))
+      .toEqual(parts);
+    const body = card.one('seatLayerConfirmCardBody');
+    const scrolls = parts.filter((part) => body.findAll((node) => typeof node.type === 'string' && node.props.testID === part).length > 0);
+    // The words scroll; the view, the way out and the answer never do.
+    expect(scrolls).toEqual(parts.slice(2, 8));
   });
 
-  it('uses exact cancellation and makes a stale press inert after a controller replacement', async () => {
-    const runtime = setup(); const observed: string[] = [];
-    const tree = await mount({ onAction: ({ action }: { action: string }) => { observed.push(action); } });
-    const stale = find(tree, 'seatLayerConfirmCancel').props.onPress;
-    runtime.replaceController();
-    await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard, { onAction: ({ action }: { action: string }) => { observed.push(action); } })); });
-    await act(async () => { stale(); });
-    expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 0 });
-    await act(async () => { find(tree, 'seatLayerConfirmCancel').props.onPress(); });
-    expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 1 });
-    expect(observed).toEqual(['cancel']);
-  });
-
-  it('commits an explicit tier choice before local confirmation', async () => {
-    const runtime = setup(pickerSnapshot({
-      capabilities: ['tiers'],
-      selection: [{ id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', tierId: 'adult', tiers: [{ id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20 }] }] as never,
-    }));
-    const tree = await mount();
-    await act(async () => { tree.root.findByProps({ accessibilityLabel: 'chooseChildTier' }).props.onPress(); });
-    // The dialog's own name still says what the seat costs in the chosen type.
-    expect(find(tree, 'seatLayerConfirmCard').props.accessibilityLabel).toContain('$20');
-    await act(async () => { find(tree, 'seatLayerConfirmPrimary').props.onPress(); });
-    expect(runtime.commands).toContainEqual(['tier', 'seat-a', 'child']);
-    expect(runtime.counts().confirmed).toBe(1);
-  });
-
-  it('disables every action in a read-only scope without changing card ownership', async () => {
-    const runtime = setup(pickerSnapshot({ capabilities: ['seatView', 'venue3d'] }));
-    runtime.setReadOnly(true);
-    const tree = await mount();
-    for (const node of tree.root.findAllByType('Pressable' as never)) {
-      expect(node.props.disabled).toBe(true);
+  it('draws nothing for what a seat does not have', async () => {
+    seatCardPage();
+    const card = await mountSeatCard();
+    for (const part of ['View', 'Sight', '3dSquare', 'SeatView', 'SeatNotes', 'Tiers', 'Guidance', 'OwnWords', 'Together']) {
+      expect(card.has(`seatLayerConfirm${part}`), part).toBe(false);
     }
-    expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 0 });
-  });
-
-  it('keeps 44 pt of answer without defeating a host’s own radius', async () => {
-    setup();
-    const tree = await mount({
-      style: { backgroundColor: '#123', height: 1 },
-      slots: { confirmCardPrimaryButton: { backgroundColor: '#456', borderRadius: 1, height: 1, minHeight: 1 } },
-    });
-    const primary = find(tree, 'seatLayerConfirmPrimary');
-    expect(flatten(primary.props.style).minHeight).toBe(seatLayerPickerTokens.size.minimumHitTarget);
-    const paint = primary.findAllByType('View' as never)[0]!;
-    expect(flatten(paint.props.style)).toMatchObject({ backgroundColor: '#456', borderRadius: 1 });
-  });
-
-  it('owns no external media and follows the current theme', async () => {
-    const runtime = setup();
-    const tree = await mount();
-    // Only the marks the package draws for its own buttons.
-    for (const image of tree.root.findAllByType('Image' as never)) expect(image.props.source.uri).toMatch(/^data:image\/png;base64,/);
-    const surfaced = (color: string) => tree.root.findAllByType('View' as never).some((node) =>
-      [node.props.style].flat(2).some((item: Record<string, unknown> | undefined) => item?.backgroundColor === color));
-    expect(surfaced('#fff')).toBe(true);
-    scope = { ...scope, resolvedTheme: { ...scope.resolvedTheme, colors: { ...scope.resolvedTheme.colors, surface: '#101010', text: '#f8f8f8' } } };
-    await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard)); });
-    expect(surfaced('#101010')).toBe(true);
-    expect(runtime.counts()).toEqual({ confirmed: 0, cancelled: 0 });
+    expect(card.has('seatLayerConfidenceTeaser')).toBe(false);
   });
 });
 
-describe('the seat card’s answers at any text size', () => {
-  // The ruler measures a word once, ever, so each case speaks words of its own.
-  let speaker = 0;
-  function speak() {
-    speaker += 1;
-    const base = scope.strings.translate;
-    scope = { ...scope, strings: { translate: (key: string, options?: { values?: Record<string, string> }) =>
-      ['seeItIn3D', 'addSeat', 'added'].includes(key) ? `${key} ${speaker}` : base(key, options) } };
-  }
-  // The card's words and its row, as a native layout pass reports them.
-  async function layOut(tree: ReactTestRenderer, widths: { row: number; look: number; question: number; receipt: number }) {
-    const report = (node: ReactTestInstance, width: number) =>
-      node.props.onLayout({ nativeEvent: { layout: { width, height: 20 } } });
-    const word = (start: string) => tree.root.findAll((node) =>
-      (node.type as unknown) === 'Text' && typeof node.props.onLayout === 'function' && String(node.props.children).startsWith(start))[0]!;
-    await act(async () => {
-      report(find(tree, 'seatLayerConfirmCardAnswers'), widths.row + 20);
-      report(word('seeItIn3D '), widths.look);
-      report(word('addSeat '), widths.question);
-      report(word('added '), widths.receipt);
-    });
-  }
-  const order = (tree: ReactTestRenderer) => tree.root.findAll((node) =>
-    (node.type as unknown) === 'Pressable' && /^seatLayerConfirm(3dSquare|Cancel|Primary)$/.test(String(node.props.testID)))
-    .map((node) => node.props.testID);
-  const styleOf = (tree: ReactTestRenderer, testID: string) => flatten(find(tree, testID).props.style);
-  const wordsOf = (tree: ReactTestRenderer) => find(tree, 'seatLayerConfirm3dSquare').findAllByType('Text' as never).length;
-  const { confirm3dGap, confirm3dPadX, confirmActionIconSize, minimumHitTarget } = seatLayerPickerTokens.size;
-
-  it('stands the ways out in front of the primary answer, the middle one with its words where they fit', async () => {
-    setup(pickerSnapshot({ capabilities: ['venue3d'] }));
-    speak();
-    const tree = await mount();
-    await layOut(tree, { row: 308, look: 70, question: 60, receipt: 50 });
-    expect(order(tree)).toEqual(['seatLayerConfirmCancel', 'seatLayerConfirm3dSquare', 'seatLayerConfirmPrimary']);
-    expect(wordsOf(tree)).toBe(1);
-    // One point more than the words measure: a width rounded down would cut the last of them.
-    expect(styleOf(tree, 'seatLayerConfirm3dSquare').width).toBe(70 + 1 + 2 * confirm3dPadX + confirmActionIconSize + confirm3dGap);
-    // A longer question leaves the middle answer its mark alone.
-    await layOutAgain(tree, 60);
-    expect(wordsOf(tree)).toBe(0);
-    expect(styleOf(tree, 'seatLayerConfirm3dSquare').width).toBe(minimumHitTarget);
-    expect(find(tree, 'seatLayerConfirm3dSquare').props.accessibilityLabel).toMatch(/^seeItIn3D/);
+describe('the way out', () => {
+  it('is a mark of its own in the corner, spoken as Cancel, with a whole target under the finger', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    const close = card.one('seatLayerConfirmCancel');
+    expect(close.props).toMatchObject({ accessibilityLabel: 'Cancel', accessibilityRole: 'button' });
+    expect(styleOf(close)).toMatchObject({ height: size.minimumHitTarget, position: 'absolute', width: size.minimumHitTarget });
+    expect(close.props.hitSlop).toEqual({ bottom: 2, left: 2, right: 2, top: 2 });
+    expect(close.findAllByType('Text' as never)).toHaveLength(0);
+    await card.press('seatLayerConfirmCancel');
+    await card.draw();
+    expect(page.answered).toEqual({ confirmed: 0, cancelled: 1 });
+    expect(card.up).toBe(false);
   });
 
-  // The row grows narrower under the same words.
-  async function layOutAgain(tree: ReactTestRenderer, less: number) {
-    await act(async () => {
-      find(tree, 'seatLayerConfirmCardAnswers').props.onLayout({ nativeEvent: { layout: { width: 328 - less, height: 64 } } });
-    });
-  }
-
-  it('stacks the answers where they do not fit: the primary answer on top, the others under it', async () => {
-    setup(pickerSnapshot({ capabilities: ['venue3d'] }));
-    speak();
-    const tree = await mount();
-    await layOut(tree, { row: 250, look: 120, question: 160, receipt: 50 });
-    expect(styleOf(tree, 'seatLayerConfirmCardAnswers').flexDirection).toBe('column');
-    expect(order(tree)).toEqual(['seatLayerConfirmPrimary', 'seatLayerConfirmCancel', 'seatLayerConfirm3dSquare']);
-    expect(styleOf(tree, 'seatLayerConfirm3dSquare').flexGrow).toBe(1);
+  it('is dark on a picture, and quiet beside the words', async () => {
+    const page = seatCardPage({ features: ['seatView'], photo: null, seat: seatOf('seat-a', photographed), thumbnails: true });
+    seatCardDouble.waits = true;
+    const card = await mountSeatCard();
+    const plate = () => styleOf(card.one('seatLayerConfirmCancel').findAll((node) => (node.type as unknown) === 'View')[0]!);
+    // The photograph did not come, and its frame folds.
+    expect(page.loads).toHaveLength(1);
+    expect(plate().width).toBe(36);
+    seatCardPage({ features: ['seatView'], photo: 'data:image/jpeg;base64,cGhvdG8=', seat: seatOf('seat-a', photographed), thumbnails: true });
+    const withPicture = await mountSeatCard();
+    expect(styleOf(withPicture.one('seatLayerConfirmCancel').findAll((node) => (node.type as unknown) === 'View')[0]!).backgroundColor)
+      .toMatch(/^rgba\(15, 17, 23, 0?\.\d+\)$/);
   });
 
-  it('measures the receipt too, so the row keeps its shape under the press', async () => {
-    setup(pickerSnapshot({ capabilities: ['venue3d'] }));
-    speak();
-    const tree = await mount();
-    await layOut(tree, { row: 250, look: 70, question: 50, receipt: 190 });
-    expect(order(tree)[0]).toBe('seatLayerConfirmPrimary');
-  });
-});
-
-describe('§3.8.8 the card inside the 3D venue', () => {
-  const flat = (node: ReactTestInstance) => Object.assign({}, ...[node.props.style].flat(4)) as Record<string, unknown>;
-  const confidence = {
-    headline: 'Built from the venue plan', model: 'm', reality: 'r', coverage: 'c', provenance: 'p', freshness: 'f', limitations: [],
-  };
-  const inVenue = (overrides: Partial<SeatLayerPickerSnapshot> = {}, options: Parameters<typeof setup>[1] = {}) => {
-    const page = setup(pickerSnapshot({ capabilities: ['venue3d', 'seatView'], ...overrides }), options);
-    page.setVenueTarget('seat-a');
-    return page;
-  };
-
-  it('asks there in its own, smaller dimensions', async () => {
-    inVenue();
-    const tree = await mount();
-    const size = seatLayerPickerTokens.size;
-    expect(flat(find(tree, 'seatLayerConfirmCard')).maxWidth).toBe(size.confirmCardImmersiveMaxWidth);
-    // The same face as over the map: only the room around the answers is smaller.
-    expect(find(tree, 'seatLayerConfirmPlace-0').props.children).toBe('Orchestra · rowWord A · seatWord 12');
-    expect(find(tree, 'seatLayerConfirmPrice').props.children).toBe('$42');
-    expect(flat(find(tree, 'seatLayerConfirmCardAnswers'))).toMatchObject({ paddingTop: size.confirmImmersiveBodyTop, paddingBottom: size.confirmImmersiveBodyBottom });
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
-    expect(find(tree, 'seatLayerConfirmCancel')).toBeTruthy();
-  });
-
-  it('has one row to look from the seat, and no photograph and no way into 3D', async () => {
-    const page = inVenue({ selection: [photoSeat] as never }, { thumbnails: true });
-    const tree = await mount();
-    expect(findAll(tree, 'seatLayerConfirmPhotoStrip')).toHaveLength(0);
-    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
-    const chip = tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmSeatView')[0]!;
-    // Said in full, printed short: the seat is named twice right above it.
-    expect(chip.props.accessibilityLabel).toBe('viewFromThisSeat');
-    expect(chip.findByType('Text' as never).props.children).toBe('viewFromHere');
-    // The middle answer of the row, not a row of its own.
-    expect(findAll(tree, 'seatLayerConfirmInspection')).toHaveLength(0);
-    await act(async () => { chip.props.onPress(); });
-    expect(page.commands).toContainEqual(['seatView', 'seat-a']);
-  });
-
-  it('goes for the view from the seat, and is back with the same question after it', async () => {
-    const page = inVenue();
-    const tree = await mount();
-    await act(async () => { page.mountSeatView('seat-a'); });
-    expect(findAll(tree, 'seatLayerConfirmCard')).toHaveLength(0);
-    await act(async () => { page.mountSeatView(); });
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('addSeat');
-    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 0 });
-  });
-
-  it('opens the passport where the app takes it, and says what it knows where it does not', async () => {
-    const known = { selection: [{ ...photoSeat, seatViewConfidence: confidence }] as never };
-    inVenue(known, { thumbnails: true });
-    const plain = await mount();
-    expect(findAll(plain, 'seatLayerConfirmPassport')).toHaveLength(0);
-    expect(texts(plain)).toContain('Built from the venue plan');
-    const opened = vi.fn();
-    const tree = await mount({ onSeatConfidence: opened });
-    expect(texts(tree)).not.toContain('Built from the venue plan');
-    const chip = tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmPassport')[0]!;
-    expect(chip.props.accessibilityLabel).toBe('passport');
-    await act(async () => { chip.props.onPress(); });
-    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ id: 'seat-a' }));
-    // On the open map there is no model on screen to say anything about.
-    setup(pickerSnapshot(known), { thumbnails: true });
-    expect(findAll(await mount({ onSeatConfidence: opened }), 'seatLayerConfirmPassport')).toHaveLength(0);
-  });
-
-  it('opens the venue from the map without a complaint, and stays up in it', async () => {
-    const page = setup(pickerSnapshot({ capabilities: ['venue3d'] }));
-    page.controller.setBuyerView = async () => { page.setVenueTarget(undefined); };
-    const tree = await mount();
-    await act(async () => { find(tree, 'seatLayerConfirm3dSquare').props.onPress(); });
-    await act(async () => { tree.update(React.createElement(SeatLayerConfirmCard)); });
-    expect(page.errors).toEqual([]);
-    expect(find(tree, 'seatLayerConfirmCard')).toBeTruthy();
-    expect(findAll(tree, 'seatLayerConfirm3dSquare')).toHaveLength(0);
-  });
-
-  it('asks about a seat in the cart there as well', async () => {
-    const page = inVenue();
-    page.setPending(null);
-    const tree = await mount();
-    await act(async () => { page.retap(pickerSnapshot().selection[0]); });
-    expect(find(tree, 'seatLayerConfirmPrimary').props.accessibilityLabel).toBe('removeSeat');
-    expect(flat(find(tree, 'seatLayerConfirmCard')).maxWidth).toBe(seatLayerPickerTokens.size.confirmCardImmersiveMaxWidth);
-    await act(async () => { find(tree, 'seatLayerConfirmPrimary').props.onPress(); });
-    expect(page.commands).toContainEqual(['removeCartLine', 'inventory-a']);
-  });
-});
-
-describe('§3.8.5 a tap beside the card', () => {
-  async function beside(props: Record<string, unknown> = {}) {
-    const holder: { current: (() => void) | undefined } = { current: undefined };
-    let tree!: ReactTestRenderer;
-    await act(async () => {
-      tree = create(React.createElement(SeatLayerPickerOutsideAnswerContext.Provider, { value: holder },
-        React.createElement(SeatLayerConfirmCard, props)));
-    });
-    return { tree, tap: () => act(async () => { holder.current?.(); }) };
-  }
-
-  it('gives an added seat back, once', async () => {
-    const page = setup();
+  it('takes a press beside the card for itself, once', async () => {
+    const page = seatCardPage();
     const onAction = vi.fn();
-    const { tap } = await beside({ onAction });
-    await tap();
-    await tap();
-    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 1 });
+    const holder: { current: (() => void) | undefined } = { current: undefined };
+    const element = () => React.createElement(SeatLayerPickerOutsideAnswerContext.Provider, { value: holder }, React.createElement(SeatLayerConfirmCard, { onAction }));
+    const card = seatCardOf(await mountElement(element()), element);
+    await card.act(() => { holder.current?.(); holder.current?.(); });
+    expect(page.answered).toEqual({ confirmed: 0, cancelled: 1 });
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'cancel' }));
+    // A seat of the cart stays where it is.
+    await card.act(() => page.retap());
+    expect(card.up).toBe(true);
+    await card.act(() => holder.current?.());
+    expect(card.up).toBe(false);
+    expect(page.asked('removeCartLine')).toEqual([]);
+  });
+});
+
+describe('the seat the card asks about', () => {
+  it('is marked on the map while the card is up', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    expect(page.commands).toEqual([['focus', 'seat-a']]);
+    await card.press('seatLayerConfirmCancel');
+    await card.draw();
+    expect(page.commands).toEqual([['focus', 'seat-a'], ['focus', null]]);
   });
 
-  it('leaves a seat of the cart where it is', async () => {
-    const page = setup();
-    page.setPending(null);
-    const { tree, tap } = await beside();
-    await act(async () => { page.retap(pickerSnapshot().selection[0]); });
-    expect(findAll(tree, 'seatLayerConfirmCard').length).toBeGreaterThan(0);
-    await tap();
-    expect(findAll(tree, 'seatLayerConfirmCard')).toHaveLength(0);
-    expect(page.commands.filter(([name]) => name === 'removeCartLine')).toEqual([]);
-    expect(page.counts()).toEqual({ confirmed: 0, cancelled: 0 });
+  it.each(['booked', 'blocked', 'held'])('is not asked about where it is %s', async (status) => {
+    seatCardPage({ seat: seatOf('seat-a', { status }) });
+    expect((await mountSeatCard()).up).toBe(false);
+  });
+});
+
+describe('the same card asks whether to remove a seat', () => {
+  const asks = async (seat = seatOf('seat-a'), props: Raw = {}, options: Raw = {}) => {
+    const page = seatCardPage({ seat, ...options });
+    page.set({ pendingSeat: null });
+    const card = await mountSeatCard(props);
+    expect(card.up).toBe(false);
+    await card.act(() => page.retap(seat));
+    return { card, page };
+  };
+
+  it('in the same lines, with a quiet answer that is not red', async () => {
+    const { card, page } = await asks(seatOf('seat-a', { tierId: 'adult', tiers, aisle: true }));
+    expect(card.texts()).toEqual(['Orchestra · Gold · Adult', 'Row D, seat 3', '$42', 'Aisle seat', 'Remove seat']);
+    const button = card.style('seatLayerConfirmPrimary');
+    expect(button.backgroundColor).not.toBe(page.theme.accent);
+    expect(button.backgroundColor).toBe(styleOf(card.one('seatLayerConfirmCancel').findAll((node) => (node.type as unknown) === 'View')[0]!).backgroundColor);
+    expect(styleOf(card.one('seatLayerConfirmPrimary').findByType('Text' as never)).color).toBe(page.theme.text);
+  });
+
+  it('and takes the seat out the way the cart does', async () => {
+    const actions: string[] = [];
+    const { card, page } = await asks(undefined, { onAction: (event: { action: string }) => actions.push(event.action) });
+    await card.press('seatLayerConfirmPrimary');
+    await card.draw();
+    expect(page.commands).toEqual([['focus', 'seat-a'], ['removeCartLine', 'label-seat-a'], ['focus', null]]);
+    expect(actions).toEqual(['confirm']);
+    expect(page.cues).toEqual(['cardArrived', 'ticketRemoved']);
+    expect(card.up).toBe(false);
+  });
+
+  it('naming the party of a party table', async () => {
+    const { card } = await asks(seatOf('seat-a', {
+      objectType: 'table', bookingMode: 'variable', rowLabel: 'T3', seatNumber: undefined, minOccupancy: 2, maxOccupancy: 6, capacity: 6, quantity: 3,
+    }));
+    expect(card.texts().slice(0, 2)).toEqual(['Orchestra · Gold · Guests 3', 'Table T3']);
+  });
+
+  it('and keeps the seat where the buyer closes it', async () => {
+    const { card, page } = await asks();
+    await card.press('seatLayerConfirmCancel');
+    expect(page.asked('removeCartLine')).toEqual([]);
+    expect(card.up).toBe(false);
+  });
+
+  it('but not while a seat waits to be added, nor in a picker that is only read', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    await card.act(() => page.retap());
+    expect(card.words('seatLayerConfirmPrimary')).toBe('Add seat');
+    page.set({ pendingSeat: null, readOnly: true });
+    await card.draw();
+    await card.act(() => page.retap());
+    expect(card.up).toBe(false);
+  });
+});
+
+describe('the card is one dialog', () => {
+  it('named with one sentence, with both answers as actions', async () => {
+    seatCardPage();
+    const card = await mountSeatCard();
+    expect(card.one('seatLayerConfirmCard').props).toMatchObject({
+      accessibilityActions: [{ name: 'activate', label: 'Add seat' }, { name: 'cancel', label: 'Cancel' }],
+      accessibilityLabel: 'Row D, seat 3 · Orchestra · Gold · $42', accessibilityViewIsModal: true, role: 'dialog',
+    });
+    expect(seatCardDouble.said).toEqual(['Row D, seat 3 · Orchestra · Gold · $42']);
+  });
+
+  it('that puts the focus on the answer it is there for', async () => {
+    seatCardPage();
+    const card = await mountSeatCard();
+    expect(seatCardDouble.focused).toBe(1);
+    await card.draw();
+    expect(seatCardDouble.focused).toBe(1);
+  });
+
+  it.each([['activate', { confirmed: 1, cancelled: 0 }], ['cancel', { confirmed: 0, cancelled: 1 }]])(
+    'whose %s does what the button does', async (actionName, answered) => {
+      const page = seatCardPage();
+      const card = await mountSeatCard();
+      await card.act(() => card.one('seatLayerConfirmCard').props.onAccessibilityAction({ nativeEvent: { actionName } }));
+      expect(page.answered).toEqual(answered);
+    });
+});
+
+describe('an answer', () => {
+  it('adds the seat, tells the app once, and takes the card away', async () => {
+    const page = seatCardPage();
+    const seen: Raw[] = [];
+    const card = await mountSeatCard({ onAction: (event: Raw) => { seen.push(event); } });
+    await card.act(() => { const { onPress } = card.one('seatLayerConfirmPrimary').props; onPress(); onPress(); });
+    expect(page.answered).toEqual({ confirmed: 1, cancelled: 0 });
+    expect(seen).toMatchObject([{ action: 'confirm', seat: { id: 'seat-a', price: 42 } }]);
+    expect(card.up).toBe(false);
+  });
+
+  it.each([['Primary', 'seatConfirmed'], ['Cancel', 'cardCancelled']])('is felt: the card, then %s', async (button, cue) => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    await card.press(`seatLayerConfirm${button}`);
+    expect(page.cues).toEqual(['cardArrived', cue]);
+  });
+
+  it('says "Added" with a tick before the card goes, and only then', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    expect(card.has('seatLayerConfirmTick')).toBe(false);
+    seatCardDouble.waits = true;
+    seatCardDouble.started.length = 0;
+    await card.press('seatLayerConfirmPrimary');
+    await card.draw();
+    // The cart has the seat already; the card stays for the press to be seen.
+    expect(page.answered.confirmed).toBe(1);
+    expect(card.words('seatLayerConfirmPrimary')).toBe('Added');
+    expect(card.has('seatLayerConfirmTick')).toBe(true);
+    const { exit, pressSweep } = seatLayerPickerTokens.motion.duration;
+    expect(seatCardDouble.started[0]).toEqual({ delay: 0, duration: pressSweep, toValue: 1 });
+    const leaves = last(seatCardDouble.started);
+    expect(leaves).toMatchObject({ duration: exit, toValue: 0 });
+    expect(leaves.delay).toBeGreaterThan(pressSweep - 50);
+    // It cannot be pressed on its way out.
+    expect(card.one('seatLayerConfirmCard').props.pointerEvents).toBe('none');
+    await card.act(() => { for (const end of seatCardDouble.waiting) end(); });
+    expect(card.up).toBe(false);
+  });
+
+  it('waits for nothing where the buyer asked for less movement', async () => {
+    seatCardDouble.reduced = true;
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    await card.draw();
+    seatCardDouble.started.length = 0;
+    seatCardDouble.waits = true;
+    await card.press('seatLayerConfirmPrimary');
+    await card.draw();
+    expect(page.answered.confirmed).toBe(1);
+    expect(card.up).toBe(false);
+    expect(seatCardDouble.started).toEqual([]);
+  });
+
+  it('sets the chosen ticket type first, and names the seat in it', async () => {
+    const page = seatCardPage({ features: ['tiers'], seat: seatOf('seat-a', { tierId: 'adult', tiers }) });
+    const seen: Raw[] = [];
+    const card = await mountSeatCard({ onAction: (event: Raw) => { seen.push(event); } });
+    await card.act(() => card.one('seatLayerConfirmTiers').findAll((node) => (node.type as unknown) === 'Pressable')[1]!.props.onPress());
+    await card.press('seatLayerConfirmPrimary');
+    expect(page.asked('tier')).toEqual([['tier', 'seat-a', 'child']]);
+    expect(page.answered.confirmed).toBe(1);
+    expect(seen).toMatchObject([{ action: 'confirm', seat: { price: 20, tierId: 'child' } }]);
+  });
+
+  it('is no answer from a card of another controller', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    const stale = card.one('seatLayerConfirmCancel').props.onPress;
+    page.set({ controller: { ...page.controller } });
+    await card.draw();
+    await card.act(() => stale());
+    expect(page.answered.cancelled).toBe(0);
+    await card.press('seatLayerConfirmCancel');
+    expect(page.answered.cancelled).toBe(1);
+  });
+
+  it('cannot be given in a picker that is only read, or busy', async () => {
+    for (const state of [{ readOnly: true }, { isBusy: true }]) {
+      const page = seatCardPage({ features: ['tiers', 'seatView', 'venue3d'], seat: seatOf('seat-a', { tierId: 'adult', tiers }) });
+      page.set(state);
+      const card = await mountSeatCard();
+      const buttons = card.tree.root.findAll((node) => (node.type as unknown) === 'Pressable');
+      expect(buttons.length).toBeGreaterThan(3);
+      for (const button of buttons) expect(button.props.disabled, button.props.testID).toBe(true);
+    }
+  });
+
+  it('is gone with the question where the page takes the seat away', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard();
+    page.says({ selection: [] });
+    await card.draw();
+    expect(card.up).toBe(false);
+  });
+});
+
+describe('the card’s own box', () => {
+  it('casts its shadow from a view that does not clip', async () => {
+    seatCardPage();
+    const surface = (await mountSeatCard()).style('seatLayerConfirmCardSurface');
+    expect(surface.shadowRadius).toBeGreaterThan(0);
+    expect(surface.overflow).toBeUndefined();
+    expect(surface.maxWidth).toBe(size.confirmCardMaxWidth);
+  });
+
+  it('keeps clear of what is beside the screen in a layout of the app’s own', async () => {
+    seatCardPage();
+    const card = await mountSeatCard({ safeAreaInsets: { left: 40, right: 0 } });
+    expect(card.style('seatLayerConfirmCard')).toMatchObject({ paddingLeft: 40 + size.confirmCardGutter, paddingRight: size.confirmCardGutter });
+  });
+
+  it('tells the layout how much of the map it covers', async () => {
+    seatCardPage();
+    const bands: number[] = [];
+    const card = await mountSeatCard({ onBandChange: (band: number) => bands.push(band) });
+    await card.lay('seatLayerConfirmCard', { height: 200 });
+    expect(bands).toEqual([200 + size.confirmCardRestInset]);
+  });
+
+  it('follows the theme, and takes the app’s own paint without losing its target', async () => {
+    const page = seatCardPage();
+    const card = await mountSeatCard({
+      slots: { confirmCardPrimaryButton: { backgroundColor: '#456', borderRadius: 1, height: 1, minHeight: 1 } },
+      style: { backgroundColor: '#123', height: 1 },
+    });
+    expect(card.style('seatLayerConfirmPrimary')).toMatchObject({ backgroundColor: '#456', borderRadius: 1 });
+    expect(card.style('seatLayerConfirmPrimary').minHeight).toBeGreaterThanOrEqual(size.minimumHitTarget);
+    expect(card.style('seatLayerConfirmCardSurface').backgroundColor).toBe('#123');
+    const { resolvedTheme } = seatCardDouble.scope;
+    page.set({ resolvedTheme: { ...resolvedTheme, colors: { ...resolvedTheme.colors, surface: '#101010', text: '#f8f8f8' } } });
+    await card.draw({});
+    expect(card.style('seatLayerConfirmCardSurface').backgroundColor).toBe('#101010');
+    expect(card.style('seatLayerConfirmTitle').color).toBe('#f8f8f8');
+  });
+
+  it('grows its words with the text size up to the card’s own limit', async () => {
+    seatCardPage({ features: ['tiers'], seat: seatOf('seat-a', { tierId: 'adult', tiers, aisle: true }) });
+    const card = await mountSeatCard();
+    const drawn = card.tree.root.findAll((node) => (node.type as unknown) === 'Text');
+    expect(drawn.length).toBeGreaterThan(6);
+    for (const text of drawn) expect(text.props.maxFontSizeMultiplier).toBe(type.scaleClamp.card);
+  });
+});
+
+describe('the card inside the 3D venue', () => {
+  it('asks the same question in the same lines', async () => {
+    seatCardPage({ features: ['venue3d', 'seatView'], map: { buyerView: 'venue3d', view3DTargetSeatId: 'seat-a' } });
+    const card = await mountSeatCard();
+    expect(card.texts()).toEqual(['Orchestra · Gold', 'Row D, seat 3', '$42', 'View from here', 'Add seat']);
+  });
+
+  it('offers to look around the seat, and the view from it once the buyer is there', async () => {
+    const page = seatCardPage({ features: ['venue3d', 'seatView'], map: { buyerView: 'venue3d' } });
+    const card = await mountSeatCard();
+    expect([card.has('seatLayerConfirm3dSquare'), card.has('seatLayerConfirmSeatView')]).toEqual([true, false]);
+    await card.press('seatLayerConfirm3dSquare');
+    expect(page.asked('venue3d')).toEqual([['venue3d', 'seat-a']]);
+    page.says({ map: { buyerView: 'venue3d', view3DTargetSeatId: 'seat-a' } });
+    await card.draw();
+    expect([card.has('seatLayerConfirm3dSquare'), card.has('seatLayerConfirmSeatView')]).toEqual([false, true]);
+    // Said in full, printed short.
+    expect(card.one('seatLayerConfirmSeatView').props.accessibilityLabel).toBe('View from this seat');
+    await card.press('seatLayerConfirmSeatView');
+    expect(page.asked('seatView')).toEqual([['seatView', 'seat-a']]);
+  });
+
+  it('goes for the view from the seat, and is back with the same answers after it', async () => {
+    const page = seatCardPage({ features: ['venue3d', 'seatView', 'tiers'], map: { buyerView: 'venue3d' }, seat: seatOf('seat-a', { tierId: 'adult', tiers }) });
+    const card = await mountSeatCard();
+    await card.act(() => card.one('seatLayerConfirmTiers').findAll((node) => (node.type as unknown) === 'Pressable')[1]!.props.onPress());
+    await card.act(() => page.covers('seat-a'));
+    expect(card.up).toBe(false);
+    await card.act(() => page.covers());
+    expect(card.words('seatLayerConfirmPrice')).toBe('$20');
+    expect(page.answered).toEqual({ confirmed: 0, cancelled: 0 });
+  });
+
+  it('opens from the map without a complaint, and stays up in the scene', async () => {
+    const page = seatCardPage({ features: ['venue3d'] });
+    const card = await mountSeatCard();
+    expect(card.one('seatLayerConfirm3dSquare').props.accessibilityLabel).toBe('Look around');
+    await card.press('seatLayerConfirm3dSquare');
+    await card.draw();
+    expect(page.errors).toEqual([]);
+    expect(card.up).toBe(true);
+  });
+
+  it('has the passport where the page knows what the scene is based on', async () => {
+    const seat = seatOf('seat-a', { seatViewConfidence: { headline: 'Built from the venue plan', reality: 'Modelled', limitations: [] } });
+    const scene = { features: ['venue3d'], map: { buyerView: 'venue3d' }, seat, thumbnails: true };
+    seatCardPage(scene);
+    const plain = await mountSeatCard();
+    expect(plain.words('seatLayerConfidenceTeaser')).toBe('Built from the venue planModelled');
+    expect(plain.one('seatLayerConfidenceTeaser').props.onPress).toBeUndefined();
+    const opened = vi.fn();
+    const card = await mountSeatCard({ onSeatConfidence: opened });
+    await card.press('seatLayerConfidenceTeaser');
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ id: 'seat-a' }));
+    // On the open map there is no scene to say anything about.
+    seatCardPage({ ...scene, map: { buyerView: 'map' } });
+    expect((await mountSeatCard({ onSeatConfidence: opened })).has('seatLayerConfidenceTeaser')).toBe(false);
   });
 });

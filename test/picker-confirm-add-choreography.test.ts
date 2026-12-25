@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('react-native', () => ({
-  AccessibilityInfo: { addEventListener: () => ({ remove: () => undefined }) },
-  StyleSheet: { create: <T,>(value: T) => value, absoluteFill: {}, hairlineWidth: 1 },
-  View: 'View',
-}));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
+
+import {
+  useSeatLayerPickerConfirmAddChoreography, type SeatLayerPickerConfirmAddChoreography,
+} from '../src/picker/confirmAddChoreography';
 import {
   seatLayerPickerConfirmAddInitial, seatLayerPickerConfirmAddReduce,
   seatLayerPickerConfirmMotionPlan, seatLayerPickerConfirmSwellMs,
@@ -60,3 +63,66 @@ describe('§3.8.4/§3.9 the add choreography, one thing at a time', () => {
   });
 });
 
+describe('the choreography around the card that was answered', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const { bump, pressSweep } = seatLayerPickerTokens.motion.duration;
+  const { confirmFlight } = seatLayerPickerTokens.motion.durationOutsideBudget;
+  const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+  async function mount() {
+    let now!: SeatLayerPickerConfirmAddChoreography;
+    const Probe = ({ card, session }: { card: boolean; session: number }) => { now = useSeatLayerPickerConfirmAddChoreography(card, session); return null; };
+    let tree!: ReactTestRenderer;
+    await act(async () => { tree = create(React.createElement(Probe, { card: true, session: 1 })); });
+    return {
+      draw: (card: boolean, session = 1) => act(async () => { tree.update(React.createElement(Probe, { card, session })); }),
+      says: (kind: 'press' | 'landed' | 'dismissed') => act(async () => { now.advance({ kind }); }),
+      get stage() { return now.stage.stage; },
+      get held() { return now.stage.liftHeld; },
+    };
+  }
+
+  it('keeps the map in its place until the chip has landed, though the card is long gone', async () => {
+    const add = await mount();
+    await add.says('press');
+    await add.draw(false);
+    await tick(pressSweep + confirmFlight);
+    expect([add.stage, add.held]).toEqual(['flying', true]);
+    await add.says('landed');
+    expect([add.stage, add.held]).toEqual(['landed', true]);
+    await tick(bump);
+    expect([add.stage, add.held]).toEqual(['released', false]);
+  });
+
+  it('has a landing for every add, not for the first alone', async () => {
+    const add = await mount();
+    for (let round = 0; round < 2; round += 1) {
+      await add.draw(true);
+      await add.says('press');
+      await add.draw(false);
+      expect(add.stage).toBe('flying');
+      await add.says('landed');
+      expect(add.stage).toBe('landed');
+      await tick(bump);
+      expect(add.stage).toBe('released');
+    }
+  });
+
+  it('lets the map go where no chip ever lands', async () => {
+    const add = await mount();
+    await add.says('press');
+    await add.draw(false);
+    await tick(pressSweep + confirmFlight + 399);
+    expect(add.held).toBe(true);
+    await tick(1);
+    expect([add.stage, add.held]).toEqual(['released', false]);
+  });
+
+  it('is over with the session it belongs to', async () => {
+    const add = await mount();
+    await add.says('press');
+    await add.draw(true, 2);
+    expect(add.held).toBe(false);
+  });
+});

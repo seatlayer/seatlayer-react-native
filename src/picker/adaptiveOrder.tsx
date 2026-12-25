@@ -16,15 +16,23 @@ import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
 export function ordered(
   rung: SeatLayerPickerReadingRung,
   child: React.ReactNode,
-  options?: Readonly<{ suffix?: string; overlay?: boolean; hidden?: boolean; shrinks?: boolean; fills?: boolean }>,
+  options?: Readonly<{
+    suffix?: string; overlay?: boolean; hidden?: boolean; shrinks?: boolean; fills?: boolean;
+    /** Out of sight, and still read out. */
+    veiled?: boolean;
+    /** Nothing in it can be pressed while a card asks. */
+    waits?: boolean;
+    dimmed?: boolean;
+  }>,
 ): React.ReactElement | null {
   if (child === null || child === undefined || child === false) return null;
   const nativeID = seatLayerPickerReadingOrderId(rung, options?.suffix);
   if (options?.overlay === true) {
-    return <View collapsable={false} nativeID={nativeID} pointerEvents="box-none" style={styles.phoneOverlays} {...underDialog(options.hidden)}>{child}</View>;
+    return <View collapsable={false} nativeID={nativeID} pointerEvents={options.veiled === true ? 'none' : 'box-none'} style={options.veiled === true ? styles.veiled : styles.phoneOverlays} {...underDialog(options.hidden)}>{child}</View>;
   }
-  const style = options?.fills === true ? styles.fills : options?.shrinks === true ? styles.shrinks : undefined;
-  return <View collapsable={false} nativeID={nativeID} style={style} {...underDialog(options?.hidden)}>{child}</View>;
+  const box = options?.fills === true ? styles.fills : options?.shrinks === true ? styles.shrinks : undefined;
+  const style = options?.dimmed === true ? [box, styles.waiting] : box;
+  return <View collapsable={false} nativeID={nativeID} pointerEvents={options?.waits === true ? 'none' : 'auto'} style={style} {...underDialog(options?.hidden)}>{child}</View>;
 }
 
 /**

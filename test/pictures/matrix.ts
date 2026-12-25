@@ -41,11 +41,16 @@ export const sideways: readonly Screen[] = [
 
 const tablet: Screen = { name: '1024x1366', width: 1024, height: 1366, top: 24, bottom: 20 };
 
+/** The seat card: with a view, with seats together, with all it can say, in 3D, and for a seat in the cart. */
+export const seatCards = ['seat-card', 'seats-together', 'seat-card-full', 'seat-card-3d', 'remove-card'] as const satisfies
+  readonly SeatLayerVisualFixtureScenario[];
+
 const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'overview',
   'section',
   'floors',
   'confirmation',
+  ...seatCards,
   'cart-peek',
   'cart-expanded',
   'cart-dense',
@@ -74,7 +79,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
 function cells(
   screens: readonly Screen[],
   texts: readonly Cell['text'][],
-  options: Readonly<{ mode?: Cell['mode']; rtl?: boolean; levels?: boolean; only?: Cell['scenario'][] }> = {},
+  options: Readonly<{ mode?: Cell['mode']; rtl?: boolean; levels?: boolean; only?: readonly Cell['scenario'][] }> = {},
 ): Cell[] {
   return screens.flatMap((screen) =>
     texts.flatMap((text) =>
@@ -116,6 +121,14 @@ export const pictureCells: readonly Cell[] = [
   ...cells(sideways, [1], { only: ['notes-card'] }),
   ...cells(pick('390'), [1], { rtl: true, only: main }),
   ...cells(sideways, [1], { only: ['overview', 'confirmation', 'table-card', 'cart-expanded'] }),
+  ...cells(pick('390'), [1], { only: [...seatCards, 'suite-card'] }),
+  ...cells(pick('390'), [1], { mode: 'dark', only: ['seats-together', 'seat-card-full', 'seat-card-3d'] }),
+  ...cells(pick('390'), [1], { rtl: true, only: ['seats-together', 'seat-card-full'] }),
+  ...cells(pick('320'), [1, 2], { only: ['seats-together', 'seat-card-full'] }),
+  ...cells(pick('390'), [2], { only: ['seats-together', 'seat-card-full'] }),
+  ...cells(pick('844x390'), [1], { only: ['seats-together'] }),
+  ...cells([tablet], [1], { only: ['seats-together', 'seat-card-3d'] }),
+  ...cells([tablet], [1], { mode: 'dark', only: ['seat-card-full'] }),
   ...cells([tablet], [1], { only: ['overview', 'cart-expanded'] }),
   ...cells([...pick('390'), tablet], [1], { only: ['offer'] }),
   ...cells([...pick('390'), tablet], [1], { mode: 'dark', only: ['offer'] }),

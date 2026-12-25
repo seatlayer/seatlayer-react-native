@@ -41,6 +41,7 @@ import {
   type SeatLayerSeatView,
 } from './models';
 import { decodeSeatLayerPriceOffer, decodeSeatLayerTicketOffer } from './offer';
+import { decodeSeatLayerSeatsTogether } from './seatsTogether';
 import { decodeSeatLayerCategorySuites, decodeSeatLayerPickerSuite, type SeatLayerPickerSuite } from './suites';
 import { decodeSeatLayerWaitingLine } from './waitingLine';
 
@@ -453,6 +454,7 @@ export function decodeSeatLayerPickerSnapshot(
       entry !== undefined
     )
     .map(freeze);
+  const together = decodeSeatLayerSeatsTogether(selection?.together);
   const selectionValidity = decodeSelectionValidity(selection?.validity);
   const activeFloorId = asString(map?.activeFloorId) ?? asString(map?.floorId);
   const targetSeatId = asString(map?.view3dTargetSeatId);
@@ -567,6 +569,7 @@ export function decodeSeatLayerPickerSnapshot(
       ...(viewportInsets === undefined ? {} : { viewportInsets }),
     },
     selection: seats,
+    ...(together === undefined ? {} : { together }),
     ...(selectionValidity === undefined ? {} : { selectionValidity }),
     maxSelection: asInteger(selection?.maxSelection) ?? 10,
     // The runtime's own count and total describe the lines IT reported; once

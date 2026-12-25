@@ -1,15 +1,11 @@
 import { seatLayerPickerTokens } from './tokens.g';
 
 /**
- * §3.8.4 — the seat card's moments, and the order they are allowed in.
+ * §3.8.4 — the seat card's moments, and how long each one takes.
  *
- * The ordering is the part a buyer can feel and a port can get wrong, so it
- * lives here as a plain state machine rather than inside the view: the cart,
- * the totals and every snapshot-derived surface update on the PRESS TICK, and
- * only the card's departure is sequenced behind the sweep.
+ * The cart, the totals and every snapshot-derived surface update on the PRESS
+ * TICK, and only the card's departure is sequenced behind the sweep.
  */
-
-export type SeatLayerPickerConfirmPhase = 'entering' | 'resting' | 'committing' | 'leaving';
 
 export interface SeatLayerPickerConfirmMotionPlan {
   /** How long the card's entrance runs; 0 under reduced motion. */
@@ -18,26 +14,16 @@ export interface SeatLayerPickerConfirmMotionPlan {
   readonly pressSweepMs: number;
   /** How long the card's exit runs; 0 under reduced motion. */
   readonly exitMs: number;
-  /** When the invitation's one sweep starts, or `undefined` for never. */
-  readonly inviteDelayMs?: number;
-  readonly inviteSweepMs?: number;
-  /** When the repeating breathe starts, or `undefined` for never. */
-  readonly inviteBreatheDelayMs?: number;
-  readonly inviteBreatheMs?: number;
   /** Whether a chip flies from the card to the cart at all. */
   readonly flight: boolean;
   readonly flightMs: number;
 }
 
 /**
- * Under reduced motion the invitation never starts, the sweep and tick do not
- * play, the flight chip is not created at all, and the card departs on the
- * press without waiting. A card that takes a seat back has no invitation
- * either: nothing invites a buyer to remove a seat.
+ * Under reduced motion the sweep and tick do not play, the flight chip is not
+ * created at all, and the card departs on the press without waiting.
  */
-export function seatLayerPickerConfirmMotionPlan(
-  reducedMotion: boolean, removing = false,
-): SeatLayerPickerConfirmMotionPlan {
+export function seatLayerPickerConfirmMotionPlan(reducedMotion: boolean): SeatLayerPickerConfirmMotionPlan {
   const motion = seatLayerPickerTokens.motion;
   if (reducedMotion) {
     return Object.freeze({ enterMs: 0, pressSweepMs: 0, exitMs: 0, flight: false, flightMs: 0 });
@@ -46,86 +32,9 @@ export function seatLayerPickerConfirmMotionPlan(
     enterMs: motion.duration.cardEnter,
     pressSweepMs: motion.duration.pressSweep,
     exitMs: motion.duration.exit,
-    ...(removing ? {} : {
-      inviteDelayMs: motion.durationOutsideBudget.inviteDelay,
-      inviteSweepMs: motion.durationOutsideBudget.inviteSweep,
-      inviteBreatheDelayMs: motion.durationOutsideBudget.inviteBreatheDelay,
-      inviteBreatheMs: motion.durationOutsideBudget.inviteBreathe,
-    }),
     flight: true,
     flightMs: motion.durationOutsideBudget.confirmFlight,
   });
-}
-
-export type SeatLayerPickerConfirmMotionEvent =
-  | { readonly kind: 'entered' }
-  /** Any touch or key anywhere on the card, or focus on the primary button. */
-  | { readonly kind: 'engaged' }
-  | { readonly kind: 'press' }
-  | { readonly kind: 'swept' }
-  | { readonly kind: 'dismissed' };
-
-export interface SeatLayerPickerConfirmMotionState {
-  readonly phase: SeatLayerPickerConfirmPhase;
-  /** Whether the invitation may still be played. */
-  readonly inviting: boolean;
-  /** Whether the answer has been committed to the cart yet. */
-  readonly committed: boolean;
-  /** Whether the primary now reads `strings.added`. */
-  readonly answered: boolean;
-}
-
-export function seatLayerPickerConfirmMotionInitial(
-  plan: SeatLayerPickerConfirmMotionPlan,
-): SeatLayerPickerConfirmMotionState {
-  return Object.freeze({
-    phase: plan.enterMs > 0 ? 'entering' : 'resting',
-    inviting: plan.inviteDelayMs !== undefined,
-    committed: false,
-    answered: false,
-  });
-}
-
-/**
- * The one legal move for each event.
- *
- * The button locks on the press without losing focus, and a second press while
- * it is committing is ignored.
- */
-export function seatLayerPickerConfirmMotionReduce(
-  state: SeatLayerPickerConfirmMotionState,
-  event: SeatLayerPickerConfirmMotionEvent,
-  plan: SeatLayerPickerConfirmMotionPlan,
-): SeatLayerPickerConfirmMotionState {
-  switch (event.kind) {
-    case 'entered':
-      return state.phase === 'entering' ? Object.freeze({ ...state, phase: 'resting' }) : state;
-    case 'engaged':
-      return state.inviting ? Object.freeze({ ...state, inviting: false }) : state;
-    case 'press': {
-      if (state.phase === 'committing' || state.phase === 'leaving') return state;
-      // The cart, the totals and every snapshot-derived surface update here;
-      // only the departure is sequenced behind the sweep.
-      const committed = Object.freeze({
-        phase: plan.pressSweepMs > 0 ? 'committing' as const : 'leaving' as const,
-        inviting: false,
-        committed: true,
-        answered: true,
-      });
-      return committed;
-    }
-    case 'swept':
-      return state.phase === 'committing' ? Object.freeze({ ...state, phase: 'leaving' }) : state;
-    case 'dismissed':
-      return state.phase === 'leaving' ? state : Object.freeze({ ...state, inviting: false, phase: 'leaving' });
-    default:
-      return state;
-  }
-}
-
-/** Whether a press may still be accepted at all. */
-export function seatLayerPickerConfirmAcceptsPress(state: SeatLayerPickerConfirmMotionState): boolean {
-  return state.phase !== 'committing' && state.phase !== 'leaving';
 }
 
 /**
@@ -138,9 +47,9 @@ export function seatLayerPickerConfirmAcceptsPress(state: SeatLayerPickerConfirm
  *
  * The order is now fixed, and it is one thing at a time:
  *
- *  1. **press** — the answer commits (see the reducer above: the cart, the
- *     totals and every snapshot-derived surface still update on the press
- *     tick). The chip is launched from the seat and the map KEEPS its lift.
+ *  1. **press** — the answer commits (the cart, the totals and every
+ *     snapshot-derived surface update on the press tick). The chip leaves the
+ *     card once the press sweep has run, and the map KEEPS its lift.
  *  2. **landed** — the chip reaches the foot's total line. Only now does the
  *     count-and-total block swell {@link seatLayerPickerConfirmSwellScale} with
  *     an accent blink, over `motion.duration.bump`.
@@ -200,7 +109,8 @@ export function seatLayerPickerConfirmAddReduce(
 ): SeatLayerPickerConfirmAddState {
   switch (event.kind) {
     case 'press':
-      if (state.stage !== 'idle') return state;
+      // Once for all the seats of one press, and again for the next card.
+      if (state.stage === 'flying') return state;
       // No chip means nothing to wait for: the map goes back on the press.
       return plan.flight
         ? Object.freeze({ stage: 'flying' as const, liftHeld: true, swelling: false })

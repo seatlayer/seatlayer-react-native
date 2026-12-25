@@ -22,7 +22,9 @@ export function projectSeatLayerCartSheet(
   snapshot: SeatLayerPickerSnapshot | undefined,
   pending: SeatLayerSelectedSeatLike | null,
 ): SeatLayerCartSheetProjection {
-  const confirmed = projectConfirmedCart(snapshot?.cartLines ?? [], pending ?? undefined);
+  const confirmed = projectConfirmedCart(
+    snapshot?.cartLines ?? [], pending ?? undefined, snapshot?.together,
+  );
   return Object.freeze({
     confirmed,
     totals: cartTotals(snapshot, confirmed.items),

@@ -9,7 +9,7 @@ describe('picker font weight', () => {
     expect(seatLayerPickerFontWeight(700)).toBe('700');
     // The off-hundred design weights, and the weights the reference picks.
     expect(seatLayerPickerFontWeight(seatLayerPickerTokens.type.peekFromPrice.weight)).toBe('800');
-    expect(seatLayerPickerFontWeight(seatLayerPickerTokens.type.noteTitleCompact.weight)).toBe('700');
+    expect(seatLayerPickerFontWeight(651)).toBe('700');
     expect(seatLayerPickerFontWeight(851)).toBe('900');
   });
 

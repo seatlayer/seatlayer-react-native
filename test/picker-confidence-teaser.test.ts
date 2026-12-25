@@ -1,19 +1,12 @@
 import React from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock('react-native', () => ({
-  I18nManager: { isRTL: false }, Pressable: 'Pressable', Text: 'Text', View: 'View',
-  StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1 },
-}));
+vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
 
-import {
-  ConfidenceTeaser,
-  seatLayerPickerConfidenceDetail,
-  seatLayerPickerConfidenceTeaserGround,
-} from '../src/picker/confidenceTeaser';
+import { ConfidenceTeaser, seatLayerPickerConfidenceDetail } from '../src/picker/confidenceTeaser';
 import { seatLayerPickerContrastRatio } from '../src/picker/confirmCardIdentity';
 import type { SeatLayerPickerSeatConfidence } from '../src/picker/models';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
@@ -39,65 +32,56 @@ const teaser = (props: Partial<Parameters<typeof ConfidenceTeaser>[0]> = {}) =>
     confidence: confidence(), theme, passportLabel: 'Passport', ...props,
   }));
 
-describe('§3.8.7 the confidence teaser', () => {
-  it('prints the headline over the detail with the passport word trailing', () => {
-    const texts = teaser().root.findAllByType('Text' as never).map((node) => node.props.children);
-    expect(texts).toEqual(['Real photo from this seat', 'Photographed on 12 May', 'Passport']);
+const flat = (node: ReactTestInstance) => Object.assign({}, ...[node.props.style].flat(9).filter(Boolean)) as Record<string, any>;
+const words = (tree: ReactTestRenderer) => tree.root.findAllByType('Text' as never);
+const box = (tree: ReactTestRenderer) =>
+  tree.root.findAll((node) => typeof node.type === 'string' && node.props.testID === 'seatLayerConfidenceTeaser')[0]!;
+
+describe('the passport on the seat card', () => {
+  it('prints the headline over the detail', () => {
+    expect(words(teaser()).map((node) => node.props.children)).toEqual(['Real photo from this seat', 'Photographed on 12 May']);
   });
 
-  it('prefers the modelled target over the reality for the detail line', () => {
+  it('prefers what was modelled over what is real for the second line', () => {
     expect(seatLayerPickerConfidenceDetail(confidence({ modeledTarget: 'Modelled from row N' })))
       .toBe('Modelled from row N');
     expect(seatLayerPickerConfidenceDetail(confidence({ modeledTarget: '   ' })))
       .toBe('Photographed on 12 May');
   });
 
-  it('keeps every line to one, ellipsised', () => {
-    for (const node of teaser().root.findAllByType('Text' as never)) {
-      expect(node.props.numberOfLines).toBe(1);
+  it('cuts none of its two lines, and grows with the text size', () => {
+    for (const node of words(teaser())) {
+      expect(node.props.numberOfLines).toBeUndefined();
+      expect(node.props.maxFontSizeMultiplier).toBe(seatLayerPickerTokens.type.scaleClamp.card);
     }
   });
 
-  it('is drawn to its own tokens', () => {
-    const row = teaser().root.findAllByType('View' as never)[1]!;
-    const style = row.props.style.flat ? row.props.style.flat() : row.props.style;
-    const merged = Object.assign({}, ...[style].flat(2));
-    expect(merged.minHeight).toBe(seatLayerPickerTokens.size.confidenceTeaserMinHeight);
-    expect(merged.marginTop).toBe(seatLayerPickerTokens.size.confidenceTeaserTop);
-    expect(merged.paddingHorizontal).toBe(seatLayerPickerTokens.size.confidenceTeaserPadX);
-    expect(merged.paddingVertical).toBe(seatLayerPickerTokens.size.confidenceTeaserPadY);
-    expect(merged.borderRadius).toBe(seatLayerPickerTokens.size.confidenceTeaserRadius);
-  });
-
-  it('grounds itself in the accent at 7 % over the surface', () => {
-    expect(seatLayerPickerConfidenceTeaserGround('#000000', '#FFFFFF')).toBe('rgb(237, 237, 237)');
-  });
-
-  it('prints the passport word in an accent that clears 4.5:1 on both grounds', () => {
+  it('prints every word in an ink that clears 4.5:1 on its box, in a dark theme too', () => {
     const dark = { accent: '#9B8AFB', surface: '#1A2234', divider: '#A5AEC23D', text: '#EEF1F8', mutedText: '#A5AEC2' };
-    const badge = teaser({ theme: dark }).root.findAllByType('Text' as never)[2]!;
-    const ground = seatLayerPickerConfidenceTeaserGround(dark.accent, dark.surface);
-    const merged = Object.assign({}, ...[badge.props.style].flat(2));
-    expect(seatLayerPickerContrastRatio(merged.color, dark.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(seatLayerPickerContrastRatio(merged.color, ground)).toBeGreaterThanOrEqual(4.5);
+    for (const colors of [theme, dark]) {
+      const tree = teaser({ onOpen: () => undefined, theme: colors });
+      const ground = flat(box(tree)).backgroundColor;
+      expect(ground).not.toBe(colors.surface);
+      for (const node of words(tree)) expect(seatLayerPickerContrastRatio(flat(node).color, ground)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
-describe('§3.8.7 it is a button only where the host can act on it', () => {
-  it('is a static row with no focus stop when nothing can be opened', () => {
+describe('it is a button only where the app can open it', () => {
+  it('is plain text, read whole, where nothing can be opened', () => {
     const tree = teaser();
     expect(tree.root.findAllByType('Pressable' as never)).toHaveLength(0);
-    const root = tree.root.findByProps({ testID: 'seatLayerConfidenceTeaser' });
-    expect(root.props.accessible).toBe(false);
-    expect(root.props.importantForAccessibility).toBe('no');
+    expect(box(tree).props).toMatchObject({ accessibilityLabel: 'Real photo from this seat. Photographed on 12 May', accessible: true });
   });
 
-  it('becomes a button named for what it opens where a host takes the callback', () => {
+  it('becomes a button that names what it opens, a whole target high', () => {
     const opened: number[] = [];
     const tree = teaser({ onOpen: () => opened.push(1) });
-    const button = tree.root.findByProps({ testID: 'seatLayerConfidenceTeaser' });
+    expect(words(tree).map((node) => node.props.children)).toContain('Passport');
+    const button = box(tree);
     expect(button.props.accessibilityRole).toBe('button');
-    expect(button.props.accessibilityLabel).toBe('Passport');
+    expect(button.props.accessibilityLabel).toBe('Real photo from this seat. Photographed on 12 May. Passport');
+    expect(flat(button).minHeight).toBeGreaterThanOrEqual(seatLayerPickerTokens.size.minimumHitTarget);
     act(() => { button.props.onPress(); });
     expect(opened).toEqual([1]);
   });

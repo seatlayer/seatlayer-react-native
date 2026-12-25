@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { seatLayerPickerSheetLiftFraction } from '../src/picker/seatLift';
 import { useSeatLayerPickerSeatLiftBinding } from '../src/picker/seatLiftBinding';
+import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,7 +37,8 @@ describe('seat lift binding', () => {
 
     expect(frameSeat).toHaveBeenCalledTimes(1);
     expect(frameSeat).toHaveBeenCalledWith('row-f:6', {
-      fraction: seatLayerPickerSheetLiftFraction(sideways),
+      // Over the card, and the daylight between it and the seat.
+      fraction: seatLayerPickerSheetLiftFraction({ ...sideways, sheet: sideways.sheet + seatLayerPickerTokens.size.confirmCardSeatGap }),
       gestures: undefined,
     });
     // It asks for one more frame to see the height hold, then stops.

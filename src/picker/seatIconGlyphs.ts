@@ -19,7 +19,8 @@ export interface SeatLayerPickerSeatGlyph {
  *
  * The twelve accommodation keys are the runtime's `accessibility[]` values;
  * `restrictedView`, `obstructedView` and `premium` are its commercial marks;
- * `note` is the organizer's free sentence. `contrast` is deliberately NOT a
+ * `note` is the organizer's free sentence; `aisle`, `entrance` and `booth` say
+ * where a place is. `contrast` is deliberately NOT a
  * seat attribute — the accessibility sheet's colour row recolours the map
  * rather than picking seats, so it wears a contrast disc.
  */
@@ -115,6 +116,22 @@ export const seatLayerPickerSeatGlyphs: Readonly<Record<string, SeatLayerPickerS
   note: Object.freeze({
     circles: Object.freeze([Object.freeze([10, 10, 7.5])]),
     paths: Object.freeze(['M10 9.2v4.6M10 6.3h.01']),
+  }),
+  // Where the seat is, not what it provides: a chair beside the two edges of a
+  // walkway. The arrow of `designated-aisle` is a transfer out of a wheelchair.
+  aisle: Object.freeze({
+    paths: Object.freeze([
+      'M2.5 6v7h6.5v-2.5H4.5M3.5 13v3.5M8 13v3.5',
+      'M12.5 3v14M17 3v14',
+    ]),
+  }),
+  // A door frame with an arrow going in.
+  entrance: Object.freeze({
+    paths: Object.freeze(['M10 3.5h6.5v13H10', 'M3 10h8.5M8.5 7l3 3-3 3']),
+  }),
+  // A stand under its fascia.
+  booth: Object.freeze({
+    paths: Object.freeze(['M3.5 8.5h13v8h-13ZM2.5 8.5 4 4h12l1.5 4.5M8 16.5v-4h4v4']),
   }),
   contrast: Object.freeze({
     circles: Object.freeze([Object.freeze([10, 10, 7.5])]),

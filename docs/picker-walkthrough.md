@@ -115,43 +115,50 @@ the buyer moved it in between. Install a blur module with
 is the plain veil, which is a correct state. Reduced transparency drops the
 blur and deepens the veil by itself.
 
-The card asks one question. On a phone it stands at the foot of the map; on a
-tablet it stands beside its seat, never over it, and the map keeps its colours.
-Where it is short of room its notes and ticket types scroll between the seat's
-name and the answers.
+The card asks one question. On a phone it stands on the foot of the screen, from
+side to side, over the cart row, which waits until the buyer has answered; a
+message stands over it. On a tablet it stands beside its seat, never over it, and
+the map keeps its colours. From the top it has:
 
-- one line that names the place, "Stalls D · Row D · Seat 6", after a dot in the
-  category's own colour, with the price at the end and the category under it. A
-  long section wraps and the row and the seat keep a line of their own;
+- the view from the seat, edge to edge: the venue's own photograph, or else the
+  picture the page draws. A press on it, or on `Look around`, goes there. The
+  distance to the stage and a round cross stand on it. The view has its place
+  before its picture is there, and folds away where none comes. A photograph is
+  fetched over the buyer's own bearer, validated against the event first, and
+  cached for the session; a failure tells the buyer nothing;
+- where the seat is and its category, after a dot in the category's colour, and
+  under it `Row D, seat 3` with the price at the end;
+- what to know about the seat, that it is on the aisle, which entrance leads to
+  it, or how many sides of a booth are open;
 - the ticket types, where the seat has them, each with its own price;
-- the seat's own photograph where the runtime names an authored view, with the
-  distance to the stage riding it as a pill — or that distance as a muted
-  caption where there is no photograph. The image is fetched over the buyer's
-  own bearer, validated against the event first, cached for the session, and
-  every failure collapses the strip into the plain rail rather than telling the
-  buyer anything;
-- a cross that a screen reader calls `Cancel`, `See it in 3D`, and `Add seat`.
+- your own words, where `options.seatCard.text` has some;
+- `Seats together` with a minus, the number and a plus, with a page that names
+  `seats-together-v1`. Each press lights the free seats beside this one on the
+  map, and the card names all of them and what they cost. One ticket type counts
+  for all. None of them is in the cart yet;
+- `Add seat`, or `Add 3 seats`. Without a view, `Look around` stands beside it.
 
-`Add seat` invites once and breathes until the buyer touches the card; on the
-press it sweeps, ticks and says `Added`, and the seat counts on the press
-rather than on the server. A swipe down, a tap on the map and the platform's
-back gesture all give the seat back. Nothing moves under reduced motion, and a
-host that turned haptics off feels none of it.
+On the press the button sweeps, ticks and says `Added`, and the seats count on
+the press rather than on the server. Nothing on the card moves before that. The
+cross, a tap beside the card, a push down and the platform's back gesture all give
+the seat back, and the seats beside it with it. Nothing moves under reduced
+motion, and a host that turned haptics off feels none of it.
 
-Inside the 3D venue the same card appears, on a phone and on a tablet, a little
-smaller. It opens with the view from the seat, over the seat's name: the
-venue's own photograph, or the picture the 3D view draws. A press on the
-photograph opens it, and a press on a drawn picture goes to the seat. Without a
-picture, and at the seat itself, the card has a `View from here` button
-instead. The venue is not dimmed and does not move under it; the venue's own
-buttons step aside while it asks, and a tap beside it gives the seat back. The
-view from the seat takes the card's place, and closing that view brings the
-card back. A seat carrying confidence evidence gets a teaser, which is a chip
-where the host takes `onSeatConfidence` and a static information row otherwise.
+Where the card is short of room the view gets lower and then goes, so that the
+seat stays in sight on the map. After that the words scroll. The buttons are
+always whole.
 
-A seat of a **whole suite** opens one card for all of it: the suite's name and
-its number of guests, `Whole suite` with the price of the whole suite, where
-its seats are, what comes with it, and `Add suite`.
+Inside the 3D venue the same card appears, on a phone and on a tablet. At the seat
+itself it has a `View from here` button in the place of the view. The venue is not
+dimmed and does not move under it; the venue's own buttons step aside while it
+asks. The view from the seat takes the card's place, and closing that view brings
+the card back. A seat carrying confidence evidence gets a teaser there, which is a
+chip where the host takes `onSeatConfidence` and a static information row
+otherwise.
+
+A seat of a **whole suite** opens one card for all of it: `Whole suite` with its
+number of guests, the suite's name with the price of the whole suite, where its
+seats are, what comes with it, and `Add suite`.
 
 A **suite sold on request** has no price: its card says `Price on request`, and its
 button, `Ask for this suite`, opens a form with a name, an email address, a phone
@@ -163,10 +170,10 @@ behind the card, and a tap on another seat closes it and opens that seat's card.
 
 ## 6. Tapping a carted seat again
 
-The same card comes up in its **Remove** state — failure colour, a bin rather
-than a tick — over the seat that is still selected. Cancel, the tap outside,
-the downward drag and the platform's back gesture all keep the seat; only the
-button takes it, down the same path the cart row uses. The seat keeps its
+The same card comes up and offers `Remove seat`, a quiet button, for the seat that
+is still selected. The cross, the tap outside, the downward drag and the
+platform's back gesture all keep the seat; only the button takes it, down the
+same path the cart row uses. The seat keeps its
 ticket, its line and its money the whole time the card is asking. A seat
 already under a hold is asked about too, rather than released in silence.
 
