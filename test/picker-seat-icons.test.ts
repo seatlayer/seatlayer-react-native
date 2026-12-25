@@ -25,12 +25,12 @@ import { seatLayerPickerSeatIconMasks } from '../src/picker/seatIconMasks.g';
  * six weeks later; the numbers are the shared runtime set's, transcribed.
  */
 describe('§3.8.9 the shared icon set', () => {
-  it('carries the nineteen drawings the picker can ask for, plus the sheet disc', () => {
+  it('carries the twenty drawings the picker can ask for, plus the sheet disc', () => {
     expect(Object.keys(seatLayerPickerSeatGlyphs).sort()).toEqual([
       'aisle', 'booth', 'cart', 'companion', 'contrast', 'designated-aisle',
       'entrance', 'hearing',
       'lift-armrest', 'low-vision', 'note', 'obstructedView', 'plus-size',
-      'premium', 'restrictedView', 'semi-ambulatory', 'sensory-friendly',
+      'premium', 'resale', 'restrictedView', 'semi-ambulatory', 'sensory-friendly',
       'sign-language', 'step-free', 'wheelchair',
     ]);
   });

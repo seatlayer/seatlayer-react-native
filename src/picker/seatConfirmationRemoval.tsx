@@ -16,6 +16,7 @@ import {
   type SeatLayerPickerConfirmationModel,
 } from './seatConfirmationState';
 import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
+import { seatLayerSoldTogether } from './seatsTogether';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 /**
@@ -233,7 +234,7 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
     run,
     scope,
     seat,
-    seats: [seat] as const,
+    seats: seatLayerSoldTogether(scope.snapshot?.selection ?? emptySelection, seat),
     setTierId: noTier,
     tierId: undefined,
     together: undefined,

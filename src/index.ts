@@ -32,6 +32,7 @@ export {
   type SeatLayerPriceOffer,
   type SeatLayerViewMode,
   type SelectedObjectUnavailableEvent,
+  type SeatResale,
   type SeatSuite,
   type SelectedSeat,
   type SelectionValidator,

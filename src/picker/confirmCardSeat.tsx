@@ -25,7 +25,7 @@ import {
   type SeatLayerPickerConfirmationActions, type SeatLayerPickerDeepReadonly,
 } from './seatConfirmationState';
 import { useSeatLayerPickerSeatEvidence, type SeatLayerPickerConfirmCardModel } from './seatConfirmationRemoval';
-import { seatLayerPickerSeatNotes } from './seatNotes';
+import { seatLayerPickerResaleNotes, seatLayerPickerSeatNotes } from './seatNotes';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
@@ -73,7 +73,10 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   const { one, price } = shows.showPrice
     ? pricesOf(seats, model.tierId, suite, (amount, currency) => formatMoney(amount, currency ?? snapshot?.currency ?? 'USD'))
     : nothing;
-  const notes = suite?.notes ?? seatLayerPickerSeatNotes(seat, strings, { showEntrance: shows.showEntrance });
+  const notes = suite?.notes ?? [
+    ...seatLayerPickerResaleNotes(seats[0], seats.length, strings),
+    ...seatLayerPickerSeatNotes(seat, strings, { showEntrance: shows.showEntrance }),
+  ];
   const own = seatLayerSeatCardWords(shows, model.observedSeat, mode);
 
   const immersive = snapshot?.map.buyerView === 'venue3d';
@@ -139,7 +142,7 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   useSeatLayerPickerOutsideAnswer(close);
 
   const resting = busy && !answering;
-  const label = seats.length > 1 ? translate('addSeats', { count: seats.length })
+  const label = seats.length > 1 ? translate(remove ? 'removeSeats' : 'addSeats', { count: seats.length })
     : remove ? suite?.removeLabel ?? translate('removeSeat')
       : suite?.addLabel ?? translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
   const passport = immersive ? evidence.confidence : undefined;

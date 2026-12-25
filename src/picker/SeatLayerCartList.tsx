@@ -20,7 +20,7 @@ import {
   projectSeatLayerCartSheet,
 } from './cartSheetUi';
 import { seatLayerSheetRestoreFraction } from './sheetDrag';
-import { seatLayerPickerSeatNotes, type SeatLayerPickerSeatNote } from './seatNotes';
+import { seatLayerPickerCartNotes, type SeatLayerPickerSeatNote } from './seatNotes';
 
 const emptySeatNotes: readonly SeatLayerPickerSeatNote[] = Object.freeze([]);
 import { type SeatLayerTicketLine } from './cartLines';
@@ -137,8 +137,10 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     // A whole suite is marked with all of its lines, and one removal for one of
     // them gives back them all.
     const suiteId = seatLayerSuiteIdOf(line.item);
+    // So do the seats that are sold only together.
+    const together = soldWith(line);
     const taken = suiteId === undefined
-      ? [line.item]
+      ? [line.item, ...live.cartLines.filter((item) => item.seatId !== line.item.seatId && together.includes(item.seatId ?? ''))]
       : [line.item, ...live.cartLines.filter((item) => item.suiteId === suiteId && item.label !== line.item.label)];
     const started = marks.current.beginMany(taken, before.sessionId);
     if (!started.intent || !started.mark) return;
@@ -151,7 +153,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     before.setBusyAction('removingCartLine');
     before.clearError();
     try {
-      for (const label of suiteId === undefined ? started.intent.labels : started.intent.labels.slice(0, 1)) {
+      for (const label of taken.length === 1 ? started.intent.labels : started.intent.labels.slice(0, 1)) {
         // Inventory mutations are serialised by the controller, so a Continue
         // pressed during a removal is sent after it.
         await before.controller.removeCartLine(label);
@@ -231,6 +233,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   );
 }
 
+/** The ids of the seats that are sold only together, this line's own among them; none for any other line. */
+function soldWith(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): readonly string[] {
+  return line.selection?.resale?.seatIds ?? [];
+}
+
 /** What tells a card that has just arrived from one that was there. */
 function arrivalKey(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): string {
   const suiteId = seatLayerSuiteIdOf(line.item);
@@ -266,7 +273,8 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
   const categoryColor = chartSeatLayerPickerColor(category?.color, theme.colors.accent);
   // A line without its selected seat (a hold's line for a seat the buyer has
   // since dropped) simply says no notes; the row model itself takes a seat.
-  const notes = seat === null || suite !== undefined ? emptySeatNotes : seatLayerPickerSeatNotes(seat, scope.strings);
+  const notes = seat === null || suite !== undefined ? emptySeatNotes : seatLayerPickerCartNotes(seat, scope.strings);
+  const together = soldWith(line).length;
   const removing = marks.isRemoving(line.item);
   const seatId = seat?.id;
   const card = (
@@ -290,7 +298,7 @@ function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, on
       onRemove={canRemove ? () => onRemove(line) : undefined}
       place={suite?.placeText ?? undefined}
       position={facts.map(seatLayerCartFactText).join(seatLayerPickerFactSeparator)}
-      removeLabel={suite === undefined
+      removeLabel={together > 1 ? translate('removeSeats', { count: together }) : suite === undefined
         ? [translate('removeSeat'), name, number].filter(Boolean).join(' ')
         : `${suite.removeText || scope.strings.translate('removeSeat')} ${suite.name}`}
       removing={removing}

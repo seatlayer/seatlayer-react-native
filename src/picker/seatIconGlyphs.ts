@@ -112,6 +112,13 @@ export const seatLayerPickerSeatGlyphs: Readonly<Record<string, SeatLayerPickerS
   premium: Object.freeze({
     paths: Object.freeze(['m10 2.5 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7Z']),
   }),
+  // Sold on by its holder: one arrow there, one back.
+  resale: Object.freeze({
+    paths: Object.freeze([
+      'M3.5 6.5h11.5M11.7 3.2l3.3 3.3-3.3 3.3',
+      'M16.5 13.5H5M8.3 10.2l-3.3 3.3 3.3 3.3',
+    ]),
+  }),
   // The organizer's own words about this seat — an circled i, not an emoji.
   note: Object.freeze({
     circles: Object.freeze([Object.freeze([10, 10, 7.5])]),

@@ -21,6 +21,7 @@ import type {
   SeatCommercialAttributes,
   SeatHoverDetails,
   SelectedObjectUnavailableEvent,
+  SeatResale,
   SeatSuite,
   SelectedSeat,
   SelectionValidity,
@@ -84,6 +85,7 @@ export function decodeSelectedSeat(value: unknown): SelectedSeat | undefined {
     .filter((item): item is string => item !== undefined);
   const commercial = decodeCommercial(object?.commercial);
   const suite = decodeSeatSuite(object?.suite);
+  const resale = decodeSeatResale(object?.resale);
   return {
     id,
     label,
@@ -108,7 +110,14 @@ export function decodeSelectedSeat(value: unknown): SelectedSeat | undefined {
       : { accessibility }),
     ...(commercial === undefined ? {} : { commercial }),
     ...(suite === undefined ? {} : { suite }),
+    ...(resale === undefined ? {} : { resale }),
   } as SelectedSeat;
+}
+
+function decodeSeatResale(value: unknown): SeatResale | undefined {
+  const object = asObject(value);
+  return object === undefined ? undefined
+    : Object.freeze({ seatIds: Object.freeze(strings(object.seatIds)) });
 }
 
 /** The suite a seat or a cart line names; undefined without an id and a name. */

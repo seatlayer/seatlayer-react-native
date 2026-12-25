@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from './json';
 export const seatLayerSdkVersion = '0.9.0';
-export const seatLayerHostedWebVersion = '1.7.14';
+export const seatLayerHostedWebVersion = '1.7.15';
 /** @deprecated Production uses the hosted runtime; use seatLayerHostedWebVersion. */
 export const seatLayerBundledWebVersion = seatLayerHostedWebVersion;
 export const seatLayerMobileOrigin = 'https://cdn.seatlayer.io';
@@ -247,6 +247,17 @@ export interface SelectedSeat {
   status?: string | (string & {});
   /** The suite this seat is one of, where the event sells its section as one. */
   suite?: SeatSuite;
+  /** Set on a seat that its holder sells on, with the seats that go with it. */
+  resale?: SeatResale;
+}
+
+/**
+ * What a seat that its holder sells on is sold with. Seats that a holder put up
+ * together are bought together: the page chooses and gives back all of them.
+ */
+export interface SeatResale {
+  /** The seats that go together, this one among them; one id for a seat sold on its own. */
+  readonly seatIds: readonly string[];
 }
 
 /** A section an event sells as one: all of its seats go to one buyer. */
