@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- **No wheelchair on the map of a venue without accessible seats.** The button
+  opens only how the map is drawn there, and has two sliders for a mark now.
+
 ## 0.10.0
 
 **Map 1.7.16** (was 1.7.14)
