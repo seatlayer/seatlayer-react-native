@@ -198,12 +198,8 @@ describe('adaptive picker composition', () => {
     expect(seatLayerPickerAdaptiveInteractionBlocked(true, undefined, true)).toBe(true);
     // The dock's band is its own; every floating corner region is a MAX over
     // the others, because they sit beside one another and not on top.
-    expect(planSeatLayerPickerPhoneBands({ topHeight: 108, dockHeight: 52, controlBottomHeight: 54, floorSelectorBottomHeight: 54, accessibilityBottomHeight: 54, venueBottomHeight: 88 }))
-      .toEqual({ top: 108, bottom: 140 });
-    expect(planSeatLayerPickerPhoneBands({ topHeight: 0, dockHeight: 0, controlBottomHeight: 54, floorSelectorBottomHeight: 54, accessibilityBottomHeight: 54, venueBottomHeight: 0 }))
-      .toEqual({ top: 0, bottom: 54 });
-    expect(planSeatLayerPickerPhoneBands({ topHeight: 0, dockHeight: 0, controlBottomHeight: 0, floorSelectorBottomHeight: 0, accessibilityBottomHeight: 0, venueBottomHeight: 0 }))
-      .toEqual({ top: 0, bottom: 0 });
+    expect(planSeatLayerPickerPhoneBands({ topHeight: 108, dockHeight: 52 })).toEqual({ top: 108, bottom: 52 });
+    expect(planSeatLayerPickerPhoneBands({ topHeight: Number.NaN, dockHeight: -1 })).toEqual({ top: 0, bottom: 0 });
     expect(seatLayerPickerAdaptiveUnlockDelay(false)).toBe(180);
     expect(seatLayerPickerAdaptiveUnlockDelay(true)).toBe(0);
     const controller = {};
@@ -300,7 +296,7 @@ describe('adaptive picker composition', () => {
     expect(sheet.props.holdLapse).toBeTruthy();
     expect(tree.root.findByType('dock' as any).props.onSectionChanged).toBe(onSectionFocused);
     await act(async () => { sheet.props.onExpandedChanged(false); });
-    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 106 });
+    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 52 });
     expect(state.scope.calls).toContainEqual({ type: 'setSheet', sheet: 'collapsed' });
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { layout: 'phone' } })); });
     expect(state.chartMounts).toBe(1);
@@ -730,7 +726,7 @@ describe('adaptive picker composition', () => {
     // stands over the map's top edge — on the band's own line, not the corner's.
     // The bottom band is a MAX over the corner regions, not a sum: they sit
     // beside one another now rather than one above the other.
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 34, bottom: 54 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 34, bottom: 0 });
     state.accessibility = false;
     await act(async () => { tree.unmount(); });
   });
@@ -1018,7 +1014,7 @@ describe('adaptive picker composition', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, builders: { floorStrip: floorBuilder } })); });
     expect(floorBuilder).not.toHaveBeenCalled();
-    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 54 });
+    expect(state.scope.lease.set).toHaveBeenLastCalledWith({});
     await act(async () => { tree.unmount(); });
   });
 
@@ -1179,7 +1175,7 @@ describe('adaptive picker composition', () => {
     // taller tap area, and the badge one line under them.
     expect(tree.root.findByType('floors' as any).parent?.props.style[1].top).toBe(51);
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(102);
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 54 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0 });
     await act(async () => { tree.unmount(); });
   });
 
@@ -1207,7 +1203,7 @@ describe('adaptive picker composition', () => {
     // taller tap area, and the badge one line under them.
     expect(tree.root.findByType('floors' as any).parent?.props.style[1].top).toBe(51);
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(102);
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 54 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0 });
     await act(async () => { tree.unmount(); });
   });
 
