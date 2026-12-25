@@ -379,6 +379,9 @@ describe('the form that asks for it', () => {
     await ask();
     expect(byId('seatLayerSuiteFormDialog')).toBeUndefined();
     expect(style(byId('seatLayerSuiteFormSheet'))).toMatchObject({ maxWidth: 640, paddingBottom: 34 });
+    // Painted to the edges of the screen by a view without a border.
+    expect(style(byId('seatLayerSuiteFormGround')).backgroundColor)
+      .toBe(style(byId('seatLayerSuiteFormSheet')).backgroundColor);
     expect(native('KeyboardAvoidingView')[0]!.props.behavior).toBe('padding');
     act(() => device.keyboard.get('keyboardDidShow')!());
     expect(style(byId('seatLayerSuiteFormSheet')).paddingBottom).toBe(0);
@@ -388,6 +391,7 @@ describe('the form that asks for it', () => {
     await press('Back');
     await ask();
     expect(byId('seatLayerSuiteFormSheet')).toBeUndefined();
+    expect(byId('seatLayerSuiteFormGround')).toBeUndefined();
     expect(style(byId('seatLayerSuiteFormDialog')).maxWidth).toBe(440);
   });
 

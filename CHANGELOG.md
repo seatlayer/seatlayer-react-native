@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- **The form for a suite reaches the edges of the screen on Android.** A line of
+  the page showed beside it and under it.
+
 ## 0.10.0
 
 **Map 1.7.16** (was 1.7.14)
