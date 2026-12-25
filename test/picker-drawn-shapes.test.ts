@@ -77,6 +77,7 @@ describe('drawn shapes in a right-to-left interface', () => {
   it.each([
     ['the wheelchair, upright', React.createElement(SeatLayerPickerAccessIcon, { color, variant: 'iso' })],
     ['the wheelchair, leaning forward', React.createElement(SeatLayerPickerAccessIcon, { color, variant: 'forward' } as any)],
+    ['the sliders of the display options', React.createElement(SeatLayerPickerAccessIcon, { color, variant: 'options' } as any)],
     ['the stars of Find seats', React.createElement(SeatLayerPickerSparkIcon, { color, ground: '#FFFFFF' })],
   ])('%s is the same mark either way', (_name, shape) => {
     const first = render(shape).findAll((node) => typeof node.type === 'string' && (node.type as string) !== 'Root')[0]!;
