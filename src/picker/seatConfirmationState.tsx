@@ -44,7 +44,12 @@ export interface SeatLayerPickerConfirmationTogether {
   readonly count: number;
   /** How many there can be. */
   readonly most: number;
-  readonly ask: (count: number) => void;
+  /**
+   * One seat more or fewer than the newest number, which may not be drawn yet:
+   * of several quick presses each one counts. Returns the number asked for, or
+   * undefined where there is no such number or the card has been answered.
+   */
+  readonly step: (by: 1 | -1) => number | undefined;
 }
 
 export interface SeatLayerPickerConfirmationModel {
@@ -170,9 +175,17 @@ function Session({ card, props, scope }: Readonly<{
   const together = useRef<SeatLayerPickerConfirmationTogether | undefined>(undefined);
   if (!leaving) {
     together.current = !offersMore || beside?.seatId !== pending.id || beside.most < 2 || beside.whole ? undefined : {
-      ask: (count) => { if (!leftRef.current && flightRef.current === undefined) asked.ask(count); },
       count: asked.count ?? seats.length,
       most: beside.most,
+      step: (by) => {
+        if (leftRef.current || flightRef.current !== undefined) return undefined;
+        const now = controller.getSnapshot?.() ?? scopeRef.current.snapshot;
+        const next = (asked.newest() ?? seatLayerPickerSeatsOfCard(now, pending).length) + by;
+        const most = now?.together?.seatId === pending.id ? now.together.most : beside.most;
+        if (next < 1 || next > most) return undefined;
+        asked.ask(next);
+        return next;
+      },
     };
   }
   const choices = useRef<CoveredChoices>({ count: 1, key: lease.key, tierId });

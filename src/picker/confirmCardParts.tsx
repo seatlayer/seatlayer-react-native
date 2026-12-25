@@ -135,20 +135,20 @@ function Step({ glyph, name, onPress, nodeID, theme }: Readonly<{
 }
 
 /** "Seats together": how many seats next to each other the card asks about. */
-export function ConfirmSeatsTogether({ count, labels, most, onChange, theme }: Readonly<{
+export function ConfirmSeatsTogether({ count, labels, most, onStep, theme }: Readonly<{
   count: number;
   labels: Readonly<{ title: string; more: string; fewer: string }>;
   most: number;
-  /** Asks for another number; undefined while the picker is busy. */
-  onChange: ((count: number) => void) | undefined;
+  /** Asks for one more or one fewer, and returns the new number if there is one; undefined while the picker is busy. */
+  onStep: ((by: 1 | -1) => number | undefined) | undefined;
   theme: ConfirmCardTheme;
 }>): React.ReactElement {
   const step = (by: 1 | -1) => {
-    const next = count + by;
-    return onChange === undefined || next < 1 || next > most ? undefined : () => {
-      onChange(next);
+    const drawn = count + by;
+    return onStep === undefined || drawn < 1 || drawn > most ? undefined : () => {
+      const next = onStep(by);
       // iOS has no live region, so the new number is said on both platforms.
-      seatLayerPickerAnnounce(String(next));
+      if (next !== undefined) seatLayerPickerAnnounce(String(next));
     };
   };
   const ink = { color: theme.text, fontFamily: theme.fontFamily };

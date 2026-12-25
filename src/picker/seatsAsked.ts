@@ -7,6 +7,8 @@ export interface SeatLayerPickerSeatsAsked {
   /** The number the buyer has pressed, until the page has answered it. */
   readonly count: number | undefined;
   readonly ask: (count: number) => void;
+  /** That number at this moment, also before the card has been drawn with it. */
+  readonly newest: () => number | undefined;
   /** Resolves once the page has answered the last number. */
   readonly settled: () => Promise<void> | undefined;
 }
@@ -25,7 +27,7 @@ export function useSeatLayerPickerSeatsAsked(
   controller: FocusController, seatId: string, count: number | undefined, up = true,
 ): SeatLayerPickerSeatsAsked {
   const [asked, setAsked] = useState<number>();
-  const last = useRef<Promise<void> | undefined>(undefined);
+  const last = useRef<Readonly<{ answer: Promise<void>; count: number }> | undefined>(undefined);
   const first = useRef(count);
   first.current = count;
   const counts = count !== undefined;
@@ -48,16 +50,16 @@ export function useSeatLayerPickerSeatsAsked(
   }, [controller, counts, seatId, up]);
   const ask = useCallback((next: number) => {
     setAsked(next);
-    const answer = send(controller, seatId, next);
-    last.current = answer;
-    void answer.then(() => {
+    const sent = { answer: send(controller, seatId, next), count: next };
+    last.current = sent;
+    void sent.answer.then(() => {
       // A later number is still on its way, and stands.
-      if (last.current !== answer) return;
+      if (last.current !== sent) return;
       last.current = undefined;
       setAsked(undefined);
     });
   }, [controller, seatId]);
-  return { ask, count: asked, settled: () => last.current };
+  return { ask, count: asked, newest: () => last.current?.count, settled: () => last.current?.answer };
 }
 
 /** The controller says what went wrong; for the card a refusal is an answer like any other. */

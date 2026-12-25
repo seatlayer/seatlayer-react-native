@@ -154,6 +154,24 @@ describe('seats together', () => {
     expect(asked()).toEqual([1, 2]);
   });
 
+  it('count each of several quick presses, also those before the card is drawn again', async () => {
+    const { chosen } = await pressed({ most: 4 });
+    const step = (name: string) => host((node) => node.props.accessibilityLabel === name)[0]!.props.onPress as () => void;
+    const more = step('More seats');
+    await act(async () => { more(); more(); more(); });
+    expect([asked(), says('seatLayerConfirmCount')]).toEqual([[1, 2, 3, 4], '4']);
+    const fewer = step('Fewer seats');
+    // The fourth press asks for no seat at all, and is no question.
+    await act(async () => { fewer(); fewer(); fewer(); fewer(); });
+    expect([asked(), says('seatLayerConfirmCount')]).toEqual([[1, 2, 3, 4, 3, 2, 1], '1']);
+    await act(async () => { more(); more(); more(); more(); });
+    expect(asked().slice(7)).toEqual([2, 3, 4]);
+    // A page that has chosen fewer since: the next press starts from there.
+    await shows(chosen([3, 4]));
+    await act(async () => { more(); more(); });
+    expect(asked().slice(10)).toEqual([3, 4]);
+  });
+
   it('have no price for one of them where they cost different amounts', async () => {
     await pressed({ seat: (number) => number === 4 ? { price: 45, unitPrice: 45 } : {} });
     await press('More seats');
