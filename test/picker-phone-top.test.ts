@@ -54,12 +54,14 @@ describe('the way back of the 3D scene beside Map / 3D', () => {
 
   it('shares the line where both fit, and takes the line under it where not', () => {
     // 10 + 170 + 8 + 120 + 12 = 320.
-    expect(plan(170)).toMatchObject({ backTop: 12, badgeTop: 56 });
-    expect(plan(171)).toMatchObject({ backTop: 56, badgeTop: 100 });
+    expect(plan(170)).toMatchObject({ backTop: 12, badgeTop: 68 });
+    expect(plan(171)).toMatchObject({ backTop: 56, badgeTop: 112 });
   });
 
   it('keeps the badge and the map clear of a taller one', () => {
-    expect(plan(240, 60)).toMatchObject({ backTop: 56, badgeTop: 116, topHeight: 142 });
+    // 12 between the two, as between all that stands on the map, also where a long label takes two lines.
+    expect(plan(170, 60)).toMatchObject({ backTop: 12, badgeTop: 84, topHeight: 110 });
+    expect(plan(240, 60)).toMatchObject({ backTop: 56, badgeTop: 128, topHeight: 154 });
   });
 
   it('stays on the line without the control, and until both are measured', () => {
