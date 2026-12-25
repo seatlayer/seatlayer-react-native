@@ -21,6 +21,8 @@
   crosses the button once waited inside it wherever the button is wide, as on a
   card with the view from the seat. It now starts and ends outside the button,
   and is drawn only while it moves.
+- **Nothing points at "Remove seat" any more.** The card that takes a seat out of
+  the cart asked for the press with the same light and the same ring.
 
 ## 0.9.0
 
