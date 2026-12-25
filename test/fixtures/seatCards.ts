@@ -22,8 +22,8 @@ export const seatCardCategory = Object.freeze({
 const hallSeat = (number: number, more: Partial<SelectedSeat> = {}): Readonly<SelectedSeat> => Object.freeze({
   id: `d-${number}`, objectId: `d-${number}`, objectType: 'seat', label: `Stalls-D-${number}`, displayLabel: `Stalls · Row D · Seat ${number}`,
   categoryKey: 'standard', price: 60, currency: 'EUR', quantity: 1, sectionLabel: 'Stalls', rowLabel: 'Stalls D', seatNumber: String(number),
-  // Where the seat stands on a phone's map, above its card.
-  screenPoint: Object.freeze({ x: 200, y: 150 }),
+  // Where the seat stands on a phone's map, above its card, with its neighbours beside it.
+  screenPoint: Object.freeze({ x: 200 + (number - 3) * 30, y: 150 }),
   ...more,
 } as SelectedSeat);
 

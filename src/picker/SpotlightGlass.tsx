@@ -8,6 +8,7 @@ import { seatLayerPickerColorAlpha } from './colors';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerDrawnShape } from './drawnShape';
 import { useSeatLayerPickerFocusPoint, type SeatLayerPickerFocusPoints } from './focusPoint';
+import { useSeatLayerPickerSpotlightSpan, type SeatLayerPickerSpotlightSpan } from './spotlightSpan';
 
 /**
  * §3.8.1 / §3.8.2 — the map goes behind glass with a hole in it.
@@ -19,7 +20,8 @@ import { useSeatLayerPickerFocusPoint, type SeatLayerPickerFocusPoints } from '.
  * strength at `size.confirmScrimFeatherRadius`. The hole is what makes this a
  * spotlight rather than a curtain: the buyer is being asked about one seat and
  * can still see it. The feather is what stops the hole reading as a drawn
- * circle.
+ * circle. Where the card asks about several seats, one wider hole is over all of
+ * them, with the same feather.
  *
  * Three rules bind it: it is only drawn where there is a seat to spotlight, it
  * never takes a pointer event, and reduced transparency drops the blur and
@@ -110,6 +112,11 @@ export interface SpotlightGlassProps {
    */
   readonly seatId?: string;
   readonly focusPoints?: SeatLayerPickerFocusPoints;
+  /**
+   * Where the hole stands from that seat, and how much wider it is, so that it
+   * covers every seat the card asks about. Without it the hole is for one seat.
+   */
+  readonly span?: SeatLayerPickerSpotlightSpan;
   /** Overrides the platform reading; the store is used when this is absent. */
   readonly reducedTransparency?: boolean;
   readonly style?: StyleProp<ViewStyle>;
@@ -136,14 +143,17 @@ export interface SeatLayerPickerSpotlightLayer {
  * Rings side by side cannot do this: along the edge two of them share, each
  * covers a part of the same pixel, and two parts let more through than the
  * whole, which leaves a thin light line. Here no edge lies on another one.
+ *
+ * `spread` widens the hole and leaves the feather as wide as it is.
  */
 export function seatLayerPickerSpotlightLayers(
   point: SeatLayerPickerSpotlightPoint | undefined,
   veil: number,
   size?: SeatLayerPickerSpotlightSize,
+  spread = 0,
 ): readonly SeatLayerPickerSpotlightLayer[] {
-  const clear = seatLayerPickerTokens.size.confirmScrimClearRadius;
-  const feather = seatLayerPickerTokens.size.confirmScrimFeatherRadius;
+  const clear = seatLayerPickerTokens.size.confirmScrimClearRadius + spread;
+  const feather = seatLayerPickerTokens.size.confirmScrimFeatherRadius + spread;
   if (point === undefined || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !(feather > clear)) {
     return Object.freeze([Object.freeze({ key: 'flat', opacity: veil, rect: Object.freeze({ top: 0, bottom: 0, left: 0, right: 0 }) })]);
   }
@@ -225,7 +235,22 @@ export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement |
     testID="seatLayerSpotlightGlass"
   >
     {Blur === undefined ? null : <Blur blurAmount={seatLayerPickerTokens.size.confirmScrimBlur} pointerEvents="none" style={StyleSheet.absoluteFill} />}
-    {seatLayerPickerSpotlightLayers(centre, veil, size).map((layer) => layer.ring
+    {/* Another seat's card has a light of its own, which is there at once. */}
+    <SpotlightLight centre={centre} key={props.seatId} size={size} span={props.span} veil={veil} />
+  </View>;
+}
+
+/** The veil with its hole, which moves and grows with the number of seats asked about. */
+function SpotlightLight({ centre, size, span, veil }: Readonly<{
+  centre: SeatLayerPickerSpotlightPoint | undefined;
+  size: SeatLayerPickerSpotlightSize | undefined;
+  span: SeatLayerPickerSpotlightSpan | undefined;
+  veil: number;
+}>): React.ReactElement {
+  const { dx, dy, spread } = useSeatLayerPickerSpotlightSpan(span);
+  const middle = centre === undefined ? undefined : { x: centre.x + dx, y: centre.y + dy };
+  return <>
+    {seatLayerPickerSpotlightLayers(middle, veil, size, spread).map((layer) => layer.ring
       ? <View
         key={layer.key}
         pointerEvents="none"
@@ -245,7 +270,7 @@ export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement |
         pointerEvents="none"
         style={{ backgroundColor: seatLayerPickerColorAlpha('#000000', layer.opacity), position: 'absolute', ...layer.rect }}
       />)}
-  </View>;
+  </>;
 }
 
 interface ReducedTransparencySource {

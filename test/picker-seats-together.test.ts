@@ -254,6 +254,27 @@ describe('the card on a phone', () => {
     expect([handled, cardUp(), page().asked(givesBack), told]).toEqual([true, false, 1, []]);
   });
 
+  it('leaves the light on every seat it asks about', async () => {
+    // Seats 2 to 5 stand 20 apart, and seat 3 at 100.
+    await pressed({ seat: (number) => ({ screenPoint: { x: 40 + number * 20, y: 200 } }) });
+    const light = () => {
+      const rings = all('seatLayerSpotlightGlass')[0]!.findAll((node) => (node.type as unknown) === 'View' && flat(node).borderWidth !== undefined).map(flat);
+      const { borderWidth, left, width } = rings.reduce((a, b) => (a.borderWidth >= b.borderWidth ? a : b));
+      return { x: left + width / 2, clear: width / 2 - borderWidth };
+    };
+    expect(light()).toEqual({ x: 100, clear: 56 });
+    await press('More seats');
+    await press('More seats');
+    // Seats 3, 4 and 5: around the one in the middle, as far as the others.
+    expect(light()).toEqual({ x: 120, clear: 56 + 20 });
+    await press('More seats');
+    expect(light()).toEqual({ x: 110, clear: 56 + 30 });
+    await press('Fewer seats');
+    await press('Fewer seats');
+    await press('Fewer seats');
+    expect(light()).toEqual({ x: 100, clear: 56 });
+  });
+
   it('keeps the seat it asks about in sight, and the map stands still for one that is open', async () => {
     await pressed();
     await lay('seatlayer-chart-owner', 560);

@@ -24,6 +24,8 @@ import type { SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreography';
 import { SeatLayerCartLandingProvider } from './cartLanding';
 import { SpotlightGlass } from './SpotlightGlass';
+import { seatLayerPickerSpotlightSpan } from './spotlightSpan';
+import { seatLayerPickerSeatsOfCard } from './seatConfirmationState';
 import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
 import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
@@ -318,6 +320,9 @@ export function SeatLayerPickerAdaptiveLayout({
   });
   const { asks: promptVisible, cardActive, cardSeat, cardUp, suite } = asked;
   const cardSeatId = typeof cardSeat?.id === 'string' && cardActive ? cardSeat.id : null;
+  // The light is over every seat the card asks about, the pressed one first.
+  const lit = cardSeatId === null || cardSeat === null ? []
+    : seatLayerPickerSeatsOfCard(snapshot, cardSeat).map((seat) => seat.screenPoint);
   // A card, a general-admission prompt or a table prompt: any of them owns the
   // screen while it is up.
   const decisionUp = promptVisible || scope.presentation.prompt !== null;
@@ -667,7 +672,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0) }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
-          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} visible={cardActive && !venueMode} />}
+          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit)} visible={cardActive && !venueMode} />}
           {/* §4.10 — the dock is its own rung, so it is never read between two
               halves of the map's chrome. It is absolutely positioned either
               way, so lifting it out of the overlay stack paints identically. */}
