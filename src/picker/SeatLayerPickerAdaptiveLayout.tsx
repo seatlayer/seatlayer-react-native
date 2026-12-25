@@ -43,6 +43,7 @@ import { SeatLayerPickerFloorSelector } from './SeatLayerPickerFloorSelector';
 import { SeatLayerPickerWidePanel } from './SeatLayerPickerWidePanel';
 import { SeatLayerPickerSectionNavigator } from './SeatLayerPickerSectionNavigator';
 import { SeatLayerMapControls, seatLayerPickerMapControlsEdgeInset } from './SeatLayerMapControls';
+import { useSeatLayerPickerPhoneCorner } from './phoneCorner';
 import { SeatLayerPickerChart } from './SeatLayerPickerChart';
 import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayerPickerDecisionPrompts';
 import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
@@ -463,10 +464,17 @@ export function SeatLayerPickerAdaptiveLayout({
     sheet: wide && suite === null ? 0 : cardBand,
     top: wide ? 0 : phoneBands.top,
   });
-  const leaseBands = liftInset > phoneBands.bottom
-    ? Object.freeze({ top: phoneBands.top, bottom: liftInset })
-    : phoneBands;
-  const phoneInsetsVisible = !wide && (leaseBands.top > 0 || leaseBands.bottom > 0);
+  // Not before the snapshot, as for all that stands on the map. A host's own
+  // controls stand where the host puts them.
+  const corner = useSeatLayerPickerPhoneCorner(
+    !wide && snapshot !== undefined && builders?.mapControls === undefined, plan.options.chrome,
+  );
+  const [bandTop, bandBottom] = [phoneBands.top, Math.max(phoneBands.bottom, liftInset)];
+  const leaseBands = useMemo(
+    () => ({ top: bandTop, bottom: bandBottom, ...(corner === undefined ? {} : { corner }) }),
+    [bandBottom, bandTop, corner],
+  );
+  const phoneInsetsVisible = !wide && (leaseBands.top > 0 || leaseBands.bottom > 0 || corner !== undefined);
   const blocked = seatLayerPickerAdaptiveInteractionBlocked(
     scope.isReady,
     fatal ? scope.error : undefined,
@@ -579,6 +587,7 @@ export function SeatLayerPickerAdaptiveLayout({
       showAccessibilityControl
       showOverviewControl={plan.options.chrome.overview}
       showZoomControls={plan.options.chrome.zoom}
+      showStepOutControl={plan.options.chrome.zoom}
       showZoomToFitControl={plan.options.chrome.fit}
       zoomInLabel={scope.strings.translate('zoomIn')}
       zoomOutLabel={scope.strings.translate('zoomOut')}

@@ -116,7 +116,9 @@ const loading = 'Loading seat map…';
 const slow = 'The seat map is taking longer to load. Please wait…';
 const { color } = seatLayerPickerTokens;
 const profile = pickerBridgeProfile({ config: { enable3D: true, enableSeatView: true } });
-const phoneBand = { top: 56, right: 0, bottom: 0, left: 0 };
+const corner = { width: 60, height: 152 };
+const phone = { top: 0, right: 0, bottom: 0, left: 0, corner };
+const phoneBand = { ...phone, top: 56 };
 
 let controller: SeatLayerPickerController;
 let tree: ReactTestRenderer | undefined;
@@ -196,9 +198,9 @@ afterEach(async () => {
 });
 
 describe('what the app asks for', () => {
-  it('is its colours, and the place of the Map/3D control on a phone', async () => {
+  it('is its colours, and the places of its controls on a phone', async () => {
     await open(readyMade());
-    expect(asked()).toEqual({ ground: '#e9edf4', ink: color.light.text.toLowerCase(), insets3D: phoneBand });
+    expect(asked()).toEqual({ ground: '#e9edf4', ink: color.light.text.toLowerCase(), insets: phone, insets3D: phoneBand });
   });
 
   it('is no place for a control the wide map has beside it', async () => {
@@ -208,11 +210,13 @@ describe('what the app asks for', () => {
   });
 
   it('is no place for a control the app left out', async () => {
-    for (const options of [{ enable3D: false }, { chrome: { map3D: false } }, { chrome: { mapControls: false } }]) {
+    for (const options of [{ enable3D: false }, { chrome: { map3D: false } }]) {
       await open(readyMade({ options }));
-      expect(Object.keys(asked()!)).toEqual(['ground', 'ink']);
+      expect(asked()).toEqual({ ground: '#e9edf4', ink: color.light.text.toLowerCase(), insets: phone });
       await close();
     }
+    await open(readyMade({ options: { chrome: { mapControls: false } } }));
+    expect(Object.keys(asked()!)).toEqual(['ground', 'ink']);
   });
 
   it('is the colours of the dark side, or the app’s own', async () => {
@@ -261,7 +265,7 @@ describe('what the app asks for', () => {
     await wait(1);
     await hello();
     const first = asked();
-    expect(first).toEqual({ ground: '#e9edf4', ink: color.light.text.toLowerCase(), insets3D: phoneBand });
+    expect(first).toEqual({ ground: '#e9edf4', ink: color.light.text.toLowerCase(), insets: phone, insets3D: phoneBand });
     state.window = { width: 1180, height: 820, fontScale: 1 };
     await act(async () => { tree!.update(readyMade({ options: { chrome: { map3D: false } } })); });
     expect(state.pages).toHaveLength(1);
@@ -418,6 +422,6 @@ describe('what stands on the map, which the page waits for before the venue leav
     await ready();
     await wait(20);
     expect(reported()).toHaveLength(1);
-    expect(reported()[0]).toMatchObject({ top: (asked()!.insets3D as typeof phoneBand).top });
+    expect(reported()[0]).toMatchObject({ top: (asked()!.insets3D as typeof phoneBand).top, corner });
   });
 });

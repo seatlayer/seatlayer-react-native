@@ -63,6 +63,7 @@ function PickerChartInstance({
       ? seatLayerVenueSketchConfig({
         ground: StyleSheet.flatten(style)?.backgroundColor ?? scope.resolvedTheme.mapTheme.background,
         ink: scope.resolvedTheme.colors.text,
+        insets: venueLayout?.insets,
         insets3D: venueLayout?.insets3D,
       }) : undefined;
     const asked = seatLayerSuiteAskingConfig(scope.bridgeConfig, askForSuites);

@@ -31,7 +31,7 @@ describe('ready-made picker options and part builders', () => {
     expect(phone.resolvedLayout).toBe('phone');
     expect(phone.chrome).toEqual({
       header: true, priceLegend: true, floorSelector: true, floorStrip: false, mapControls: true,
-      overview: false, zoom: false, colorblind: false, fit: true, map3D: true,
+      overview: false, zoom: true, colorblind: false, fit: true, map3D: true,
       accessibility: true, cartSheet: true, showDockBar: false, dock: false, sectionNavigator: false, confirmCard: true,
       showExtendHoldPrompt: false,
       venue3D: true, seatViewChrome: true, holdPill: true, systemBars: true,
@@ -50,8 +50,8 @@ describe('ready-made picker options and part builders', () => {
       .toMatchObject({ showDockBar: true, dock: true });
     expect(resolveSeatLayerPickerChromeOptions({ showDockBar: false, dock: true }, 'wide'))
       .toMatchObject({ showDockBar: false, dock: false });
-    expect(resolveSeatLayerPickerChromeOptions({ overview: null, zoom: true }, 'phone'))
-      .toMatchObject({ overview: false, zoom: true });
+    expect(resolveSeatLayerPickerChromeOptions({ overview: null, zoom: false }, 'phone'))
+      .toMatchObject({ overview: false, zoom: false });
     // The list of sections in the side panel is only there for who asks.
     expect(wide.chrome.sectionNavigator).toBe(false);
     expect(resolveSeatLayerPickerChromeOptions({ sectionNavigator: true }, 'wide')).toMatchObject({ sectionNavigator: true });
@@ -121,7 +121,7 @@ describe('ready-made picker options and part builders', () => {
     // Without a measured window the width decides alone, as before.
     expect(resolveSeatLayerPickerLayoutMode('adaptive', 915, Number.NaN)).toBe('wide');
     expect(resolveSeatLayerPickerOptions({}, 915, 412)).toMatchObject({
-      resolvedLayout: 'phone', chrome: { overview: false, zoom: false },
+      resolvedLayout: 'phone', chrome: { overview: false, zoom: true },
     });
   });
 

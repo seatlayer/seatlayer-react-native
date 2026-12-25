@@ -1,3 +1,5 @@
+import type { SeatLayerPickerViewportInsets } from './models';
+
 export type SeatLayerPickerViewportInsetBand =
   | 'header'
   | 'dock'
@@ -5,13 +7,6 @@ export type SeatLayerPickerViewportInsetBand =
   | 'confirmation'
   | 'immersive'
   | (string & {});
-
-export interface SeatLayerPickerViewportInsets {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-}
 
 export type SeatLayerPickerViewportInsetInput = Readonly<Partial<SeatLayerPickerViewportInsets>>;
 
@@ -33,20 +28,28 @@ function clampInset(value: number | undefined): number {
 }
 
 function normalizeInsets(insets: SeatLayerPickerViewportInsetInput): SeatLayerPickerViewportInsets {
+  const width = clampInset(insets.corner?.width);
+  const height = clampInset(insets.corner?.height);
   return Object.freeze({
     top: clampInset(insets.top),
     right: clampInset(insets.right),
     bottom: clampInset(insets.bottom),
     left: clampInset(insets.left),
+    ...(height > 0 ? { corner: Object.freeze({ width, height }) } : {}),
   });
 }
 
-function sameInsets(left: SeatLayerPickerViewportInsets | undefined, right: SeatLayerPickerViewportInsets): boolean {
+export function sameSeatLayerPickerInsets(
+  left: SeatLayerPickerViewportInsets | undefined,
+  right: SeatLayerPickerViewportInsets,
+): boolean {
   return left !== undefined
     && left.top === right.top
     && left.right === right.right
     && left.bottom === right.bottom
-    && left.left === right.left;
+    && left.left === right.left
+    && left.corner?.width === right.corner?.width
+    && left.corner?.height === right.corner?.height;
 }
 
 function resolveInsets(bands: ReadonlyMap<string, SeatLayerPickerViewportInsets>): SeatLayerPickerViewportInsets {
@@ -54,15 +57,19 @@ function resolveInsets(bands: ReadonlyMap<string, SeatLayerPickerViewportInsets>
   let right = 0;
   let bottom = 0;
   let left = 0;
+  let width = 0;
+  let height = 0;
   for (const insets of bands.values()) {
     top = Math.max(top, insets.top);
     right = Math.max(right, insets.right);
     bottom = Math.max(bottom, insets.bottom);
     left = Math.max(left, insets.left);
+    width = Math.max(width, insets.corner?.width ?? 0);
+    height = Math.max(height, insets.corner?.height ?? 0);
   }
-  return top === 0 && right === 0 && bottom === 0 && left === 0
+  return top === 0 && right === 0 && bottom === 0 && left === 0 && height === 0
     ? zeroInsets
-    : Object.freeze({ top, right, bottom, left });
+    : normalizeInsets({ top, right, bottom, left, corner: { width, height } });
 }
 
 /**
@@ -83,7 +90,7 @@ export function createSeatLayerPickerViewportInsetCoordinator(
   const flush = () => {
     scheduled = false;
     const resolved = resolveInsets(bands);
-    if (!disposed && !sameInsets(delivered, resolved)) {
+    if (!disposed && !sameSeatLayerPickerInsets(delivered, resolved)) {
       delivered = resolved;
       onInsets(resolved);
     }
@@ -100,7 +107,7 @@ export function createSeatLayerPickerViewportInsetCoordinator(
       if (disposed) return;
       const normalized = normalizeInsets(insets);
       const key = String(band);
-      if (sameInsets(bands.get(key), normalized)) return;
+      if (sameSeatLayerPickerInsets(bands.get(key), normalized)) return;
       bands.set(key, normalized);
       schedule();
     },

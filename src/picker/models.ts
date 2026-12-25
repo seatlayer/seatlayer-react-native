@@ -162,6 +162,14 @@ export interface SeatLayerPickerViewportInsets {
   readonly right: number;
   readonly bottom: number;
   readonly left: number;
+  /**
+   * What the buttons in the map's bottom right corner cover, measured from that
+   * corner and with the air around them. Not a strip the map keeps clear: a
+   * venue short enough to fit above them stands there, and a taller one keeps
+   * the whole map. Only in a venue with levels may they never cover seats, so it
+   * stands above them or beside them. An older map ignores it.
+   */
+  readonly corner?: Readonly<{ width: number; height: number }>;
 }
 export interface SeatLayerPickerFloorInfo {
   readonly id: string;

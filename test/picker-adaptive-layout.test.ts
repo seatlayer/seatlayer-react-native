@@ -109,6 +109,9 @@ function measure(tree: TestRenderer.ReactTestRenderer, width: number, height = 6
   root.props.onLayout({ nativeEvent: { layout: { width, height } } });
 }
 
+/** Three discs of 40 with 6 between them, 12 from the map's edge, and 8 of air. */
+const corner = { width: 60, height: 152 };
+
 describe('adaptive picker composition', () => {
   it('relinquishes every presentation-global adapter during controlled modal cleanup', async () => {
     state.width = 320;
@@ -296,7 +299,7 @@ describe('adaptive picker composition', () => {
     expect(sheet.props.holdLapse).toBeTruthy();
     expect(tree.root.findByType('dock' as any).props.onSectionChanged).toBe(onSectionFocused);
     await act(async () => { sheet.props.onExpandedChanged(false); });
-    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 52 });
+    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 52, corner });
     expect(state.scope.calls).toContainEqual({ type: 'setSheet', sheet: 'collapsed' });
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { layout: 'phone' } })); });
     expect(state.chartMounts).toBe(1);
@@ -433,7 +436,7 @@ describe('adaptive picker composition', () => {
     state.scope = first;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(first.lease.set).toHaveBeenLastCalledWith({ top: 82, bottom: 0 });
+    expect(first.lease.set).toHaveBeenLastCalledWith({ top: 82, bottom: 0, corner });
     expect(tree.root.findByType('venue' as any).props).toMatchObject({ topInset: 10, bottomInset: 10, reserveInset: true });
     expect(tree.root.findAllByType('dock' as any)).toHaveLength(0);
     // §3.4/§3.5: the chip sits under the scene's back pill, by the pill's own
@@ -726,7 +729,7 @@ describe('adaptive picker composition', () => {
     // stands over the map's top edge — on the band's own line, not the corner's.
     // The bottom band is a MAX over the corner regions, not a sum: they sit
     // beside one another now rather than one above the other.
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 34, bottom: 0 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 34, bottom: 0, corner });
     state.accessibility = false;
     await act(async () => { tree.unmount(); });
   });
@@ -1001,6 +1004,23 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.unmount(); });
   });
 
+  it('names the corner its own buttons cover, and none for the buttons of an app', async () => {
+    const open = async (props: object) => {
+      state.scope = scope({ snapshot: { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' } } });
+      let tree!: TestRenderer.ReactTestRenderer;
+      await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, ...props })); });
+      const told = state.scope.lease.set.mock.calls.at(-1)?.[0];
+      const steps = tree.root.findAllByType('controls' as any)[0]?.props.showStepOutControl;
+      await act(async () => { tree.unmount(); });
+      return { told, steps };
+    };
+    expect(await open({})).toEqual({ told: { top: 0, bottom: 0, corner }, steps: true });
+    expect(await open({ options: { chrome: { zoom: false } } }))
+      .toEqual({ told: { top: 0, bottom: 0, corner: { width: 60, height: 106 } }, steps: false });
+    expect((await open({ options: { chrome: { mapControls: false } } })).told).toEqual({});
+    expect((await open({ builders: { mapControls: () => null } })).told).toEqual({});
+  });
+
   it('does not reserve or invoke a floor strip without its exact set-floor command', async () => {
     const floorBuilder = vi.fn();
     state.scope = scope({
@@ -1014,7 +1034,7 @@ describe('adaptive picker composition', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, builders: { floorStrip: floorBuilder } })); });
     expect(floorBuilder).not.toHaveBeenCalled();
-    expect(state.scope.lease.set).toHaveBeenLastCalledWith({});
+    expect(state.scope.lease.set).toHaveBeenLastCalledWith({ top: 0, bottom: 0, corner });
     await act(async () => { tree.unmount(); });
   });
 
@@ -1175,7 +1195,7 @@ describe('adaptive picker composition', () => {
     // taller tap area, and the badge one line under them.
     expect(tree.root.findByType('floors' as any).parent?.props.style[1].top).toBe(51);
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(102);
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0, corner });
     await act(async () => { tree.unmount(); });
   });
 
@@ -1203,7 +1223,7 @@ describe('adaptive picker composition', () => {
     // taller tap area, and the badge one line under them.
     expect(tree.root.findByType('floors' as any).parent?.props.style[1].top).toBe(51);
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(102);
-    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0 });
+    expect(current.lease.set).toHaveBeenLastCalledWith({ top: 128, bottom: 0, corner });
     await act(async () => { tree.unmount(); });
   });
 
@@ -1226,7 +1246,7 @@ describe('adaptive picker composition', () => {
       builders: { venue3D: venue }, onCheckout: checkout,
     })); });
     expect(venue).not.toHaveBeenCalled();
-    expect(state.scope.lease.set.mock.calls).toEqual([[{}]]);
+    expect(state.scope.lease.set.mock.calls).toEqual([[{ top: 0, bottom: 0, corner }]]);
     await act(async () => { tree.unmount(); });
   });
 

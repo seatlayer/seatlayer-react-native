@@ -1,12 +1,10 @@
 import type { SeatLayerPickerBuilders } from './builders';
 import { resolveSeatLayerPickerLayoutMode, type SeatLayerPickerResolvedOptions } from './options';
+import { seatLayerPickerPhoneCorner } from './phoneCorner';
 import { seatLayerPickerViewModeBand } from './phoneTop';
 import type { SeatLayerVenueSketchLayout } from './venueSketch';
 
 const besideTheMap: SeatLayerVenueSketchLayout = Object.freeze({});
-const onThePhonesMap: SeatLayerVenueSketchLayout = Object.freeze({
-  insets3D: Object.freeze({ top: seatLayerPickerViewModeBand, right: 0, bottom: 0, left: 0 }),
-});
 
 /**
  * What the ready-made layout says of the venue's blocks. Undefined under a
@@ -21,6 +19,11 @@ export function seatLayerReadyMadeVenueSketch({ builders, options, shortestSide,
 }>): SeatLayerVenueSketchLayout | undefined {
   if (builders?.loading !== undefined) return undefined;
   const { chrome, enable3D, layout } = options;
-  return enable3D && chrome.mapControls && chrome.map3D &&
-    resolveSeatLayerPickerLayoutMode(layout, width, shortestSide) === 'phone' ? onThePhonesMap : besideTheMap;
+  if (resolveSeatLayerPickerLayoutMode(layout, width, shortestSide) !== 'phone') return besideTheMap;
+  const corner = builders?.mapControls === undefined ? seatLayerPickerPhoneCorner(chrome) : undefined;
+  const sides = { top: 0, right: 0, bottom: 0, left: 0, ...(corner === undefined ? {} : { corner }) };
+  return {
+    ...(corner === undefined ? {} : { insets: sides }),
+    ...(enable3D && chrome.mapControls && chrome.map3D ? { insets3D: { ...sides, top: seatLayerPickerViewModeBand } } : {}),
+  };
 }
