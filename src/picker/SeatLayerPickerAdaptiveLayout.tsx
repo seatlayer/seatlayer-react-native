@@ -77,7 +77,7 @@ import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
 import { SeatLayerPickerAdaptiveStates } from './adaptiveStates';
 import { seatLayerPickerAdaptiveStyles as styles, seatLayerPickerMapTopLine } from './adaptiveStyles';
-import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot, seatLayerPickerSceneRowRise } from './controlsWhileAsking';
+import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot, seatLayerPickerLevelButtonReach, seatLayerPickerSceneRowRise } from './controlsWhileAsking';
 import { seatLayerVenue3DCornerTaken } from './immersiveChrome';
 import { resolveSeatLayerPickerAdaptiveChromeEligibility } from './adaptiveChromeEligibility';
 import { seatLayerPickerScreenSides } from './drawnShape';
@@ -486,6 +486,7 @@ export function SeatLayerPickerAdaptiveLayout({
   const floorSelector = floorSelectorVisible
     ? part(builders, scope, 'floorSelector', withSafeArea(SeatLayerPickerFloorSelector, safeLayout.insets))
     : null;
+  const levelButtonFoot = bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0);
   const sections = wide && nativeChrome &&
     (plan.options.chrome.sectionNavigator || builders?.sectionNavigator !== undefined || screenReader)
     ? part(builders, scope, 'sectionNavigator', <SeatLayerPickerSectionNavigator onSectionFocused={onSectionFocused} />)
@@ -530,7 +531,10 @@ export function SeatLayerPickerAdaptiveLayout({
   useSeatLayerPickerPageMessages(scope, toasts.show);
   // An app's own is asked for only while there is a message.
   const toastLayer = part(toasts.queue.current === null ? undefined : builders, scope, 'toast', <SeatLayerPickerToastLayer
-    lift={underMap + seatLayerPickerToastLift({ band: cardBand, chrome: bottomInset, map: mapHeight })}
+    lift={underMap + seatLayerPickerToastLift({
+      band: cardBand, chrome: bottomInset, map: mapHeight,
+      button: wide || cardUp || floorSelector === null ? 0 : levelButtonFoot + seatLayerPickerLevelButtonReach,
+    })}
     onFocusReturn={focusOnMap}
     queue={toasts.queue}
   />);
@@ -669,7 +673,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
             {/* The accessibility disc has moved into the control column, so
                 the corner opposite is the level button's alone. */}
-            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: bottomInset + seatLayerPickerLevelButtonFoot + (venueMode && !sceneControls ? seatLayerPickerSceneRowRise : 0) }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
+            {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: levelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
           {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit)} visible={cardActive && !venueMode} />}

@@ -76,11 +76,14 @@ const messageRoom = size.minimumHitTarget;
  * How far over the foot of a map `map` tall a message stands: over the chrome
  * there, and over the card that covers `band` of it. Where that would push it
  * against the map's top, it stays where it is without a card.
+ *
+ * `button` is how far the level button in the corner reaches over that foot: a
+ * message on a phone is as wide as the map, and would cover its words.
  */
-export function seatLayerPickerToastLift({ band, chrome, map }: Readonly<{
-  band: number; chrome: number; map: number;
+export function seatLayerPickerToastLift({ band, button = 0, chrome, map }: Readonly<{
+  band: number; button?: number; chrome: number; map: number;
 }>): number {
-  const own = Math.max(0, chrome) + messageRise;
+  const own = button > 0 ? button + size.mapAnchorGap : Math.max(0, chrome) + messageRise;
   const over = band > 0 ? band + size.confirmCardSeatGap + messageRise : 0;
   return over > own && map - over >= messageRoom ? over : own;
 }
