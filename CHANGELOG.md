@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- **A darker block at the start of a wide "Add seat".** The band of light that
+  crosses the button once waited inside it wherever the button is wide, as on a
+  card with the view from the seat. It now starts and ends outside the button,
+  and is drawn only while it moves.
+
 ## 0.9.0
 
 **The map: 1.7.9 to 1.7.14**
