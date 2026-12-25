@@ -119,6 +119,11 @@ export function seatLayerPickerInnerCorners(style: ViewStyle, inset: number): Vi
  *
  * What the card says is clipped to its corners by a box of its own, because on
  * iOS a view that clips its content cannot cast a shadow as well.
+ *
+ * On a docked card that box paints the ground too. Android draws the ground of a
+ * view with a border and round corners a pixel short of every edge, for the
+ * border to cover, and at the sides and the foot this one has no border: the map
+ * showed through there. A view without a border is painted to its edge.
  */
 export function ConfirmCardSurface(props: Readonly<{
   children: React.ReactNode;
@@ -134,7 +139,9 @@ export function ConfirmCardSurface(props: Readonly<{
   ]) as ViewStyle;
   const edge = typeof surface.borderWidth === 'number' ? surface.borderWidth : 0;
   return <View collapsable={false} onLayout={props.region?.onLayout} ref={props.region?.ref as never} style={surface} testID={props.nodeID}>
-    <View style={[styles.clip, seatLayerPickerInnerCorners(surface, edge)]}>{props.children}</View>
+    <View style={[
+      styles.clip, seatLayerPickerInnerCorners(surface, edge), props.docked ? { backgroundColor: surface.backgroundColor } : null,
+    ]}>{props.children}</View>
   </View>;
 }
 

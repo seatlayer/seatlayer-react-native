@@ -16,7 +16,7 @@ import {
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 import { seatCardDouble } from './fixtures/seatCardDoubles';
 import {
-  mountElement, photograph, photographed, seatCardOf, seatCardPage, seatOf, useSeatCardStage, type Raw, type SeatCard,
+  mountElement, photograph, photographed, seatCardOf, seatCardPage, seatOf, styleOf, useSeatCardStage, type Raw, type SeatCard,
 } from './fixtures/seatCardStage';
 
 const { size } = seatLayerPickerTokens;
@@ -93,6 +93,11 @@ describe('the card in the room it is given', () => {
     expect(card.style('seatLayerConfirmCardSurface').borderRadius).toBeUndefined();
     expect(card.style('seatLayerConfirmCard').paddingLeft).toBeUndefined();
     expect(card.style('seatLayerConfirmCardAnswers').paddingBottom).toBe(34 + size.confirmActionPadTop);
+    // The box inside has no border, so Android paints its ground up to the edge of the screen.
+    const ground = styleOf(card.one('seatLayerConfirmCardSurface').children[0] as never);
+    expect(ground.backgroundColor).toBe(card.style('seatLayerConfirmCardSurface').backgroundColor);
+    expect(ground.backgroundColor).toBeDefined();
+    expect(Object.keys(ground).filter((key) => /^border.*Width$/.test(key))).toEqual([]);
   });
 
   it('has its whole view on a tall phone', async () => {
