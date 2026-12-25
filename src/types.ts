@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from './json';
-export const seatLayerSdkVersion = '0.9.0';
-export const seatLayerHostedWebVersion = '1.7.15';
+export const seatLayerSdkVersion = '0.10.0';
+export const seatLayerHostedWebVersion = '1.7.16';
 /** @deprecated Production uses the hosted runtime; use seatLayerHostedWebVersion. */
 export const seatLayerBundledWebVersion = seatLayerHostedWebVersion;
 export const seatLayerMobileOrigin = 'https://cdn.seatlayer.io';
