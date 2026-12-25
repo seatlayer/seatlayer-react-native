@@ -22,8 +22,8 @@ export interface SeatLayerPickerCardArrival {
 }
 
 /** How a card over the map comes in, and how its primary answer invites a press until the card is touched. */
-export function useSeatLayerPickerCardArrival(reducedMotion: boolean): SeatLayerPickerCardArrival {
-  const plan = React.useMemo(() => seatLayerPickerConfirmMotionPlan(reducedMotion), [reducedMotion]);
+export function useSeatLayerPickerCardArrival(reducedMotion: boolean, removing = false): SeatLayerPickerCardArrival {
+  const plan = React.useMemo(() => seatLayerPickerConfirmMotionPlan(reducedMotion, removing), [reducedMotion, removing]);
   const [motion, setMotion] = React.useState(() => seatLayerPickerConfirmMotionInitial(plan));
   const motionRef = React.useRef(motion);
   motionRef.current = motion;

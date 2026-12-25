@@ -134,7 +134,7 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
 }>): React.ReactElement {
   const { scope, seat, mode, candidate, tierId, setTierId, busy, inspection, run } = model;
   const reducedMotion = useSeatLayerPickerReducedMotion();
-  const arrival = useSeatLayerPickerCardArrival(reducedMotion);
+  const arrival = useSeatLayerPickerCardArrival(reducedMotion, mode === 'remove');
   const { plan, motion, motionRef, dispatch } = arrival;
 
   const theme = seatLayerPickerConfirmCardTheme(scope);

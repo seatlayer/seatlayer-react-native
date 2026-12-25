@@ -43,6 +43,14 @@ describe('§3.8.4 the invitation', () => {
     expect(run([{ kind: 'engaged' }]).inviting).toBe(false);
   });
 
+  it('never points at "Remove seat"', () => {
+    const removing = seatLayerPickerConfirmMotionPlan(false, true);
+    expect(seatLayerPickerConfirmMotionInitial(removing).inviting).toBe(false);
+    expect(removing).toMatchObject({ enterMs: plan.enterMs, pressSweepMs: plan.pressSweepMs, exitMs: plan.exitMs });
+    expect(removing).not.toHaveProperty('inviteDelayMs');
+    expect(removing).not.toHaveProperty('inviteBreatheDelayMs');
+  });
+
   it('never restarts once it has been stopped', () => {
     expect(run([{ kind: 'engaged' }, { kind: 'entered' }]).inviting).toBe(false);
   });

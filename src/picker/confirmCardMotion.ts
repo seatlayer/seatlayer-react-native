@@ -32,9 +32,12 @@ export interface SeatLayerPickerConfirmMotionPlan {
 /**
  * Under reduced motion the invitation never starts, the sweep and tick do not
  * play, the flight chip is not created at all, and the card departs on the
- * press without waiting.
+ * press without waiting. A card that takes a seat back has no invitation
+ * either: nothing invites a buyer to remove a seat.
  */
-export function seatLayerPickerConfirmMotionPlan(reducedMotion: boolean): SeatLayerPickerConfirmMotionPlan {
+export function seatLayerPickerConfirmMotionPlan(
+  reducedMotion: boolean, removing = false,
+): SeatLayerPickerConfirmMotionPlan {
   const motion = seatLayerPickerTokens.motion;
   if (reducedMotion) {
     return Object.freeze({ enterMs: 0, pressSweepMs: 0, exitMs: 0, flight: false, flightMs: 0 });
@@ -43,10 +46,12 @@ export function seatLayerPickerConfirmMotionPlan(reducedMotion: boolean): SeatLa
     enterMs: motion.duration.cardEnter,
     pressSweepMs: motion.duration.pressSweep,
     exitMs: motion.duration.exit,
-    inviteDelayMs: motion.durationOutsideBudget.inviteDelay,
-    inviteSweepMs: motion.durationOutsideBudget.inviteSweep,
-    inviteBreatheDelayMs: motion.durationOutsideBudget.inviteBreatheDelay,
-    inviteBreatheMs: motion.durationOutsideBudget.inviteBreathe,
+    ...(removing ? {} : {
+      inviteDelayMs: motion.durationOutsideBudget.inviteDelay,
+      inviteSweepMs: motion.durationOutsideBudget.inviteSweep,
+      inviteBreatheDelayMs: motion.durationOutsideBudget.inviteBreatheDelay,
+      inviteBreatheMs: motion.durationOutsideBudget.inviteBreathe,
+    }),
     flight: true,
     flightMs: motion.durationOutsideBudget.confirmFlight,
   });
