@@ -15,7 +15,7 @@ SeatLayer map, the same map buyers see on the web; your trusted server completes
 booking. SeatLayer is seating chart and reserved-seat ticketing software built
 for venues up to stadium scale.
 
-![Seat map picker running in a React Native app: venue overview, zoom into a section, a seat card naming what the seat is, the seat added to the cart, and a cart card that takes the map back to its seat](https://raw.githubusercontent.com/seatlayer/seatlayer-react-native/main/docs/media/picker-flow.gif)
+![The seat map picker of the React Native SDK: the whole venue, a section, a seat card with its price, the view from the next seat in 3D, both seats in the cart, and the 3D venue](https://raw.githubusercontent.com/seatlayer/seatlayer-react-native/main/docs/media/picker-flow.gif)
 
 [Walk through the picker screen by screen](docs/picker-walkthrough.md):
 what the buyer sees from the venue overview to the checkout handoff, and which
