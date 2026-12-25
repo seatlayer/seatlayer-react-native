@@ -16,6 +16,7 @@ import {
   seatLayerPickerSpotlightLayers,
   seatLayerPickerSpotlightVeil,
   setSeatLayerPickerSpotlightBlur,
+  type SeatLayerPickerSpotlightLayer,
 } from '../src/picker/SpotlightGlass';
 import { seatLayerPickerColorAlpha } from '../src/picker/colors';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
@@ -41,43 +42,51 @@ describe('§3.8.1 the veil', () => {
 describe('§3.8.2 the hole', () => {
   const veil = seatLayerPickerTokens.opacity.confirmScrim;
   const layers = seatLayerPickerSpotlightLayers({ x: 200, y: 300 }, veil);
+  const measured = seatLayerPickerSpotlightLayers({ x: 200, y: 300 }, veil, { width: 390, height: 700 });
+  const innerOf = (layer: SeatLayerPickerSpotlightLayer) => layer.ring!.radius - layer.ring!.border;
+  /** How dark the rings make the map at `radius` from the seat. */
+  const strengthAt = (rings: readonly SeatLayerPickerSpotlightLayer[], radius: number) => 1 - rings
+    .filter((layer) => layer.ring !== undefined && innerOf(layer) <= radius && radius < layer.ring.radius)
+    .reduce((through, layer) => through * (1 - layer.opacity), 1);
 
   it('is clear at 56 px and at full strength by 88 px', () => {
     expect(seatLayerPickerTokens.size.confirmScrimClearRadius).toBe(56);
     expect(seatLayerPickerTokens.size.confirmScrimFeatherRadius).toBe(88);
-    const rings = layers.filter((layer) => layer.ring !== undefined && layer.key !== 'ring-corner');
-    expect(rings).toHaveLength(8);
-    const innermost = rings[0]!;
-    const outermost = rings[rings.length - 1]!;
-    expect(innermost.ring!.radius - innermost.ring!.border).toBe(56);
-    expect(outermost.ring!.radius).toBe(88);
-    expect(innermost.opacity).toBeLessThan(outermost.opacity);
-    expect(outermost.opacity).toBeLessThan(veil);
-    expect(innermost.opacity).toBeGreaterThan(0);
+    expect(strengthAt(measured, 55.9)).toBe(0);
+    expect(strengthAt(measured, 56)).toBeGreaterThan(0);
+    expect(strengthAt(measured, 87.9)).toBeLessThan(veil);
+    // The farthest corner of a 390×700 surface from (200, 300) is (0, 700).
+    for (const radius of [88, 200, Math.hypot(200, 400)]) expect(strengthAt(measured, radius)).toBeCloseTo(veil, 10);
   });
 
-  it('veils everything outside the feather with ONE ring once measured', () => {
-    const measured = seatLayerPickerSpotlightLayers({ x: 200, y: 300 }, veil, { width: 390, height: 700 });
-    // Four rectangles leave a square while the feather covers a disc, so the
-    // square's corners were left clear; a second full-strength layer over them
-    // only doubled the veil where it overlapped. One ring overlaps nothing.
+  it('grows with the ramp in steps too small to be seen', () => {
+    for (let radius = 56; radius < 88; radius += .5) {
+      expect(Math.abs(strengthAt(measured, radius) - veil * (radius - 56) / 32)).toBeLessThan(veil / 20);
+    }
+    for (const layer of measured) expect(layer.opacity).toBeLessThan(.06);
+  });
+
+  it('is made of layers that reach past the farthest corner, so that no two edges meet', () => {
     expect(measured.filter((layer) => layer.rect !== undefined)).toHaveLength(0);
-    const outer = measured.find((layer) => layer.key === 'outer');
-    expect(outer?.opacity).toBe(veil);
-    // The farthest corner of a 390×700 surface from (200, 300) is (0, 700).
-    expect(outer!.ring!.radius).toBe(Math.ceil(Math.sqrt(200 * 200 + 400 * 400)) + 1);
-    expect(outer!.ring!.radius - outer!.ring!.border).toBe(88);
+    expect(new Set(measured.map((layer) => layer.ring!.radius))).toEqual(new Set([Math.ceil(Math.hypot(200, 400)) + 1]));
+    const inner = measured.map(innerOf);
+    expect([inner[0], inner[inner.length - 1]]).toEqual([56, 88]);
+    expect(new Set(inner).size).toBe(measured.length);
   });
 
   it('centres the feather on the seat’s own screen point', () => {
-    const rings = layers.filter((layer) => layer.ring !== undefined);
-    for (const ring of rings) {
-      expect(ring.ring!.left + ring.ring!.radius).toBe(200);
-      expect(ring.ring!.top + ring.ring!.radius).toBe(300);
+    for (const { ring } of [...layers, ...measured]) {
+      if (ring === undefined) continue;
+      expect([ring.left + ring.radius, ring.top + ring.radius]).toEqual([200, 300]);
     }
   });
 
-  it('veils everything outside the feather at full strength', () => {
+  it('ends the rings with the feather until the surface has a size', () => {
+    expect(new Set(layers.filter((layer) => layer.ring !== undefined).map((layer) => layer.ring!.radius))).toEqual(new Set([88]));
+    for (const radius of [56, 70, 87.9]) expect(strengthAt(layers, radius)).toBeCloseTo(strengthAt(measured, radius), 10);
+  });
+
+  it('veils everything outside the feather at full strength before that', () => {
     const rects = layers.filter((layer) => layer.rect !== undefined);
     expect(rects.map((layer) => layer.key)).toEqual(['above', 'below', 'leading', 'trailing']);
     for (const rect of rects) expect(rect.opacity).toBe(veil);

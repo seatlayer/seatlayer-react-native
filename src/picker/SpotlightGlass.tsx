@@ -27,8 +27,11 @@ import { useSeatLayerPickerFocusPoint, type SeatLayerPickerFocusPoints } from '.
  * the card apart from the map, so the plain glass always uses it.
  */
 
-/** How many rings the feather is drawn with; 32 px of feather over 8 steps. */
-const featherRings = 8;
+/**
+ * How many steps the feather takes from clear to the whole veil. One layer more
+ * than this covers most of the map, so each step costs a fill of it.
+ */
+const featherSteps = 11;
 
 /** The map's own size, once it has laid out. */
 export interface SeatLayerPickerSpotlightSize {
@@ -121,12 +124,18 @@ export interface SeatLayerPickerSpotlightLayer {
 }
 
 /**
- * The veil, as the four rectangles outside the feather plus the rings that
- * ramp it in.
+ * The veil, as layers that lie over each other.
  *
- * React Native has no radial gradient, so the ramp is drawn as concentric
- * rings — a view with a border and a full corner radius IS a ring — each at
- * the veil strength its own radius calls for.
+ * React Native has no radial gradient, so the ramp is drawn in steps. Every
+ * layer is a ring (a view with a border and a full corner radius IS a ring)
+ * that reaches from its own inner radius out past the farthest corner of the
+ * map, and is only as strong as its own step. Where layers lie over each other
+ * they let through the product of what each lets through, so after each inner
+ * edge they make the ramp's strength there, and past the feather the veil.
+ *
+ * Rings side by side cannot do this: along the edge two of them share, each
+ * covers a part of the same pixel, and two parts let more through than the
+ * whole, which leaves a thin light line. Here no edge lies on another one.
  */
 export function seatLayerPickerSpotlightLayers(
   point: SeatLayerPickerSpotlightPoint | undefined,
@@ -138,45 +147,34 @@ export function seatLayerPickerSpotlightLayers(
   if (point === undefined || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !(feather > clear)) {
     return Object.freeze([Object.freeze({ key: 'flat', opacity: veil, rect: Object.freeze({ top: 0, bottom: 0, left: 0, right: 0 }) })]);
   }
-  const step = (feather - clear) / featherRings;
-  // Everything outside the feather is ONE ring out to the farthest corner of
-  // the map, not four rectangles: rectangles leave a square, the feather
-  // covers a disc, and the square's four corners were left unveiled — a
-  // hard-edged light patch around the seat, measured on device 2026-09-05.
-  // Patching them with a second full-strength layer only doubled the veil
-  // where the two overlapped, which read as a dark halo. One ring overlaps
-  // nothing.
   const measured = size !== undefined && Number.isFinite(size.width) && Number.isFinite(size.height) &&
     size.width > 0 && size.height > 0;
-  const reach = measured ? reachFrom(point, size as SeatLayerPickerSpotlightSize) : 0;
-  const layers: SeatLayerPickerSpotlightLayer[] = (measured
-    ? [{
-      key: 'outer',
-      opacity: veil,
-      ring: Object.freeze({
-        size: reach * 2, radius: reach, border: reach - feather,
-        top: point.y - reach, left: point.x - reach,
-      }),
-    }]
-    // Before the surface has a size — one frame — the veil is the four
-    // rectangles it always was.
-    : [
-      { key: 'above', opacity: veil, rect: Object.freeze({ top: 0, left: 0, right: 0, height: Math.max(0, point.y - feather) }) },
-      { key: 'below', opacity: veil, rect: Object.freeze({ bottom: 0, left: 0, right: 0, top: point.y + feather }) },
-      { key: 'leading', opacity: veil, rect: Object.freeze({ top: Math.max(0, point.y - feather), left: 0, width: Math.max(0, point.x - feather), height: feather * 2 }) },
-      { key: 'trailing', opacity: veil, rect: Object.freeze({ top: Math.max(0, point.y - feather), left: point.x + feather, right: 0, height: feather * 2 }) },
-    ]).map((layer) => Object.freeze(layer));
-  for (let index = 0; index < featherRings; index += 1) {
-    const inner = clear + index * step;
-    const outer = inner + step;
-    // The ring's own strength is where the middle of it sits on the ramp:
-    // nothing at the clear radius, the whole veil at the feather radius.
-    const ramp = (inner + step / 2 - clear) / (feather - clear);
+  const reach = measured ? Math.max(feather, reachFrom(point, size)) : feather;
+  const layers: SeatLayerPickerSpotlightLayer[] = [];
+  let strength = 0;
+  for (let index = 0; index <= featherSteps; index += 1) {
+    const last = index === featherSteps;
+    // Before the surface has a size, for one frame, the rings end with the
+    // feather and four rectangles are the veil outside it.
+    if (last && !measured) break;
+    const inner = last ? feather : clear + (feather - clear) * index / featherSteps;
+    // Between two edges the ramp has the strength of the middle between them.
+    const next = last ? veil : veil * (index + .5) / featherSteps;
     layers.push(Object.freeze({
-      key: `ring-${index}`,
-      opacity: veil * ramp,
-      ring: Object.freeze({ size: outer * 2, radius: outer, border: step, top: point.y - outer, left: point.x - outer }),
+      key: last ? 'outer' : `ring-${index}`,
+      opacity: 1 - (1 - next) / (1 - strength),
+      ring: Object.freeze({ size: reach * 2, radius: reach, border: reach - inner, top: point.y - reach, left: point.x - reach }),
     }));
+    strength = next;
+  }
+  if (!measured) {
+    const top = Math.max(0, point.y - feather);
+    layers.push(...[
+      { key: 'above', opacity: veil, rect: Object.freeze({ top: 0, left: 0, right: 0, height: top }) },
+      { key: 'below', opacity: veil, rect: Object.freeze({ bottom: 0, left: 0, right: 0, top: point.y + feather }) },
+      { key: 'leading', opacity: veil, rect: Object.freeze({ top, left: 0, width: Math.max(0, point.x - feather), height: feather * 2 }) },
+      { key: 'trailing', opacity: veil, rect: Object.freeze({ top, left: point.x + feather, right: 0, height: feather * 2 }) },
+    ].map((layer) => Object.freeze(layer)));
   }
   return Object.freeze(layers);
 }
@@ -201,8 +199,8 @@ export function seatLayerPickerSpotlightAnchor(
 /** The map's glass while one seat card is up. Never takes a pointer event. */
 export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement | null {
   const platform = useSeatLayerPickerReducedTransparency();
-  // The veil outside the feather reaches the farthest corner of THIS surface,
-  // so the glass has to know how big it is.
+  // The veil's layers reach the farthest corner of THIS surface, so the glass
+  // has to know how big it is.
   const [size, setSize] = React.useState<SeatLayerPickerSpotlightSize | undefined>(undefined);
   const measure = React.useCallback((event: LayoutChangeEvent) => {
     const { height, width } = event.nativeEvent.layout;

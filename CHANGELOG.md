@@ -62,6 +62,7 @@
   ticket was waited for.
 - **A message on a phone's map** stands just over the buttons at its foot, and over
   the card while one is open. It stood as high as a card without one.
+- **The light on the pressed seat has a soft edge.** Thin light rings stood in it.
 
 ## 0.9.0
 
