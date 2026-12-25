@@ -307,17 +307,7 @@ export function SeatLayerPickerAdaptiveLayout({
     seatLayerPickerTypeScaleClamp('dock'),
   );
   const bottomInset = dockVisible ? drawnDockHeight : 0;
-  const phoneBands = planSeatLayerPickerPhoneBands({
-    topHeight,
-    dockHeight: bottomInset,
-    controlBottomHeight: phoneControls.bottom ? seatLayerPickerMapControlsEdgeInset + seatLayerPickerTokens.size.minimumHitTarget : 0,
-    floorSelectorBottomHeight: !wide && floorSelectorVisible
-      ? seatLayerPickerMapControlsEdgeInset + seatLayerPickerTokens.size.minimumHitTarget : 0,
-    accessibilityBottomHeight: accessibilityVisible
-      ? seatLayerPickerMapControlsEdgeInset + seatLayerPickerTokens.size.minimumHitTarget : 0,
-    venueBottomHeight: 0,
-  });
-  const phoneInsetsVisible = !wide && (phoneBands.top > 0 || phoneBands.bottom > 0);
+  const phoneBands = planSeatLayerPickerPhoneBands({ topHeight, dockHeight: bottomInset });
   const fatal = !scope.isReady && scope.error !== undefined;
   const emptySnapshot = scope.isReady && isSeatLayerPickerSnapshotEmpty(snapshot);
   // On a phone the sold-out statement covers the map alone, and the row stays.
@@ -476,6 +466,7 @@ export function SeatLayerPickerAdaptiveLayout({
   const leaseBands = liftInset > phoneBands.bottom
     ? Object.freeze({ top: phoneBands.top, bottom: liftInset })
     : phoneBands;
+  const phoneInsetsVisible = !wide && (leaseBands.top > 0 || leaseBands.bottom > 0);
   const blocked = seatLayerPickerAdaptiveInteractionBlocked(
     scope.isReady,
     fatal ? scope.error : undefined,

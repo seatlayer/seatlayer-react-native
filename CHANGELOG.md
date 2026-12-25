@@ -17,6 +17,10 @@
 
 **Fixed**
 
+- **The whole venue stands in the middle of the map.** The picker kept a band at
+  the foot of the map free for the buttons in its corner, 75 points high, so a
+  hall stood too far up and a tall one was drawn smaller. The buttons now stand
+  over the corner, as on the web.
 - **A darker block at the start of a wide "Add seat".** The band of light that
   crosses the button once waited inside it wherever the button is wide, as on a
   card with the view from the seat. It now starts and ends outside the button,

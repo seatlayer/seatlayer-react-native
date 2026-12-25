@@ -74,10 +74,6 @@ export function seatLayerPickerInitialSheet(initiallyCollapsed: boolean): 'colla
 export interface SeatLayerPickerPhoneBandInput {
   readonly topHeight: number;
   readonly dockHeight: number;
-  readonly controlBottomHeight: number;
-  readonly floorSelectorBottomHeight: number;
-  readonly accessibilityBottomHeight: number;
-  readonly venueBottomHeight: number;
 }
 
 export const seatLayerPickerPhoneRailTop = 8;
@@ -85,26 +81,15 @@ export const seatLayerPickerPhoneChromeTop = 44;
 export const seatLayerPickerPhoneRailGap = 8;
 export const seatLayerPickerPhoneLegendHeight = 46;
 
-/** Only chrome physically above the phone map contributes to runtime framing. */
+/**
+ * What covers the phone's map from side to side, for the runtime's framing. The
+ * buttons in the map's corner do not: a band as high as they are would lift the
+ * whole venue, and make a tall one small.
+ */
 export function planSeatLayerPickerPhoneBands(input: SeatLayerPickerPhoneBandInput): Readonly<{
   top: number;
   bottom: number;
 }> {
   const height = (value: unknown): number => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
-  return Object.freeze({
-    top: height(input.topHeight),
-    bottom: height(input.dockHeight) + Math.max(
-      height(input.venueBottomHeight),
-      // 0.9.1: the accessibility disc heads the map's control column, so it
-      // shares the right-hand corner with the zoom controls rather than
-      // stacking above the floor selector on the left. Two opposite corners
-      // are a MAX, not a sum: adding them leased the runtime a band twice the
-      // chrome's real height and framed every section too far up the map.
-      Math.max(
-        height(input.controlBottomHeight),
-        height(input.accessibilityBottomHeight),
-        height(input.floorSelectorBottomHeight),
-      ),
-    ),
-  });
+  return Object.freeze({ top: height(input.topHeight), bottom: height(input.dockHeight) });
 }
