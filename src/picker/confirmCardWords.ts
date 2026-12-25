@@ -64,7 +64,10 @@ export function seatLayerPickerSeatCardNames(
     });
   }
   const section = clean(seat.sectionLabel);
-  const facts = [section, sameName(kind, section) ? '' : kind];
+  // A ticket in the cart has its type already, where there was one to choose.
+  const bought = inCart && (seat.tiers?.length ?? 0) > 1
+    ? seat.tiers?.find((tier) => tier.id === seat.tierId)?.name : undefined;
+  const facts = [section, sameName(kind, section) ? '' : kind, clean(bought)];
   const table = seatLayerPickerTableCells(seat, translate, inCart);
   if (table !== undefined) {
     const words = table.map((cell) => `${cell.key} ${cell.value}`);

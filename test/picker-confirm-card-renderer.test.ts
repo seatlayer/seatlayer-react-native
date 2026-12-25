@@ -277,7 +277,7 @@ describe('the same card asks whether to remove a seat', () => {
 
   it('in the same lines, with a quiet answer that is not red', async () => {
     const { card, page } = await asks(seatOf('seat-a', { tierId: 'adult', tiers, aisle: true }));
-    expect(card.texts()).toEqual(['Orchestra · Gold', 'Row D, seat 3', '$42', 'Aisle seat', 'Remove seat']);
+    expect(card.texts()).toEqual(['Orchestra · Gold · Adult', 'Row D, seat 3', '$42', 'Aisle seat', 'Remove seat']);
     const button = card.style('seatLayerConfirmPrimary');
     expect(button.backgroundColor).not.toBe(page.theme.accent);
     expect(button.backgroundColor).toBe(styleOf(card.one('seatLayerConfirmCancel').findAll((node) => (node.type as unknown) === 'View')[0]!).backgroundColor);

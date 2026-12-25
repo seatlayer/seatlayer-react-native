@@ -22,6 +22,15 @@ describe('the two lines of a seat card', () => {
     expect(names(seat())).toEqual({ place: 'Stalls \u00b7 Gold', title: 'Row C, seat 12' });
   });
 
+  it('say the ticket type of a seat in the cart, where there was one to choose', () => {
+    const tiers = [{ id: 'adult', name: 'Adult', price: 60 }, { id: 'child', name: 'Child', price: 30 }];
+    const ticket = seat({ tierId: 'child', tiers });
+    expect(names(ticket, { category: 'Gold', inCart: true }).place).toBe('Stalls \u00b7 Gold \u00b7 Child');
+    expect(names(ticket).place).toBe('Stalls \u00b7 Gold');
+    const alone = seat({ tierId: 'adult', tiers: tiers.slice(0, 1) });
+    expect(names(alone, { category: 'Gold', inCart: true }).place).toBe('Stalls \u00b7 Gold');
+  });
+
   it('leave out what the chart does not name', () => {
     expect(names(seat({ sectionLabel: '  ' }))).toEqual({ place: 'Gold', title: 'Row C, seat 12' });
     expect(names(seat({ sectionLabel: undefined }), {})).toEqual({ place: '', title: 'Row C, seat 12' });
