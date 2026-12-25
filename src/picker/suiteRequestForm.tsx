@@ -116,6 +116,14 @@ export function SeatLayerSuiteFormModal({ request, safeAreaInsets, slots, state,
               }]}
               testID={dialog ? 'seatLayerSuiteFormDialog' : 'seatLayerSuiteFormSheet'}
             >
+              {/* Android draws the ground of a view with a border and round corners a
+                  pixel short of every edge. The sheet has a border at its head only, so
+                  the page showed at its sides and its foot. */}
+              {dialog ? null : <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }]}
+                testID="seatLayerSuiteFormGround"
+              />}
               {dialog ? null : <Pressable
                 accessibilityLabel={state.answer.sent ? request.form.done : request.form.back}
                 accessibilityRole="button"
