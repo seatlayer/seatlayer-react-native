@@ -15,6 +15,12 @@
   picture as a JPEG in a `data:` URI, ready for an `<Image>`, and
   `controller.supportsSeatStill` says whether the page draws one.
 
+**Improved**
+
+- **3D opens sooner.** With a page that names `prepare-3d-v1` the venue is built
+  while the buyer looks at the map, and a press on 3D only draws it.
+  `options.prepare3D: false` waits for the press.
+
 **Fixed**
 
 - **The whole venue is as large as the map lets it be.** The picker kept a band at

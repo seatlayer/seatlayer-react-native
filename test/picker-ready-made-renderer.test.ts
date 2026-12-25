@@ -102,6 +102,7 @@ describe('SeatLayerPicker ready-made embedded composition', () => {
       enableSeatView: true,
       hideEventDetails: false,
       panelCollapsed: true,
+      prepare3D: true,
     });
     expect(provider.bridgeConfig).not.toHaveProperty('chrome');
     expect(provider.bridgeConfig).not.toHaveProperty('layout');

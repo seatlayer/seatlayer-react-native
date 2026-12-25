@@ -112,6 +112,14 @@ export interface SeatLayerPickerBehaviorOptions {
   /** Whether the 3D venue draws its standing crowd. Default true. */
   readonly enable3DCrowd?: boolean;
   /**
+   * Whether the venue in 3D is made ready while the buyer looks at the map, so
+   * that a press on 3D shows it at once. Default true. It begins a few seconds
+   * after the last touch on the map, never while seats are held, and downloads
+   * about 330 kB the first time, also for a buyer who never opens 3D. `false`
+   * waits for the press, as a page without `prepare-3d-v1` always does.
+   */
+  readonly prepare3D?: boolean;
+  /**
    * How fingers move the 3D venue. Omitted takes the runtime's default, `map`:
    * one finger moves the view, a pinch zooms, a two-finger twist turns the
    * venue and a two-finger drag tilts it. `classic` keeps the earlier gestures
@@ -205,6 +213,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly initialHoldId?: string;
   readonly max3DSeats?: number;
   readonly enable3DCrowd: boolean;
+  readonly prepare3D: boolean;
   readonly touchNavigation3D?: SeatLayer3DTouchNavigation;
   readonly hideEventDetails: boolean;
   readonly panelInitiallyCollapsed: boolean;
@@ -233,6 +242,7 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly enableSeatView: boolean;
   readonly max3DSeats?: number;
   readonly enable3DCrowd?: false;
+  readonly prepare3D?: true;
   readonly touchNavigation3D?: SeatLayer3DTouchNavigation;
   readonly hideEventDetails: boolean;
   readonly panelCollapsed: boolean;
@@ -419,6 +429,7 @@ export function resolveSeatLayerPickerOptions(
     initialHoldId: validInitialHold(ownData(input, 'initialHoldId')),
     max3DSeats: validSeatLimit(ownData(input, 'max3DSeats')),
     enable3DCrowd: booleanOr(ownData(input, 'enable3DCrowd'), true),
+    prepare3D: booleanOr(ownData(input, 'prepare3D'), true),
     touchNavigation3D: touchNavigation(ownData(input, 'touchNavigation3D')),
     hideEventDetails: booleanOr(ownData(input, 'hideEventDetails'), false),
     panelInitiallyCollapsed: booleanOr(ownData(input, 'panelInitiallyCollapsed'), true),
@@ -464,6 +475,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
     enableSeatView: resolved.enableSeatView,
     ...(resolved.max3DSeats === undefined ? {} : { max3DSeats: resolved.max3DSeats }),
     ...(resolved.enable3DCrowd ? {} : { enable3DCrowd: false as const }),
+    ...(resolved.enable3D && resolved.prepare3D ? { prepare3D: true as const } : {}),
     ...(resolved.touchNavigation3D === undefined ? {} : { touchNavigation3D: resolved.touchNavigation3D }),
     hideEventDetails: resolved.hideEventDetails,
     panelCollapsed: resolved.panelInitiallyCollapsed,
