@@ -23,6 +23,7 @@ import {
 import {
   ConfirmInspection, hasConfirmInspection, seatLayerPickerImmersiveAnswersPadding,
 } from './confirmCardInspection';
+import { ConfirmSeatViewLead, seatLayerPickerSeatViewMaxHeight, useConfirmSeatView } from './confirmCardSeatView';
 import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNotes } from './seatNotes';
 import {
   seatLayerPickerConfirmCardSentence, seatLayerPickerConfirmPlace, seatLayerPickerSeatSectionId,
@@ -33,7 +34,7 @@ import { SeatLayerPickerSeatTierSelector } from './SeatLayerPickerDecisionPrompt
 import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import {
-  SeatLayerPickerConfirmationState, seatLayerPickerConfirmationPrice,
+  SeatLayerPickerConfirmationState, seatLayerPickerConfirmationPrice, seatLayerPickerMayShowVenue3D,
   type SeatLayerPickerConfirmationActionEvent, type SeatLayerPickerConfirmationActions,
   type SeatLayerPickerConfirmationModel, type SeatLayerPickerDeepReadonly,
 } from './seatConfirmationState';
@@ -152,14 +153,19 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
     seat, seatLayerPickerSeatSectionId(scope, seat), scope.strings.translate, [categoryName, price], mode === 'remove',
   );
 
-  // Inside the 3D venue the scene is the picture: no photograph is fetched and
-  // the card takes its own, smaller dimensions (§3.8.8).
+  // Inside the 3D venue the card takes its own, smaller dimensions (§3.8.8), and
+  // has no strip under the seat's name: the view from the seat opens it.
   const immersive = scope.snapshot?.map.buyerView === 'venue3d';
   const evidence = useSeatLayerPickerSeatEvidence(scope, seat);
   const photo = useSeatLayerPickerSeatPhoto(evidence.assetLoader, immersive ? undefined : evidence.photoReference);
   const hasPhoto = !immersive && evidence.photoReference !== undefined && photo.state !== 'missing';
   const seatViewPill = inspection.find((action) => action.kind === 'seatView');
   const venue3D = inspection.find((action) => action.kind === 'venue3d');
+  // A buyer who already looks from this very seat has the view itself.
+  const view = useConfirmSeatView({
+    allowed: immersive && suite === undefined && seatViewPill !== undefined && scope.snapshot?.map.view3DTargetSeatId !== seat.id,
+    evidence, mayFly: seatLayerPickerMayShowVenue3D(scope, props), scope, seat,
+  });
   const sightline = hasPhoto && evidence.sightlineMetres !== undefined
     ? scope.strings.translate('sightline', { values: { m: String(evidence.sightlineMetres) } })
     : undefined;
@@ -235,13 +241,13 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   const inspect = {
     confidence: immersive ? evidence.confidence : undefined,
     // Beside the passport the view from the seat is a chip; without it, it is
-    // the middle answer.
-    onSeatView: passportUp ? seatView : undefined,
+    // the middle answer. The picture at the top of the card is the way itself.
+    onSeatView: passportUp && view === undefined ? seatView : undefined,
   };
   const inspectUp = hasConfirmInspection(inspect);
   // A photograph carries the way into the 3D venue on itself.
   const look: ConfirmCardLook | undefined = immersive
-    ? seatView === undefined || passportUp ? undefined : {
+    ? seatView === undefined || passportUp || view !== undefined ? undefined : {
       icon: 'eye', label: scope.strings.translate('viewFromHere'), name: scope.strings.translate('viewFromThisSeat'),
       onPress: seatView, nodeID: 'seatLayerConfirmSeatView',
     }
@@ -266,6 +272,9 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
   const fixed = measured.above !== undefined && measured.answers !== undefined
     ? measured.above + measured.answers + (inspectUp ? measured.inspect ?? 0 : 0) + seatLayerPickerLineWidth * 2
     : undefined;
+  // Read off the seat: `candidate` is gone while the card is busy, and the view
+  // over the ticket types must not grow for that moment.
+  const severalTypes = !remove && (seat.tiers?.length ?? 0) > 1;
   const bodyMax = seatLayerPickerConfirmCardBodyMax(room, fixed, measured.row, notes.length > 0);
   const primaryAnswer = <ConfirmPrimaryAnswer
     buttonRef={primaryRef}
@@ -311,6 +320,17 @@ function Card({ model, props, viewportHeight, viewportWidth }: Readonly<{
       nodeID="seatLayerConfirmCardSurface"
       theme={theme}
     >
+      <ConfirmSeatViewLead
+        busy={busy}
+        label={scope.strings.translate('viewFromHere')}
+        maxHeight={seatLayerPickerSeatViewMaxHeight({ room, severalTypes, windowHeight: viewportHeight })}
+        name={scope.strings.translate('viewFromThisSeat')}
+        // The photograph opens, and a drawn picture is a flight to the seat.
+        onPress={() => run(view?.kind === 'photo' ? 'seatView' : 'venue3d')}
+        theme={theme}
+        view={view}
+        width={maxWidth - seatLayerPickerLineWidth * 2}
+      />
       <ConfirmCardHead
         categoryName={suite?.bandName ?? categoryName}
         color={categoryColor}

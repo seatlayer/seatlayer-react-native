@@ -139,12 +139,15 @@ back gesture all give the seat back. Nothing moves under reduced motion, and a
 host that turned haptics off feels none of it.
 
 Inside the 3D venue the same card appears, on a phone and on a tablet, a little
-smaller and with `View from here`. The venue is not dimmed and does not move
-under it; the venue's own buttons step aside while it asks, and a tap beside it
-gives the seat back. The view from the seat takes the card's place, and closing
-that view brings the card back. A seat carrying confidence evidence gets a
-teaser, which is a chip where the host takes `onSeatConfidence` and a static
-information row otherwise.
+smaller. It opens with the view from the seat, over the seat's name: the
+venue's own photograph, or the picture the 3D view draws. A press on the
+photograph opens it, and a press on a drawn picture goes to the seat. Without a
+picture, and at the seat itself, the card has a `View from here` button
+instead. The venue is not dimmed and does not move under it; the venue's own
+buttons step aside while it asks, and a tap beside it gives the seat back. The
+view from the seat takes the card's place, and closing that view brings the
+card back. A seat carrying confidence evidence gets a teaser, which is a chip
+where the host takes `onSeatConfidence` and a static information row otherwise.
 
 A seat of a **whole suite** opens one card for all of it: the suite's name and
 its number of guests, `Whole suite` with the price of the whole suite, where
