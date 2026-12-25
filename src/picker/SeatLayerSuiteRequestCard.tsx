@@ -43,8 +43,6 @@ import {
 import { seatLayerPickerTokens } from './tokens.g';
 
 const size = seatLayerPickerTokens.size;
-/** Out of sight at the widest this card's button gets. */
-const inviteFrom = -200;
 
 export interface SeatLayerSuiteRequestCardProps {
   /** The suite on the card; the controller's own `getSuiteRequest` without it. */
@@ -250,7 +248,7 @@ function Card({ props, request, scope }: Readonly<{
           primary={<ConfirmPrimaryAnswer
             busy={busy}
             buttonRef={primaryRef}
-            fill={<ConfirmPrimaryFill destructive={false} invite={arrival.invite} inviteFrom={inviteFrom} sweep={sweep} theme={theme} />}
+            fill={<ConfirmPrimaryFill destructive={false} invite={arrival.invite} sweep={sweep} theme={theme} />}
             halo={<ConfirmPrimaryHalo breathe={arrival.breathe} color={theme.accent} />}
             label={request.askText}
             mark={false}

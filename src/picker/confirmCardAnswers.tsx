@@ -29,6 +29,8 @@ const quietGround = 0.44;
 const primaryMark = 16;
 const primaryMarkGap = 7;
 const primaryPad = 12;
+/** The band of light that crosses the primary answer once. */
+const inviteBandWidth = 60;
 /** A measured width may come back rounded down, and a word a hair too wide for its box loses its end. */
 const lookSpare = 1;
 
@@ -163,25 +165,32 @@ export function ConfirmPrimaryAnswer(props: Readonly<{
 }
 
 /** The band of light and the press's own fill, drawn behind the primary answer's word. */
-export function ConfirmPrimaryFill({ invite, inviteFrom = -120, sweep, theme, destructive }: Readonly<{
+export function ConfirmPrimaryFill({ invite, sweep, theme, destructive }: Readonly<{
   invite: Animated.Value;
-  /** Where the band of light waits, from the button's middle; a wide button needs it further out. */
-  inviteFrom?: number;
   sweep: Animated.Value;
   theme: ConfirmCardTheme;
   destructive: boolean;
 }>): React.ReactElement {
   const ground = destructive ? theme.error : theme.accent;
   const ink = destructive ? seatLayerPickerDestructiveInk(theme) : theme.onAccent;
+  const [width, setWidth] = React.useState(0);
+  // From wholly outside one end to wholly outside the other, whatever the
+  // button measures. The band is drawn while it moves and at no other time.
+  const reach = (width + inviteBandWidth) / 2;
   return <>
     <Animated.View pointerEvents="none" style={[styles.fill, {
       backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.16, ground),
       width: sweep.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
     }]} />
-    <Animated.View pointerEvents="none" style={[styles.inviteBand, {
-      backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.22, ground),
-      transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [inviteFrom, 320] }) }],
-    }]} />
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)} pointerEvents="none" style={styles.inviteTrack}
+    >
+      <Animated.View style={[styles.inviteBand, {
+        backgroundColor: blendSeatLayerPickerColor(ink, ground, 0.22, ground),
+        opacity: invite.interpolate({ inputRange: [0, 0.001, 0.999, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [{ translateX: invite.interpolate({ inputRange: [0, 1], outputRange: [-reach, reach] }) }],
+      }]} />
+    </View>
   </>;
 }
 
@@ -282,5 +291,6 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   primary: { gap: primaryMarkGap, overflow: 'hidden', paddingHorizontal: primaryPad, position: 'relative' },
   primaryText: { flexShrink: 1, fontSize: size.confirmPrimaryFontSize, fontWeight: '700' },
   fill: { bottom: 0, left: 0, position: 'absolute', top: 0 },
-  inviteBand: { bottom: 0, position: 'absolute', top: 0, width: 60 },
+  inviteBand: { flex: 1, width: inviteBandWidth },
+  inviteTrack: { alignItems: 'center', bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
 }));
