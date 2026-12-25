@@ -190,6 +190,20 @@ the venue's own (`seatViewThumb`), the page draws the picture.
 - `seatId: null` answers for all of them: they stay. `picker.deselectObjects` with
   the pressed seat gives them all back.
 
+### Seats that their holders sell on: `resale-together-v1`
+
+- A seat that its holder sells on has `resale: { seatIds }` in
+  `selection.seats[]`: the seats that go together, itself among them. One id is a
+  seat that is sold on its own.
+- The page keeps them together. One chosen chooses the others, and one given back
+  (by a tap, `picker.deselectObjects` or `picker.removeCartLine`) gives back the
+  others, in one snapshot. Where the buyer's limit leaves no room for all, none is
+  chosen.
+- For such seats `selection.together` has all of the ids and `whole: true`: there
+  is no other number of them.
+- A seat that comes up for sale while the page is open is named alone at first,
+  and with the others in the next snapshot.
+
 ### The venue while its map is built: `venue-sketch-v1`
 
 The chart reaches the page a second or more before a phone can show its map. Where

@@ -4,7 +4,7 @@ import {
   type SeatLayerCartLineLike,
   type SeatLayerSelectedSeatLike,
 } from "./cartLines";
-import type { SeatLayerSeatsTogether } from "./seatsTogether";
+import { seatLayerSoldTogether, type SeatLayerSeatsTogether } from "./seatsTogether";
 
 export type { SeatLayerSelectedSeatLike } from "./cartLines";
 
@@ -110,7 +110,7 @@ export function applyPendingConfirmationSnapshot(
   );
   const answered = sessionChanged
     ? Object.freeze([])
-    : Object.freeze(state.answered.filter((key) => present.has(key)));
+    : withSoldTogether(state.answered.filter((key) => present.has(key)), selection);
   const holdActive = snapshot.hold?.active === true;
   const next = {
     sessionId: snapshot.sessionId,
@@ -144,6 +144,25 @@ export function applyPendingConfirmationSnapshot(
     answered: Object.freeze([...answered, ...adopted]),
     pending: retained ?? null,
   });
+}
+
+/**
+ * `answered`, and the seats of `selection` that are sold only with one of
+ * those. One that comes up for sale while the picker is open joins the others
+ * after the buyer has answered.
+ */
+function withSoldTogether(
+  answered: readonly string[], selection: readonly SeatLayerSelectedSeatLike[],
+): readonly string[] {
+  const keys = new Set(answered);
+  for (const seat of selection) {
+    if (!seat.resale || !keys.has(selectionKey(seat) ?? '')) continue;
+    for (const one of seatLayerSoldTogether(selection, seat)) {
+      const key = selectionKey(one);
+      if (key !== null) keys.add(key);
+    }
+  }
+  return Object.freeze([...keys]);
 }
 
 /** `state`, whose cart the buyer has agreed to where no card is asking. */
@@ -198,7 +217,9 @@ export function confirmPending(
     .filter((seat) => run.includes(seat.id ?? ''))
     .map(selectionKey)
     .filter((other): other is string => other !== null && other !== key && !state.answered.includes(other));
-  return withPending({ ...state, answered: Object.freeze([...state.answered, key, ...keys]) });
+  return withPending({
+    ...state, answered: withSoldTogether([...state.answered, key, ...keys], state.selection),
+  });
 }
 
 /**

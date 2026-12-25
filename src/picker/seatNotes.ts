@@ -52,6 +52,11 @@ export interface SeatLayerPickerSeatNoteStrings {
   translate(key: string, options?: never): string;
 }
 
+/** The same, for a sentence that counts seats. */
+interface SeatLayerPickerCountedStrings {
+  translate(key: string, options?: Readonly<{ count: number }>): string;
+}
+
 export interface SeatLayerPickerSeatNoteInput {
   readonly strings: SeatLayerPickerSeatNoteStrings;
   readonly accessibility?: readonly string[];
@@ -210,6 +215,30 @@ export function seatLayerPickerSeatNotes(
     boothType: seat.boothType,
     entrance: options.showEntrance === false ? undefined : seat.entrance,
   });
+}
+
+/**
+ * What the card of a seat that its holder sells on says first, with `count`
+ * seats on that card. None for any other seat.
+ */
+export function seatLayerPickerResaleNotes(
+  seat: Readonly<Pick<SelectedSeat, 'resale'>>, count: number, strings: SeatLayerPickerCountedStrings,
+): readonly SeatLayerPickerSeatNote[] {
+  if (seat.resale === undefined) return [];
+  return [freezeRow({
+    key: 'resale', iconKey: 'resale', title: strings.translate('resale'), tone: 'access',
+    note: count > 1 ? strings.translate('soldTogether', { count }) : strings.translate('resaleHolder'),
+  })];
+}
+
+/** The same in the cart, where a seat that is sold on its own says no more than what it is. */
+export function seatLayerPickerCartNotes(
+  seat: Readonly<SelectedSeat>, strings: SeatLayerPickerCountedStrings,
+): readonly SeatLayerPickerSeatNote[] {
+  const together = seat.resale?.seatIds.length ?? 0;
+  const resale = seatLayerPickerResaleNotes(seat, together, strings)
+    .map(({ note, ...row }) => freezeRow(together > 1 ? { ...row, note } : row));
+  return [...resale, ...seatLayerPickerSeatNotes(seat, strings)];
 }
 
 /** What one tone paints on the seat card. */

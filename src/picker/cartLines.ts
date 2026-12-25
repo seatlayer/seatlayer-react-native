@@ -49,6 +49,8 @@ export interface SeatLayerSelectedSeatLike {
   readonly tiers?: readonly unknown[] | null;
   /** The suite the seat stands for, all of whose seats are asked about at once. */
   readonly suite?: Readonly<{ id: string }> | null;
+  /** The seats that are sold only with this one, itself among them. */
+  readonly resale?: Readonly<{ seatIds: readonly string[] }> | null;
 }
 
 export interface TicketIdentity {
@@ -228,7 +230,8 @@ export function projectCartTotals(items: readonly SeatLayerCartLineLike[]): Cart
  * a line carrying `seatId` compares it to pending `id`; every legacy line
  * without one compares its inventory label to pending `label`. A seat that
  * stands for a suite takes every line of that suite with it, and `together`,
- * where it is about the pending seat, the lines of all its seats.
+ * where it is about the pending seat, the lines of all its seats. So does a
+ * seat that is sold only with others.
  */
 export function projectConfirmedCart<T extends SeatLayerCartLineLike>(
   items: readonly T[],
@@ -237,7 +240,7 @@ export function projectConfirmedCart<T extends SeatLayerCartLineLike>(
 ): ConfirmedCartProjection<T> {
   if (pending === null || pending === undefined) return totalsForItems(items);
   const pendingSeatId = nonBlank(pending.id);
-  const run = together && together.seatId === pendingSeatId ? together.seatIds : [];
+  const run = together && together.seatId === pendingSeatId ? together.seatIds : pending.resale?.seatIds ?? [];
   const pendingLabel = nonBlank(pending.label);
   const pendingSuite = nonBlank(pending.suite?.id);
   return totalsForItems(items.filter((item) => {

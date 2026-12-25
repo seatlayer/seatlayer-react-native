@@ -16,6 +16,7 @@ import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { resolveSeatLayerSeatCardOptions, type SeatLayerSeatCardOptions } from './seatCardOptions';
 import { seatLayerPickerMayAskAboutSeat } from './seatRetap';
 import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
+import { seatLayerSoldTogether } from './seatsTogether';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 export type SeatLayerPickerConfirmationAction = 'confirm' | 'cancel' | 'seatView' | 'venue3d';
@@ -168,7 +169,7 @@ function Session({ card, props, scope }: Readonly<{
   const beside = scope.snapshot?.together;
   const together = useRef<SeatLayerPickerConfirmationTogether | undefined>(undefined);
   if (!leaving) {
-    together.current = !offersMore || beside?.seatId !== pending.id || beside.most < 2 ? undefined : {
+    together.current = !offersMore || beside?.seatId !== pending.id || beside.most < 2 || beside.whole ? undefined : {
       ask: (count) => { if (!leftRef.current && flightRef.current === undefined) asked.ask(count); },
       count: asked.count ?? seats.length,
       most: beside.most,
@@ -273,7 +274,8 @@ function seatsOf(
   const selection: readonly SelectedSeat[] = snapshot?.selection ?? [];
   const identity = seatLayerPickerSeatIdentity(pending);
   const pressed = selection.find((seat) => seatLayerPickerSeatIdentity(seat) === identity) ?? pending;
-  const run = snapshot?.together?.seatId === pending.id ? snapshot.together.seatIds : [];
+  if (snapshot?.together?.seatId !== pending.id) return seatLayerSoldTogether(selection, pressed);
+  const run = snapshot.together.seatIds;
   return [pressed, ...selection.filter((seat) => seat.id !== pending.id && run.includes(seat.id))];
 }
 

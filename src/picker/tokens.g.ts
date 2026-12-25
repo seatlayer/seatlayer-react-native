@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: cfe9fd7880726d521ce58339c93273d1a1656eafa5e7b3df82648d6b19d8aed0
+// Canonical token input SHA-256: 9398e24dae7f0b5b1f0f87d60731480e6f74ff88f364647f9d2dc4f3cae68b73
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'cfe9fd7880726d521ce58339c93273d1a1656eafa5e7b3df82648d6b19d8aed0' as const;
+export const seatLayerPickerTokenSourceSha256 = '9398e24dae7f0b5b1f0f87d60731480e6f74ff88f364647f9d2dc4f3cae68b73' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -595,10 +595,14 @@ export const seatLayerPickerTokens = {
     "releaseAndChangeSeats": "Release and change seats",
     "reloadSeatMap": "Reload seat map",
     "removeSeat": "Remove seat",
+    "removeSeatsOne": "Remove {count} seat",
+    "removeSeatsOther": "Remove {count} seats",
     "removeTickets": "Remove {count} tickets",
     "removeTicketsOne": "Remove {count} ticket",
     "removeTicketsOther": "Remove {count} tickets",
     "removeWord": "Remove",
+    "resale": "Resale",
+    "resaleHolder": "The holder of this seat is selling it.",
     "reselectSeats": "Select them again",
     "reselectSeatsOne": "Select it again",
     "reselectSeatsOther": "Select them again",
@@ -655,6 +659,8 @@ export const seatLayerPickerTokens = {
     "soldOutCopy": "No reserved seats are currently available for this event.",
     "soldOutEyebrow": "This event",
     "soldOutTitle": "Sold out",
+    "soldTogetherOne": "This {count} seat is sold together.",
+    "soldTogetherOther": "These {count} seats are sold together.",
     "stillHeld": "Your seats are still held.",
     "tableWord": "Table",
     "takingLonger": "This is taking longer than usual. Please wait…",
