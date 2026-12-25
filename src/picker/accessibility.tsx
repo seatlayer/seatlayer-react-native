@@ -417,11 +417,12 @@ export function SeatLayerPickerAccessibilityFilters(
       >
         {/* The disc is the ONE place the reference draws the leaning figure
             (`accessible_forward_rounded`); the sheet's rows and the section
-            stepper carry the upright one. */}
+            stepper carry the upright one. A venue without accessible seats
+            has no wheelchair: the disc opens how the map is drawn. */}
         <SeatLayerPickerAccessIcon
           color={activeCount ? seatLayerPickerMapPlateMark(theme) : theme.colors.text}
           size={size.mapControlIconSize}
-          variant="forward"
+          variant={needs.length > 0 ? "forward" : "options"}
         />
         {!props.compact
           ? (
