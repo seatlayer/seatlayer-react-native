@@ -587,6 +587,9 @@ export class SeatLayerPickerControllerCore {
       right: clamp(insets.right),
       bottom: clamp(insets.bottom),
       left: clamp(insets.left),
+      ...(insets.corner === undefined ? {} : {
+        corner: { width: clamp(insets.corner.width), height: clamp(insets.corner.height) },
+      }),
     };
     return this.presentation('picker.setViewportInsets', payload);
   }

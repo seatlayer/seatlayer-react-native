@@ -6,10 +6,8 @@ import {
   seatLayerPickerInitialPresentationState,
   type SeatLayerPickerPresentationState,
 } from '../src/picker/presentationState';
-import {
-  createSeatLayerPickerViewportInsetCoordinator,
-  type SeatLayerPickerViewportInsets,
-} from '../src/picker/viewportInsets';
+import type { SeatLayerPickerViewportInsets } from '../src/picker/models';
+import { createSeatLayerPickerViewportInsetCoordinator } from '../src/picker/viewportInsets';
 
 class FrameQueue {
   readonly callbacks = new Map<number, () => void>();
@@ -86,6 +84,23 @@ describe('picker viewport insets', () => {
     expect(frames.callbacks.size).toBe(1);
     frames.flush();
     expect(delivered).toEqual([{ top: 56, right: 6, bottom: 100, left: 12 }]);
+  });
+
+  it('hands on the corner of the buttons, the larger of two, and only while one has it', () => {
+    const frames = new FrameQueue();
+    const delivered: SeatLayerPickerViewportInsets[] = [];
+    const coordinator = createSeatLayerPickerViewportInsetCoordinator(frames, (insets) => delivered.push(insets));
+    coordinator.setBand('header', { top: 56 });
+    coordinator.setBand('mapControls', { corner: { width: 60, height: 152 } });
+    coordinator.setBand('app', { corner: { width: 72, height: -4 } });
+    frames.flush();
+    expect(delivered).toEqual([{ top: 56, right: 0, bottom: 0, left: 0, corner: { width: 60, height: 152 } }]);
+    coordinator.setBand('mapControls', { corner: { width: 60, height: 106 } });
+    frames.flush();
+    expect(delivered[1]?.corner).toEqual({ width: 60, height: 106 });
+    coordinator.removeBand('mapControls');
+    frames.flush();
+    expect(delivered[2]).toEqual({ top: 56, right: 0, bottom: 0, left: 0 });
   });
 
   it('clamps invalid sides, dedupes resolved values, removes bands, and disposes cleanly', () => {

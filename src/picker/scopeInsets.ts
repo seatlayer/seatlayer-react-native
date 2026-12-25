@@ -1,6 +1,7 @@
 import type { SeatLayerPickerViewportInsets } from './models';
 import {
   createSeatLayerPickerViewportInsetCoordinator,
+  sameSeatLayerPickerInsets,
   type SeatLayerPickerAnimationFrameScheduler,
   type SeatLayerPickerViewportInsetCoordinator,
   type SeatLayerPickerViewportInsetInput,
@@ -8,14 +9,6 @@ import {
 
 export interface SeatLayerPickerInsetSink {
   setViewportInsets(insets: SeatLayerPickerViewportInsets | null): Promise<void>;
-}
-
-function sameInsets(
-  left: SeatLayerPickerViewportInsets | undefined,
-  right: SeatLayerPickerViewportInsets,
-): boolean {
-  return left !== undefined && left.top === right.top && left.right === right.right &&
-    left.bottom === right.bottom && left.left === right.left;
 }
 
 /** Buffers chrome bands until the protocol-2 session is ready. */
@@ -74,7 +67,7 @@ export class SeatLayerPickerScopeInsets {
 
   private flush(): void {
     if (this.disposed || !this.ready || this.latest === undefined || this.inFlight ||
-      sameInsets(this.sent, this.latest) || sameInsets(this.attempted, this.latest)) {
+      sameSeatLayerPickerInsets(this.sent, this.latest) || sameSeatLayerPickerInsets(this.attempted, this.latest)) {
       return;
     }
     const target = this.latest;

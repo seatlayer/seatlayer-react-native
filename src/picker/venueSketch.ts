@@ -15,7 +15,9 @@ import type { SeatLayerPickerViewportInsets } from './models';
 
 /** What the layout around a map says of the blocks. */
 export interface SeatLayerVenueSketchLayout {
-  /** What the Map/3D control covers of the map, where it stands on it. */
+  /** What the buttons cover of the map, where they stand on it. */
+  readonly insets?: SeatLayerPickerViewportInsets;
+  /** The same with the Map/3D control. */
   readonly insets3D?: SeatLayerPickerViewportInsets;
 }
 
@@ -29,7 +31,7 @@ export const SeatLayerVenueSketchContext = createContext<SeatLayerVenueSketchLay
  * Undefined where `ground` lets the app's own picture through: the blocks need
  * a ground to stand on until the map takes their place.
  */
-export function seatLayerVenueSketchConfig({ ground, ink, insets3D }: SeatLayerVenueSketchLayout & Readonly<{
+export function seatLayerVenueSketchConfig({ ground, ink, insets, insets3D }: SeatLayerVenueSketchLayout & Readonly<{
   ground: unknown;
   ink: unknown;
 }>): JsonObject | undefined {
@@ -39,6 +41,7 @@ export function seatLayerVenueSketchConfig({ ground, ink, insets3D }: SeatLayerV
   return {
     ground: hex(under),
     ink: hex(over),
+    ...(insets === undefined ? {} : { insets: { ...insets } }),
     ...(insets3D === undefined ? {} : { insets3D: { ...insets3D } }),
   };
 }

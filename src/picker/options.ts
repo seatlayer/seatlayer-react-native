@@ -41,7 +41,7 @@ export interface SeatLayerPickerChromeOptions {
   readonly mapControls?: boolean;
   /** Auto: wide only. */
   readonly overview?: boolean | null;
-  /** Auto: wide only. */
+  /** Auto: shown. The phone has "+" alone, the wide layout "+" and "-". */
   readonly zoom?: boolean | null;
   /** Auto: wide only. */
   readonly colorblind?: boolean | null;
@@ -377,7 +377,7 @@ export function resolveSeatLayerPickerChromeOptions(
     sectionNavigator: booleanOr(ownData(input, 'sectionNavigator'), false),
     mapControls: booleanOr(ownData(input, 'mapControls'), true),
     overview: autoBoolean(ownData(input, 'overview'), phone),
-    zoom: autoBoolean(ownData(input, 'zoom'), phone),
+    zoom: booleanOr(ownData(input, 'zoom'), true),
     colorblind: autoBoolean(ownData(input, 'colorblind'), phone),
     fit: booleanOr(ownData(input, 'fit'), true),
     map3D: booleanOr(ownData(input, 'map3D'), true),

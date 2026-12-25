@@ -294,6 +294,13 @@ describe('picker controller action matrix', () => {
       },
       {
         command: 'picker.setViewportInsets',
+        payload: { top: 1, right: 0, bottom: 0, left: 0, corner: { width: 60, height: 0 } },
+        presentation: true,
+        run: () =>
+          picker.setViewportInsets({ top: 1, right: 0, bottom: 0, left: 0, corner: { width: 60, height: -2 } }),
+      },
+      {
+        command: 'picker.setViewportInsets',
         payload: { insets: null },
         presentation: true,
         run: () => picker.setViewportInsets(null),
