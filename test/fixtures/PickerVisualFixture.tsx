@@ -40,6 +40,7 @@ import {
 import { FixtureScopeProvider } from './FixtureScopeProvider';
 import { NeutralMapSurface } from './NeutralMapSurface';
 import { pricesHall, pricesSnapshot } from './prices';
+import { seatCardCategory, seatCardFixture } from './seatCards';
 import { suiteAsk } from './suiteRequest';
 
 /** Fixed dimensions keep component rendering deterministic in automated tests. */
@@ -97,6 +98,11 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'variable-table',
   'table-card',
   'notes-card',
+  'seat-card',
+  'seats-together',
+  'seat-card-full',
+  'seat-card-3d',
+  'remove-card',
   'offer',
   'prices',
   'suite-card',
@@ -392,6 +398,8 @@ function scenarioSeats(
   scenario: SeatLayerVisualFixtureScenario,
   tierId: 'adult' | 'child' = 'adult',
 ): readonly Readonly<SelectedSeat>[] {
+  const card = seatCardFixture(scenario);
+  if (card !== undefined) return card.seats;
   if (scenario === 'cart-dense') return denseFixtureSeats;
   if (cartRowScenarios.has(scenario)) return scenario === 'long-total' ? longTotalSeats : oneSectionSeats;
   if (scenario === 'seat-tier') return Object.freeze([fixtureTierSeat(tierId)]);
@@ -422,16 +430,17 @@ function fixtureSnapshot(
   immersive?: FixtureImmersiveState,
 ): SeatLayerPickerSnapshot {
   const selection = scenarioSeats(scenario, tierId);
+  const card = seatCardFixture(scenario);
   const cartLines = Object.freeze(selection.map(fixtureCartLine));
   const overview = scenario === 'overview' || scenario === 'best-seats' || scenario === 'loading' ||
     scenario === 'error' || scenario === 'empty' || scenario === 'general-admission' || scenario === 'prices';
   const floors = scenario === 'floors' || scenario === 'wide'
     ? fixtureFloors
     : Object.freeze([fixtureFloors[0]!]);
-  const venue3D = scenario === 'venue-3d' || scenario === 'venue-places' || scenario === 'venue-card';
+  const venue3D = scenario === 'venue-3d' || scenario === 'venue-places' || scenario === 'venue-card' || card?.immersive === true;
   const buyerView = venue3D ? immersive?.buyerView ?? 'venue3d' : 'map';
   const targetSeatId = venue3D
-    ? scenario === 'venue-card' ? undefined : immersive === undefined ? selection[1]?.id : immersive.targetSeatId
+    ? scenario === 'venue-card' || card !== undefined ? undefined : immersive === undefined ? selection[1]?.id : immersive.targetSeatId
     : undefined;
   const targetIndex = targetSeatId === undefined
     ? -1
@@ -463,7 +472,7 @@ function fixtureSnapshot(
       accent: '#EF4056',
       accentInk: '#111827',
     }),
-    categories: scenario === 'filters'
+    categories: card !== undefined ? Object.freeze([seatCardCategory]) : scenario === 'filters'
       ? Object.freeze([fixtureGoldCategory, fixtureSilverCategory])
       : scenario === 'seat-tier'
       ? Object.freeze([fixtureGoldCategory])
@@ -553,6 +562,7 @@ function fixtureSnapshot(
       floorMode: scenario === 'floors' ? 'all' : 'single',
     }),
     selection,
+    ...(card?.together === undefined ? {} : { together: card.together }),
     maxSelection: 8,
     ticketCount: selection.length,
     cartLines,
@@ -612,6 +622,7 @@ function fixtureScope(
     immersiveValidation?.state,
   );
   const seatView = immersiveValidation?.state.seatView ?? fixtureSeatView(scenario);
+  const card = seatCardFixture(scenario);
   const gaCandidate = scenario === 'general-admission' ? fixtureGACandidate : undefined;
   const suite = suiteScenarios.has(scenario) ? fixtureSuite : null;
   const mapController = {
@@ -630,7 +641,11 @@ function fixtureScope(
     clearGACandidate: noOp,
     getSeatView: () => seatView,
     subscribeSeatView: () => noOp,
-    subscribeSeatRetap: () => noOp,
+    subscribeSeatRetap: (listener: (seat: Readonly<SelectedSeat>) => void) => {
+      const [seat] = snapshot.selection;
+      if (card?.remove === true && seat !== undefined) listener(seat);
+      return noOp;
+    },
     subscribeBooked: () => noOp,
     getBookedHandoff: () => undefined,
     getSuiteRequest: () => suite,
@@ -643,7 +658,11 @@ function fixtureScope(
     supportsViewportInsets: true,
     supportsVenue3D: true,
     supportsSeatView: true,
-    supportsSeatStill: scenario === 'venue-card',
+    supportsSeatStill: scenario === 'venue-card' || (card?.still === true && card.immersive === true),
+    supportsSeatStillOnMap: card?.still === true,
+    supportsSelectionFocus: true,
+    supportsSeatsTogether: card !== undefined,
+    setSelectionFocus: asyncNoOp,
     seatStill: async () => fixtureSeatStill,
     supportsNativeSeatViewChrome: true,
     setInteractionEnabled: asyncNoOp,
@@ -716,7 +735,7 @@ function fixtureScope(
   const ready = scenario !== 'loading' && scenario !== 'error';
   const bridgeConfig: SeatLayerPickerScopeValue['bridgeConfig'] = Object.freeze({ ...(touchNavigation3D === undefined ? {} : { touchNavigation3D }) });
   const pendingSeat = scenario === 'confirmation' || scenario === 'venue-card' || scenario === 'table-card' || scenario === 'notes-card' ||
-    (scenario === 'seat-tier' && tierValidation?.pending)
+    (card !== undefined && card.remove !== true) || (scenario === 'seat-tier' && tierValidation?.pending)
     ? snapshot.selection[0] ?? null
     : null;
   return Object.freeze({
@@ -1014,7 +1033,7 @@ function SeatLayerPickerVisualFixtureSession({
           state={immersiveValidation.state}
           theme={scope.resolvedTheme}
         />
-      : <NeutralMapSurface immersive={scenario === 'seat-view' || scenario === 'venue-places' || scenario === 'venue-card'} theme={scope.resolvedTheme} />,
+      : <NeutralMapSurface immersive={scenario === 'seat-view' || scenario === 'venue-places' || scenario === 'venue-card' || seatCardFixture(scenario)?.immersive === true} theme={scope.resolvedTheme} />,
     ...(scenario === 'hold-countdown' ? {
       holdCountdown: () => <SeatLayerPickerHoldCountdown clock={() => seatLayerVisualFixtureClock} />,
     } : {}),
@@ -1054,6 +1073,7 @@ function SeatLayerPickerVisualFixtureSession({
             haptics: false,
             panelInitiallyCollapsed,
             enable3D: scenario !== 'filters',
+            seatCard: seatCardFixture(scenario)?.seatCard,
           }}
           safeAreaInsets={device ? device.insets : wide ? seatLayerVisualFixtureWideSafeAreaInsets : seatLayerVisualFixtureSafeAreaInsets}
         />

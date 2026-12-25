@@ -1,4 +1,4 @@
-import { blendSeatLayerPickerColor, parseSeatLayerPickerColor, seatLayerPickerColorAlpha } from './colors';
+import { seatLayerPickerInkOnQuiet, seatLayerPickerQuietGround } from './confirmCardTheme';
 import { seatLayerPickerEnglishAccessNeeds, seatLayerPickerLocaleWords } from './locale';
 import { seatLayerPickerTokens } from './tokens.g';
 import type { SeatCommercialAttributes, SelectedSeat } from '../types';
@@ -14,8 +14,9 @@ import type { SeatCommercialAttributes, SelectedSeat } from '../types';
  *
  * So the answer is a MODEL and the surfaces only draw it.
  * {@link seatLayerPickerSeatNotes} decides which rows a seat earns and in what
- * order; the confirm card draws them as full-bleed bands, and the cart card
- * says the same rows in words on one line (§3.10). It mirrors `core/seatNotes.ts`
+ * order; the confirm card draws what the buyer has to know in quiet boxes and
+ * where the seat is in plain lines, and the cart card says the same rows in
+ * words on one line (§3.10). It mirrors `core/seatNotes.ts`
  * in the runtime, and `seatLayerSeatNoteRows` in the reference port, row for
  * row — including the two rules worth naming:
  *
@@ -25,8 +26,12 @@ import type { SeatCommercialAttributes, SelectedSeat } from '../types';
  *    space" would, and more precisely.
  */
 
-/** How a note row reads: its meaning is here, its colour is the surface's. */
-export type SeatLayerPickerSeatNoteTone = 'access' | 'warn' | 'premium' | 'note';
+/**
+ * How a note row reads: its meaning is here, its colour is the surface's.
+ * `place` says where the seat is: at an aisle, in which kind of booth, by which
+ * way in.
+ */
+export type SeatLayerPickerSeatNoteTone = 'access' | 'warn' | 'premium' | 'note' | 'place';
 
 /** One row of a seat's notes. */
 export interface SeatLayerPickerSeatNote {
@@ -52,7 +57,21 @@ export interface SeatLayerPickerSeatNoteInput {
   readonly accessibility?: readonly string[];
   readonly wheelchairSpaceType?: string;
   readonly commercial?: SeatCommercialAttributes;
+  /** Whether the seat is at an aisle. */
+  readonly aisle?: boolean;
+  /** The kind of booth: `inline`, `corner`, `peninsula` or `island`. */
+  readonly boothType?: string;
+  /** The name of the way in. */
+  readonly entrance?: string;
 }
+
+/** What each kind of booth is called. A kind that is not here is not named. */
+const boothKeys: Readonly<Record<string, string>> = Object.freeze({
+  inline: 'boothTypes.inline',
+  corner: 'boothTypes.corner',
+  peninsula: 'boothTypes.peninsula',
+  island: 'boothTypes.island',
+});
 
 const wheelchairKey = 'wheelchair';
 const accessNeedsPrefix = 'accessNeeds.';
@@ -76,8 +95,11 @@ export function seatLayerPickerSeatNoteAccessLabel(
   key: string,
   strings: SeatLayerPickerSeatNoteStrings,
 ): string | undefined {
-  if (!knownAccessNeeds.has(key)) return undefined;
-  const dictionaryKey = `${accessNeedsPrefix}${key}`;
+  return knownAccessNeeds.has(key) ? dictionaryWord(`${accessNeedsPrefix}${key}`, strings) : undefined;
+}
+
+/** The words the language dictionaries have under `dictionaryKey`, else the English ones. */
+function dictionaryWord(dictionaryKey: string, strings: SeatLayerPickerSeatNoteStrings): string | undefined {
   const translated = strings.translate(dictionaryKey);
   if (typeof translated === 'string' && translated !== dictionaryKey && translated.length > 0) {
     return translated;
@@ -89,10 +111,11 @@ export function seatLayerPickerSeatNoteAccessLabel(
 /**
  * Every row a seat's attributes earn, in reading order.
  *
- * The order is fixed and is not discovery order: what the seat PROVIDES first
- * (accommodations, then the physical wheelchair fact), then what a buyer should
- * know before paying (restricted, obstructed, premium), then the organizer's
- * own words. Two seats with the same attributes always produce the same list.
+ * The order is fixed and is not discovery order: what kind of booth it is, then
+ * what the seat PROVIDES (accommodations, then the physical wheelchair fact) and
+ * that it is at an aisle, then what a buyer should know before paying
+ * (restricted, obstructed, premium), then the organizer's own words, and the way
+ * in last. Two seats with the same attributes always produce the same list.
  */
 export function seatLayerPickerSeatNoteRows(
   input: SeatLayerPickerSeatNoteInput,
@@ -100,6 +123,10 @@ export function seatLayerPickerSeatNoteRows(
   const rows: SeatLayerPickerSeatNote[] = [];
   const provision = input.wheelchairSpaceType;
   const strings = input.strings;
+  const boothType = input.boothType;
+  const booth = boothType !== undefined && Object.prototype.hasOwnProperty.call(boothKeys, boothType)
+    ? dictionaryWord(boothKeys[boothType]!, strings) : undefined;
+  if (booth !== undefined) rows.push({ key: `booth:${boothType}`, iconKey: 'booth', title: booth, tone: 'place' });
   for (const type of input.accessibility ?? []) {
     if (type === wheelchairKey && provision !== undefined) continue;
     const label = seatLayerPickerSeatNoteAccessLabel(type, strings);
@@ -116,6 +143,9 @@ export function seatLayerPickerSeatNoteRows(
       key: 'wheelchair:seat-present', iconKey: wheelchairKey,
       title: strings.translate('accessiblePhysicalSeat'), tone: 'access',
     });
+  }
+  if (input.aisle === true) {
+    rows.push({ key: 'place:aisle', iconKey: 'aisle', title: strings.translate('aisleSeat'), tone: 'place' });
   }
   if (input.commercial?.restrictedView === true) {
     rows.push({
@@ -135,21 +165,28 @@ export function seatLayerPickerSeatNoteRows(
       title: strings.translate('premiumSeat'), tone: 'premium',
     });
   }
-  const note = input.commercial?.note?.trim();
-  if (note === undefined || note.length === 0) return Object.freeze(rows.map(freezeRow));
+  addOrganizerNote(rows, input.commercial?.note?.trim() ?? '', strings);
+  const door = input.entrance?.trim() ?? '';
+  if (door.length > 0) {
+    rows.push({ key: 'place:entrance', iconKey: 'entrance', title: strings.translate('entrance'), tone: 'place', note: door });
+  }
+  return Object.freeze(rows.map(freezeRow));
+}
+
+function addOrganizerNote(rows: SeatLayerPickerSeatNote[], note: string, strings: SeatLayerPickerSeatNoteStrings): void {
+  if (note.length === 0) return;
   // The sentence belongs to the FIRST selling mark on the seat: an organizer
   // writing "pillar at the aisle end" is explaining the restriction, not
   // adding a second unrelated fact. With no mark to explain, it is its own row.
   const owner = rows.findIndex((row) => row.tone === 'warn' || row.tone === 'premium');
   if (owner >= 0) {
     rows[owner] = { ...(rows[owner] as SeatLayerPickerSeatNote), note };
-    return Object.freeze(rows.map(freezeRow));
+    return;
   }
   rows.push({
     key: 'note', iconKey: 'note',
     title: strings.translate('organizerNote'), tone: 'note', note,
   });
-  return Object.freeze(rows.map(freezeRow));
 }
 
 /**
@@ -159,26 +196,31 @@ export function seatLayerPickerSeatNoteRows(
  * that decides for itself which attributes matter is how the five drifted.
  */
 export function seatLayerPickerSeatNotes(
-  seat: Readonly<Pick<SelectedSeat, 'accessibility' | 'wheelchairSpaceType' | 'commercial'>>,
+  seat: Readonly<Pick<SelectedSeat,
+    'accessibility' | 'wheelchairSpaceType' | 'commercial' | 'aisle' | 'boothType' | 'entrance'>>,
   strings: SeatLayerPickerSeatNoteStrings,
+  options: Readonly<{ showEntrance?: boolean }> = {},
 ): readonly SeatLayerPickerSeatNote[] {
   return seatLayerPickerSeatNoteRows({
     strings,
     accessibility: seat.accessibility,
     wheelchairSpaceType: seat.wheelchairSpaceType,
     commercial: seat.commercial,
+    aisle: seat.aisle,
+    boothType: seat.boothType,
+    entrance: options.showEntrance === false ? undefined : seat.entrance,
   });
 }
 
-/** What one tone paints: the band's ground, its title ink, its body ink. */
+/** What one tone paints on the seat card. */
 export interface SeatLayerPickerSeatNoteToneColors {
-  /** The band's own ground, tinted out of the surface it sits on. */
+  /** The ground of the note's box. A `place` note has none and stands on the card itself. */
   readonly ground: string;
-  /** The title's ink, measured against `ground` rather than the surface. */
+  /** The title's ink. */
   readonly ink: string;
-  /** The organizer's second line, one step quieter than `ink`. */
+  /** The ink of the words under it, measured against `ground` rather than the surface. */
   readonly bodyInk: string;
-  /** The glyph's ink: muted on a neutral row, the title's on a toned one. */
+  /** The drawing's ink: only a warning and a premium seat have one of their own. */
   readonly iconInk: string;
 }
 
@@ -195,13 +237,8 @@ export interface SeatLayerPickerSeatNotePalette {
 }
 
 /**
- * The three note roles the theme does not carry yet, read from the tokens for
- * the resolved mode.
- *
- * `warnText`, `premium` and `premiumText` are token colours with no host
- * override of their own: they were measured against the tint each pair
- * actually paints on — light 5.46:1 (warn) and 5.67:1 (premium), dark 8.24:1
- * and 8.03:1 — and a host colour would be measured against nothing.
+ * The colours of a theme that the notes are painted in, with the mode's own
+ * tokens for the note roles a host theme leaves out.
  */
 export function seatLayerPickerSeatNotePalette(
   colors: Readonly<{
@@ -235,42 +272,25 @@ export function seatLayerPickerSeatNotePalette(
  *
  * Pure and exported so a test can measure the contrast of every pair against
  * the ground it ACTUALLY paints on, in both themes, rather than against the
- * surface each tint is mixed from — which is how a 1.8:1 amber shipped.
+ * surface the ground is mixed from.
  */
 export function seatLayerPickerSeatNoteToneColors(
   palette: SeatLayerPickerSeatNotePalette,
   tone: SeatLayerPickerSeatNoteTone,
 ): SeatLayerPickerSeatNoteToneColors {
-  const opacity = seatLayerPickerTokens.opacity;
-  const wash = (color: string, value: number): string =>
-    blendSeatLayerPickerColor(color, palette.surface, value, palette.surface);
-  const toned = tone === 'warn' || tone === 'premium';
-  const ground = tone === 'warn'
-    ? wash(palette.warning, opacity.noteToneWash)
-    : tone === 'premium'
-      ? wash(palette.premium, opacity.noteToneWash)
-      : wash(palette.text, opacity.noteNeutralWash);
-  const ink = tone === 'warn'
-    ? palette.warnText
-    : tone === 'premium' ? palette.premiumText : palette.text;
+  const bodyInk = seatLayerPickerInkOnQuiet(palette, palette.mutedText);
   return Object.freeze({
-    ground,
-    ink,
-    // The organizer's second line is the muted ink walked a quarter of the way
-    // toward the text: bare muted on the tint measures below the bar.
-    bodyInk: blendSeatLayerPickerColor(
-      palette.text, palette.mutedText, 1 - opacity.noteBodyInk, palette.mutedText,
-    ),
-    iconInk: toned ? ink : palette.mutedText,
+    ground: seatLayerPickerQuietGround(palette),
+    ink: palette.text,
+    bodyInk,
+    iconInk: tone === 'warn' ? palette.warnText
+      : tone === 'premium' ? palette.premiumText : tone === 'place' ? palette.mutedText : bodyInk,
   });
 }
 
-/** The hairline on the JOIN between two bands; there is none above the first. */
+/** Retained for source compatibility; nothing reads it: no line stands between two notes. */
 export function seatLayerPickerSeatNoteHairline(divider: string): string {
-  // The divider token already carries an alpha; RE-alpha it rather than
-  // blending it, or a dark slate lozenge comes back as a pale grey one.
-  const alpha = parseSeatLayerPickerColor(divider)?.alpha ?? 1;
-  return seatLayerPickerColorAlpha(divider, alpha * seatLayerPickerTokens.opacity.noteHairline);
+  return divider;
 }
 
 function freezeRow(row: SeatLayerPickerSeatNote): SeatLayerPickerSeatNote {

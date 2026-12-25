@@ -12,15 +12,14 @@ vi.mock('react-native', () => ({
   },
 }));
 
-import { seatLayerPickerDestructiveInk } from '../src/picker/confirmCardAnswers';
 import { seatLayerPickerContrastRatio } from '../src/picker/confirmCardIdentity';
+import { seatLayerPickerConfirmCardTheme } from '../src/picker/confirmCardTheme';
 import { seatLayerPickerMapPlate, seatLayerPickerMapPlateMark } from '../src/picker/mapPlate';
 import { SeatLayerPickerTierRow } from '../src/picker/tierRow';
 import { resolveSeatLayerPickerTheme } from '../src/picker/theme';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 const flat = (style: unknown): Record<string, any> => Object.assign({}, ...[style].flat(9).filter(Boolean));
-const { light, dark } = seatLayerPickerTokens.color;
 const brands = [['light', '#FFE86B'], ['dark', '#0B1A4A'], ['light', '#5B4B8A']] as const;
 
 describe('what a brand colour marks', () => {
@@ -29,14 +28,17 @@ describe('what a brand colour marks', () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(React.createElement(SeatLayerPickerTierRow, {
-        compact: true, disabled: false, name: 'Adult', onPress: () => undefined, price: '$40', selected: true, theme,
+        disabled: false, name: 'Adult', onPress: () => undefined, price: '$40', selected: true, theme,
       }));
     });
     const row = tree.root.findByType('Pressable' as never);
     const paint = flat(row.findAllByType('View' as never)[0]!.props.style);
-    const rail = row.findAllByType('View' as never).map((node) => flat(node.props.style)).find((style) => style.width === 3)!;
+    const mark = row.findAllByType('View' as never).map((node) => flat(node.props.style)).find((style) => style.width === seatLayerPickerTokens.size.confirmTierMark)!;
+    expect(paint.borderColor).not.toBe(paint.backgroundColor);
     expect(seatLayerPickerContrastRatio(paint.borderColor, paint.backgroundColor)).toBeGreaterThanOrEqual(3);
-    expect(rail.backgroundColor).toBe(paint.borderColor);
+    // The ring round the row and the mark in it are one colour, and the mark is filled.
+    expect(mark.borderColor).toBe(paint.borderColor);
+    expect(mark.borderWidth).toBeGreaterThan(2);
     // Said once: a value beside the same label is read out again.
     expect(row.props.accessibilityLabel).toBe('Adult · $40');
     expect(row.props.accessibilityValue).toBeUndefined();
@@ -53,10 +55,11 @@ describe('what a brand colour marks', () => {
     expect(seatLayerPickerMapPlateMark(theme)).toBe(theme.colors.accent);
   });
 
-  it('writes on the remove button in white where white is readable, else in the darker ink', () => {
-    expect(seatLayerPickerDestructiveInk({ error: light.error, surface: light.surface, text: light.text })).toBe('#FFFFFF');
-    const ink = seatLayerPickerDestructiveInk({ error: dark.error, surface: dark.surface, text: dark.text });
-    expect(ink).toBe(dark.surface);
-    expect(seatLayerPickerContrastRatio(ink, dark.error)).toBeGreaterThanOrEqual(4.5);
+  it('writes the words of the card in the brand colour only where they are readable on their box', () => {
+    for (const [themeMode, accent] of brands) {
+      const theme = resolveSeatLayerPickerTheme({ themeMode, theme: { colors: { accent } } });
+      const { accentOnQuiet, quiet } = seatLayerPickerConfirmCardTheme({ resolvedTheme: theme });
+      expect(seatLayerPickerContrastRatio(accentOnQuiet, quiet), accent).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

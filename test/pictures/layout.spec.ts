@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { cellName, layoutCells, sideways, upright } from './matrix';
+import { cellName, layoutCells, seatCards, sideways, upright } from './matrix';
 import { openCell, stopClock } from './open';
 
 /**
@@ -18,8 +18,8 @@ const update = process.env.UPDATE_KNOWN === '1';
 const found: Counts = {};
 
 /** Where the picker asks over the map, what is under it is out of reach. */
-const asking = new Set([
-  'confirmation', 'table-card', 'notes-card', 'venue-card', 'general-admission', 'variable-table', 'suite-form', 'suite-sent',
+const asking = new Set<string>([
+  ...seatCards, 'confirmation', 'table-card', 'notes-card', 'venue-card', 'general-admission', 'variable-table', 'suite-form', 'suite-sent',
 ]);
 
 for (const screen of [...upright, ...sideways]) {
@@ -105,8 +105,9 @@ function readLayout(inset: {
     const y = box.top + box.height / 2;
     const hit = document.elementFromPoint(x, y);
     // A sheet or a scrim over a control is meant to be there; another control
-    // on top of it is not.
-    const over = inset.asking ? undefined : hit?.closest(anyControl);
+    // on top of it is not, unless the one under it rests and takes no press.
+    const rests = control.closest('[data-rests]') !== null;
+    const over = inset.asking || rests ? undefined : hit?.closest(anyControl);
     if (over && over !== control && !control.contains(over) && !over.contains(control)) {
       findings.add(`${label(control)}: under ${label(over)}`);
     }

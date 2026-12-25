@@ -1,225 +1,103 @@
-import React from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
-(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const focused: unknown[] = [];
-(globalThis as never as { __slFocus: unknown[] }).__slFocus = focused;
-
-vi.mock('react-native', () => {
-  class Value {
-    constructor(public value: number) {}
-    setValue(next: number) { this.value = next; }
-    interpolate({ outputRange }: { outputRange: (number | string)[] }) { return outputRange[outputRange.length - 1]; }
-  }
-  const animation = (onDone?: () => void) => ({
-    start: (done?: (result: { finished: boolean }) => void) => { onDone?.(); done?.({ finished: true }); },
-    stop: () => undefined,
-  });
-  return {
-    AccessibilityInfo: {
-      setAccessibilityFocus: (handle: unknown) => { (globalThis as never as { __slFocus: unknown[] }).__slFocus.push(handle); },
-      isReduceMotionEnabled: async () => false,
-      addEventListener: () => ({ remove: () => undefined }),
-    },
-    Animated: {
-      View: 'Animated.View',
-      Value,
-      timing: (value: Value, config: { toValue: number }) => animation(() => value.setValue(config.toValue)),
-      sequence: () => animation(),
-      delay: () => animation(),
-      loop: () => animation(),
-    },
-    Easing: { bezier: () => 'bezier', inOut: () => 'inOut', ease: 'ease' },
-    I18nManager: { isRTL: false }, Image: 'Image', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
-    findNodeHandle: () => 7,
-    useWindowDimensions: () => ({ width: 390, height: 844 }),
-    StyleSheet: {
-      create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' },
-      flatten: (value: unknown) => Object.assign({}, ...[value].flat(Infinity).filter(Boolean)),
-    },
-  };
+vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
+vi.mock('../src/picker/SeatLayerPickerScope', async () => {
+  const { seatCardDouble } = await import('./fixtures/seatCardDoubles');
+  return { useSeatLayerPickerScope: () => seatCardDouble.scope };
 });
 
-let scope: Record<string, any>;
-vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => scope }));
-vi.mock('../src/picker/SeatLayerPickerDecisionPrompts', () => ({
-  SeatLayerPickerSeatTierSelector: ({ onValueChange }: { onValueChange?: (value: string) => void }) =>
-    React.createElement('Pressable', { accessibilityLabel: 'chooseChildTier', onPress: () => onValueChange?.('child') }),
-}));
-
-import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
-import type { SeatLayerPickerSnapshot } from '../src/picker/models';
-import { seatLayerPickerTokens } from '../src/picker/tokens.g';
-import { createSeatLayerPickerStringResolver } from '../src/picker/locale';
+import { seatLayerPickerContrastRatio } from '../src/picker/confirmCardIdentity';
+import { seatLayerPickerPicturePlate, seatLayerPickerPlateInk } from '../src/picker/confirmCardTheme';
+import { blendSeatLayerPickerColor } from '../src/picker/colors';
 import { seatLayerPickerSeatNotePalette, seatLayerPickerSeatNoteToneColors } from '../src/picker/seatNotes';
+import { seatLayerPickerTokens } from '../src/picker/tokens.g';
+import { mountSeatCard, said, seatCardPage, seatOf, styleOf, useSeatCardStage } from './fixtures/seatCardStage';
 
-const photoSeat = {
-  id: 'seat-a', label: 'inventory-a', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12',
-  price: 42, currency: 'USD', seatViewThumb: { reference: '/pub/events/event/assets/a1', kind: 'real' },
-  sightlineMetres: 24,
-};
-
-function pickerSnapshot(overrides: Partial<SeatLayerPickerSnapshot> = {}): SeatLayerPickerSnapshot {
-  return {
-    schema: 'seatlayer.picker.snapshot/1', sessionId: 'runtime', revision: 1,
-    event: { key: 'event', name: 'Event', mode: 'sale', currency: 'USD', salesClosed: false }, branding: { attributionRequired: false },
-    categories: [{ key: 'gold', label: 'Gold', color: '#F5E663', price: 42 }], zones: [], sections: [{ id: 'orchestra', label: 'Orchestra' }],
-    bestAvailableZones: [], generalAdmissionAreas: [],
-    map: { rung: 'overview', viewMode: 'map', buyerView: 'map', view3DNavigationMode: 'orbit', colorblindSafe: false, hideLimitedView: false, canZoomIn: true, canZoomOut: true, categoryFilter: [], accessibilityFilter: [], floors: [] },
-    selection: [{ id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', sectionLabel: 'Orchestra', rowLabel: 'A', seatNumber: '12', price: 42, currency: 'USD' }],
-    maxSelection: 4, ticketCount: 1, cartLines: [], cartTotal: 42, currency: 'USD', hold: { active: false }, accessConfigured: true, accessStatus: 'available', capabilities: [], raw: null,
-    ...overrides,
-  } as SeatLayerPickerSnapshot;
-}
-
-function setup(snapshot = pickerSnapshot(), options: { thumbnails?: boolean; retap?: boolean } = {}) {
-  let current = snapshot; let pending: any = snapshot.selection[0]; const commands: unknown[][] = []; const errors: unknown[] = [];
-  let confirmed = 0; let cancelled = 0; let readOnly = false; let nativeSeatChrome = false;
-  let seatView: { seatId?: string } | undefined; const seatViewListeners = new Set<() => void>();
-  const retapListeners = new Set<(seat: unknown) => void>();
-  const controller = {
-    getSnapshot: () => current,
-    mapController: {
-      isReady: true,
-      supportsPickerCapability: (value: string) =>
-        (options.thumbnails === true && value === 'seat-view-thumbnail-v1') ||
-        ['tiers', 'seat-view-v1', 'venue-3d-v1'].includes(value),
-      supportsPickerCommand: (value: string) => ['picker.setSeatTier', 'picker.openSeatView', 'picker.setBuyerView'].includes(value),
-    },
-    supportsSelectionFocus: true,
-    setSelectionFocus: async (seatId: string | null) => { commands.push(['focus', seatId]); },
-    removeCartLine: async (label: string) => { commands.push(['removeCartLine', label]); },
-    subscribeSeatRetap: (listener: (seat: unknown) => void) => {
-      if (options.retap === false) return () => undefined;
-      retapListeners.add(listener);
-      return () => retapListeners.delete(listener);
-    },
-    get supportsSeatView() { return current.capabilities.includes('seatView'); },
-    get supportsVenue3D() { return current.capabilities.includes('venue3d'); },
-    get supportsNativeSeatViewChrome() { return nativeSeatChrome; },
-    setSeatTier: async (...args: unknown[]) => { commands.push(['tier', ...args]); },
-    openSeatView: async (id: string) => { commands.push(['seatView', id]); },
-    setBuyerView: async (...args: unknown[]) => { commands.push(['venue3d', ...args]); },
-    getSeatView: () => seatView,
-    subscribeSeatView: (listener: () => void) => { seatViewListeners.add(listener); return () => seatViewListeners.delete(listener); },
-  };
-  const publishScope = () => {
-    scope = {
-      controller, snapshot: current, pendingSeat: pending, sessionId: 1, isBusy: false, readOnly,
-      configuration: { event: 'event', buyerAccessToken: { token: 't' } },
-      confirmPending: () => { confirmed += 1; pending = null; },
-      cancelPending: async () => { if (!pending || pending.id !== current.selection[0]?.id) return false; cancelled += 1; pending = null; return true; },
-      reportError: (error: unknown) => errors.push(error), styles: {},
-      formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`,
-      strings: createSeatLayerPickerStringResolver(),
-      resolvedTheme: { colors: { surface: '#fff', divider: '#ccc', accent: '#06f', text: '#111', onAccent: '#fff', mutedText: '#666', error: '#b00', warning: '#fa0' }, fontFamily: 'Brand' },
-    };
-  };
-  publishScope();
-  return {
-    commands, errors, controller, counts: () => ({ confirmed, cancelled }),
-    update: (next: SeatLayerPickerSnapshot, nextPending = next.selection[0]) => { current = next; pending = nextPending; publishScope(); },
-    replaceController: () => { scope = { ...scope, controller: { ...controller } }; },
-    setReadOnly: (next: boolean) => { readOnly = next; publishScope(); },
-    setNativeSeatChrome: (next: boolean) => { nativeSeatChrome = next; },
-    setPending: (next: unknown) => { pending = next; publishScope(); },
-    retap: (seat: unknown) => { for (const listener of [...retapListeners]) listener(seat); },
-    setVenueTarget: (id: string | undefined) => { current = { ...current, map: { ...current.map, buyerView: 'venue3d', view3DTargetSeatId: id } } as SeatLayerPickerSnapshot; publishScope(); },
-    mountSeatView: (id?: string) => { seatView = id === undefined ? undefined : { seatId: id }; for (const listener of seatViewListeners) listener(); },
-  };
-}
-
-async function mount(props: Record<string, unknown> = {}): Promise<ReactTestRenderer> {
-  let renderer!: ReactTestRenderer;
-  await act(async () => { renderer = create(React.createElement(SeatLayerConfirmCard, props)); });
-  return renderer;
-}
-const find = (tree: ReactTestRenderer, testID: string) => tree.root.findByProps({ testID });
-const findAll = (tree: ReactTestRenderer, testID: string) => tree.root.findAllByProps({ testID });
-const texts = (tree: ReactTestRenderer) => tree.root.findAllByType('Text' as never).map((node) => node.props.children);
-
-
-const notedSeat = {
-  id: 'seat-a', label: 'inventory-a', categoryKey: 'gold', sectionLabel: 'Orchestra',
-  rowLabel: 'A', seatNumber: '12', price: 42, currency: 'USD',
-  accessibility: ['hearing', 'wheelchair'], wheelchairSpaceType: 'no-seat',
+const { size } = seatLayerPickerTokens;
+const noted = seatOf('seat-a', {
+  accessibility: ['hearing', 'wheelchair'], aisle: true, boothType: 'corner', entrance: 'Gate B', wheelchairSpaceType: 'no-seat',
   commercial: { restrictedView: true, obstructedView: true, premium: true, note: 'Pillar at the aisle end.' },
-};
+});
+const keys = [
+  'booth:corner', 'access:hearing', 'wheelchair:no-seat', 'place:aisle', 'mark:restrictedView', 'mark:obstructedView', 'mark:premium', 'place:entrance',
+];
+const noteID = (key: string) => `seatLayerConfirmSeatNote-${key}`;
 
-describe('§3.8.9 the card draws the one row model as bands', () => {
-  it('prints every attribute the seat carries, in the fixed order, under the category band', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount();
-    const block = find(tree, 'seatLayerConfirmSeatNotes');
-    const keys = block.findAllByProps({ accessible: undefined })
-      .map((node) => node.props.testID as string | undefined)
-      .filter((id): id is string => typeof id === 'string' && id.startsWith('seatLayerConfirmSeatNote-'));
-    expect([...new Set(keys)]).toEqual([
-      'seatLayerConfirmSeatNote-access:hearing',
-      'seatLayerConfirmSeatNote-wheelchair:no-seat',
-      'seatLayerConfirmSeatNote-mark:restrictedView',
-      'seatLayerConfirmSeatNote-mark:obstructedView',
-      'seatLayerConfirmSeatNote-mark:premium',
+useSeatCardStage();
+
+describe('the notes on the seat card', () => {
+  it('are one for each attribute of the seat, in the one fixed order', async () => {
+    seatCardPage({ seat: noted });
+    const card = await mountSeatCard();
+    const drawn = card.one('seatLayerConfirmSeatNotes').findAll((node) => typeof node.type === 'string' && String(node.props.testID).startsWith(noteID('')));
+    expect(drawn.map((node) => node.props.testID)).toEqual(keys.map(noteID));
+    expect(drawn.map((node) => node.findAll((item) => (item.type as unknown) === 'Text').map(said))).toEqual([
+      ['Corner booth · 2 open sides'], ['Assistive listening'], ['Empty wheelchair space'], ['Aisle seat'],
+      // The organizer's sentence explains the first mark, and is no row of its own.
+      ['Restricted view', 'Pillar at the aisle end.'], ['Obstructed view'], ['Premium seat'], ['Entrance: Gate B'],
     ]);
-    const printed = texts(tree);
-    expect(printed).toContain('Assistive listening');
-    expect(printed).toContain('Empty wheelchair space');
-    expect(printed).toContain('Restricted view');
-    expect(printed).toContain('Obstructed view');
-    expect(printed).toContain('Premium seat');
-    // The organizer's sentence explains the FIRST selling mark rather than
-    // becoming a row of its own.
-    expect(printed).toContain('Pillar at the aisle end.');
-    expect(printed).not.toContain('Organizer note');
   });
 
-  it('draws them as bands: no hairline above the first, one on every join', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount();
-    const bands = findAllBands(tree);
-    expect(bands.length).toBe(5);
-    expect(flat(bands[0]!.props.style).borderTopWidth).toBe(0);
-    for (const band of bands.slice(1)) expect(flat(band.props.style).borderTopWidth).toBeGreaterThan(0);
-    // A band is the card's full width: no radius, no border, no inset.
-    for (const band of bands) {
-      const style = flat(band.props.style);
-      expect(style.borderRadius).toBeUndefined();
-      expect(style.paddingStart).toBe(seatLayerPickerTokens.size.notePadX);
-      expect(style.paddingTop).toBe(seatLayerPickerTokens.size.notePadY);
+  it('stand in quiet boxes where the buyer has to know them, and in plain lines where they say where the seat is', async () => {
+    const page = seatCardPage({ seat: noted });
+    const card = await mountSeatCard();
+    const palette = seatLayerPickerSeatNotePalette(page.theme as never, 'light');
+    for (const key of keys) {
+      const row = card.one(noteID(key));
+      const plain = key.startsWith('place:') || key.startsWith('booth:');
+      expect(styleOf(row).backgroundColor, key).toBe(plain ? undefined : seatLayerPickerSeatNoteToneColors(palette, 'access').ground);
+      // One stop for a screen reader, whole.
+      expect(row.props.accessible, key).toBe(true);
+    }
+    expect(card.one(noteID('mark:restrictedView')).props.accessibilityLabel).toBe('Restricted view. Pillar at the aisle end.');
+  });
+
+  it('wear the shared drawings, in amber and gold where they warn and where they praise', async () => {
+    const page = seatCardPage({ seat: noted });
+    const card = await mountSeatCard();
+    const icon = (name: string) => card.tree.root.findAll((node) => typeof node.type === 'string' && node.props.testID === `seatLayerSeatIcon-${name}`)[0]!;
+    expect(styleOf(icon('restrictedView')).tintColor).toBe(page.theme.warnText);
+    expect(styleOf(icon('premium')).tintColor).toBe(page.theme.premiumText);
+    for (const name of ['booth', 'hearing', 'wheelchair', 'aisle', 'entrance']) {
+      expect(styleOf(icon(name))).toMatchObject({ height: size.confirmNoteIconSize, width: size.confirmNoteIconSize });
     }
   });
 
-  it('paints each tone with the theme ink measured against its own ground', async () => {
-    setup(pickerSnapshot({ selection: [notedSeat] as never }));
-    const tree = await mount();
-    const palette = seatLayerPickerSeatNotePalette(
-      { surface: '#fff', divider: '#ccc', text: '#111', mutedText: '#666', warning: '#fa0' }, 'light',
-    );
-    const bands = findAllBands(tree);
-    expect(flat(bands[0]!.props.style).backgroundColor)
-      .toBe(seatLayerPickerSeatNoteToneColors(palette, 'access').ground);
-    expect(flat(bands[2]!.props.style).backgroundColor)
-      .toBe(seatLayerPickerSeatNoteToneColors(palette, 'warn').ground);
-    expect(flat(bands[4]!.props.style).backgroundColor)
-      .toBe(seatLayerPickerSeatNoteToneColors(palette, 'premium').ground);
-    expect(tree.root.findAllByProps({ testID: 'seatLayerSeatIcon-premium' }).length).toBeGreaterThan(0);
-  });
-
-  it('draws no block at all for a seat with nothing marked on it', async () => {
-    setup();
-    const tree = await mount();
-    expect(tree.root.findAllByProps({ testID: 'seatLayerConfirmSeatNotes' })).toEqual([]);
+  it('draw no block at all for a seat with nothing marked on it', async () => {
+    seatCardPage();
+    expect((await mountSeatCard()).has('seatLayerConfirmSeatNotes')).toBe(false);
   });
 });
 
-function findAllBands(tree: ReactTestRenderer) {
-  return tree.root.findAll((node) =>
-    typeof node.props?.testID === 'string' && node.props.testID.startsWith('seatLayerConfirmSeatNote-'));
-}
+describe('every word on the card can be read, in both themes', () => {
+  it.each(['light', 'dark'] as const)('4.5:1 on what it stands on, in %s', async (theme) => {
+    const page = seatCardPage({
+      theme, together: true, features: ['tiers', 'venue3d'], map: { buyerView: 'venue3d' }, thumbnails: true,
+      seat: { ...noted, tierId: 'adult', tiers: [
+        { id: 'adult', name: 'Adult', price: 42 }, { id: 'child', name: 'Child', price: 20, buyerMessage: 'Up to 14 years' },
+      ], seatViewConfidence: { headline: 'Built from the venue plan', reality: 'Modelled', limitations: [] } },
+      snapshot: { together: { seatId: 'seat-a', seatIds: ['seat-a'], most: 4 } },
+    });
+    const card = await mountSeatCard({ onSeatConfidence: () => undefined, seatCard: { text: () => ['Doors at seven', 'Bags are checked.'] } });
+    const seen: string[] = [];
+    for (const node of card.tree.root.findAll((item) => (item.type as unknown) === 'Text')) {
+      let ground: string | undefined;
+      for (let at = node.parent; at !== null && ground === undefined; at = at.parent) {
+        if (at.props.testID === 'seatlayer-cart-ruler') break;
+        if (typeof at.type === 'string') ground = styleOf(at).backgroundColor;
+      }
+      if (ground === undefined) continue;
+      const on = blendSeatLayerPickerColor(ground, page.theme.surface, 1, ground);
+      seen.push(said(node));
+      expect(seatLayerPickerContrastRatio(styleOf(node).color, on), said(node)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(seen).toEqual(expect.arrayContaining(['Row D, seat 3', 'Pillar at the aisle end.', 'Up to 14 years', 'Modelled', 'Passport', 'Bags are checked.', 'Seats together', 'Add seat']));
+  });
 
-function flat(style: unknown): Record<string, never> {
-  const parts = Array.isArray(style) ? style : [style];
-  return Object.assign({}, ...parts.filter((part) => part && typeof part === 'object')) as Record<string, never>;
-}
+  it('and white on the plate of a picture, whatever the picture is', () => {
+    // The worst there is behind it: a white photograph.
+    const alpha = Number(/([\d.]+)\)$/.exec(seatLayerPickerPicturePlate)![1]);
+    const ground = blendSeatLayerPickerColor('#0F1117', '#FFFFFF', alpha, '#FFFFFF');
+    expect(seatLayerPickerContrastRatio(seatLayerPickerPlateInk, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+});

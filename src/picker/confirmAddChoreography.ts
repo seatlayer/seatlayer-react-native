@@ -7,6 +7,9 @@ import {
 } from './confirmCardMotion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 
+/** How long past its time a chip may land. */
+const lateMs = 400;
+
 export interface SeatLayerPickerConfirmAddChoreography {
   /** Where the choreography stands: what the lift and the foot both read. */
   readonly stage: SeatLayerPickerConfirmAddState;
@@ -25,9 +28,9 @@ export interface SeatLayerPickerConfirmAddChoreography {
  * ending is what releases the map. Under reduced motion there is no chip, so
  * the press has already released and the timer never runs.
  *
- * A card that goes away without an answer is owed nothing, so the caller
- * reports that too rather than letting a half-finished sentence hold the lift
- * for the rest of the session.
+ * The card leaves while the chip is in the air, and the lift waits for the chip.
+ * A chip that never lands, because nothing could be drawn or the layout has
+ * none, does not hold the map for ever: a little after its time the lift goes.
  */
 export function useSeatLayerPickerConfirmAddChoreography(
   cardActive: boolean,
@@ -48,10 +51,13 @@ export function useSeatLayerPickerConfirmAddChoreography(
     const timer = setTimeout(() => advance({ kind: 'swelled' }), ms);
     return () => clearTimeout(timer);
   }, [advance, plan, stage.swelling]);
-  // A new session is a new runtime; the choreography never carries across one.
+  const flying = stage.stage === 'flying';
   useEffect(() => {
-    if (cardActive) return;
-    advance({ kind: 'dismissed' });
-  }, [advance, cardActive, sessionId]);
-  return { advance, landing: stage.stage === 'flying', stage };
+    if (!flying || cardActive) return undefined;
+    const timer = setTimeout(() => advance({ kind: 'dismissed' }), plan.pressSweepMs + plan.flightMs + lateMs);
+    return () => clearTimeout(timer);
+  }, [advance, cardActive, flying, plan]);
+  // A new session is a new runtime; the choreography never carries across one.
+  useEffect(() => () => advance({ kind: 'dismissed' }), [advance, sessionId]);
+  return { advance, landing: flying, stage };
 }

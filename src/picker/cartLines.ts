@@ -13,6 +13,7 @@
 
 import type { SeatLayerPriceOffer } from '../types';
 import { normalizeSeatLayerPickerRowLabel } from './format';
+import type { SeatLayerSeatsTogether } from './seatsTogether';
 
 export interface SeatLayerCartLineLike {
   readonly lineKey?: string | null;
@@ -226,19 +227,23 @@ export function projectCartTotals(items: readonly SeatLayerCartLineLike[]): Cart
  * the buyer's committed cart. The comparison is evaluated per line:
  * a line carrying `seatId` compares it to pending `id`; every legacy line
  * without one compares its inventory label to pending `label`. A seat that
- * stands for a suite takes every line of that suite with it.
+ * stands for a suite takes every line of that suite with it, and `together`,
+ * where it is about the pending seat, the lines of all its seats.
  */
 export function projectConfirmedCart<T extends SeatLayerCartLineLike>(
   items: readonly T[],
   pending: SeatLayerSelectedSeatLike | null | undefined,
+  together?: Pick<SeatLayerSeatsTogether, 'seatId' | 'seatIds'> | null,
 ): ConfirmedCartProjection<T> {
   if (pending === null || pending === undefined) return totalsForItems(items);
   const pendingSeatId = nonBlank(pending.id);
+  const run = together && together.seatId === pendingSeatId ? together.seatIds : [];
   const pendingLabel = nonBlank(pending.label);
   const pendingSuite = nonBlank(pending.suite?.id);
   return totalsForItems(items.filter((item) => {
     if (pendingSuite !== null && nonBlank(item.suiteId) === pendingSuite) return false;
     const identity = ticketIdentityOf(item);
+    if (identity.seatId !== null && run.includes(identity.seatId)) return false;
     return identity.seatId === null
       ? identity.removalLabel !== pendingLabel
       : identity.seatId !== pendingSeatId;

@@ -4,22 +4,41 @@
 
 **Added**
 
-- **What the seat sees, on its card in 3D.** A press on a seat in the 3D venue
-  opens a card that now starts with the view from that seat: the venue's own
-  photograph, or else the picture the 3D view draws, with a page that names
-  `seat-still-3d-v1`. A press on it goes there. Before, a buyer had to fly to a
-  seat to know what it sees, and fly back for the next one. Beside ticket types
-  and on a short map the picture is lower. A seat without a view keeps the card
-  it had.
-- **For your own card in 3D:** `controller.seatStill(seatId, width?)` answers that
-  picture as a JPEG in a `data:` URI, ready for an `<Image>`, and
-  `controller.supportsSeatStill` says whether the page draws one.
+- **A new seat card.** It opens with the view from the seat, edge to edge, and
+  then says "Row D, seat 3" with its section and its price. A photograph of the
+  venue comes first; without one the page draws the view, in 3D with a page that
+  names `seat-still-3d-v1` and on the map too with one that names
+  `seat-still-map-v1`. Before, a buyer saw a small picture at best, and had to fly
+  to a seat in 3D and back to know what it sees. On a phone the card stands on the
+  foot of the screen. It closes by its cross, by a press beside it or by a push
+  down. A seat without a view has the same card without the picture.
+- **Seats together.** With a page that names `seats-together-v1` the card has a
+  count: a buyer who wants three seats presses plus twice, sees the free seats
+  beside theirs light up on the map, and adds all three with one press. The card
+  says which seats they are and what they cost, and one ticket type counts for all
+  of them. Nothing is in the cart until the press on "Add".
+- **Where the seat is:** the card says that a seat is on the aisle, which entrance
+  leads to it, and how many sides of a booth are open, where the page knows it.
+- **`options.seatCard`** says what the card shows (the view, the price, the
+  category, seats together, the entrance) and adds one or two lines of your own
+  about a seat.
+- **For your own card:** `controller.seatStill(seatId, width?)` answers the view from
+  a seat as a JPEG in a `data:` URI, with `supportsSeatStill` for 3D and
+  `supportsSeatStillOnMap` for the map. `setSelectionFocus(seatId, { count: 3 })`
+  asks for seats beside each other, and `snapshot.together`
+  (`SeatLayerSeatsTogether`) names them.
 
 **Improved**
 
 - **3D opens sooner.** With a page that names `prepare-3d-v1` the venue is built
   while the buyer looks at the map, and a press on 3D only draws it.
   `options.prepare3D: false` waits for the press.
+- **An open seat card stands still.** The light that crossed "Add seat" and the
+  breath after it are gone, so a card that waits for an answer costs no drawing.
+  "Remove seat" is a quiet button and no longer red.
+- **Words on the card's buttons are never cut or made smaller,** in any language
+  and at any text size. Two buttons that do not fit beside each other stand over
+  each other.
 
 **Fixed**
 
@@ -30,12 +49,11 @@
   can say what its buttons cover: `controller.setViewportInsets` takes a `corner`.
 - **`chrome.zoom: false` takes the "+" off the phone's map too.** It only did on
   the wide layout.
-- **A darker block at the start of a wide "Add seat".** The band of light that
-  crosses the button once waited inside it wherever the button is wide, as on a
-  card with the view from the seat. It now starts and ends outside the button,
-  and is drawn only while it moves.
-- **Nothing points at "Remove seat" any more.** The card that takes a seat out of
-  the cart asked for the press with the same light and the same ring.
+- **The map waits for the ticket.** After "Add seat" a ticket flies to the cart, and
+  the map moves back once it is there. It moved on the press, and only the first
+  ticket was waited for.
+- **A message on a phone's map** stands just over the buttons at its foot, and over
+  the card while one is open. It stood as high as a card without one.
 
 ## 0.9.0
 

@@ -1,5 +1,6 @@
 import { StyleSheet, type ViewStyle } from 'react-native';
 
+import { seatLayerCartBarSize } from './cartBarRule';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerLineWidth } from './lineWidth';
 
@@ -20,6 +21,8 @@ export const seatLayerPickerAdaptiveStyles = StyleSheet.create({
   chartOwner: { flex: 1 },
   rail: { borderStartWidth: seatLayerPickerLineWidth },
   phoneOverlays: absoluteFillObject,
+  veiled: { ...absoluteFillObject, opacity: 0 },
+  waiting: { opacity: seatLayerCartBarSize.askingOpacity },
   legendBand: {
     borderBottomWidth: seatLayerPickerLineWidth,
     height: seatLayerPickerTokens.size.topRailHeight,

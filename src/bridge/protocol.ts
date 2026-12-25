@@ -45,7 +45,8 @@ export const seatLayerSeatViewThumbnailCapability = 'seat-view-thumbnail-v1';
 /**
  * Commands that change nothing a snapshot reports, so the contract gives them
  * no capability string: presence in the hello command table is the whole
- * contract. Never gate these on a capability.
+ * contract. Never gate these on a capability. Only the `count` of
+ * `picker.setSelectionFocus` has one (`seats-together-v1`).
  */
 export const seatLayerSetSelectionFocusCommand = 'picker.setSelectionFocus';
 export const seatLayerSetBlockedRegionsCommand = 'picker.setBlockedRegions';
@@ -103,3 +104,14 @@ export const seatLayerVenueShownEvent = 'picker.venueShown';
  */
 export const seatLayerSeatStillCapability = 'seat-still-3d-v1';
 export const seatLayerSeatStillCommand = 'picker.seatStill';
+/**
+ * `picker.seatStill` answers over the map too, where `snapshot.features.seatStillOnMap`
+ * says that the event has a 3D venue to draw from.
+ */
+export const seatLayerSeatStillOnMapCapability = 'seat-still-map-v1';
+export const seatLayerSeatStillOnMapFeature = 'seatStillOnMap';
+/**
+ * `picker.setSelectionFocus` takes a `count`: the page chooses that many free
+ * seats beside the focused one and reports them as `snapshot.selection.together`.
+ */
+export const seatLayerSeatsTogetherCapability = 'seats-together-v1';

@@ -76,6 +76,8 @@ function draw(element: React.ReactElement): ReactTestRenderer {
 const native = (tree: ReactTestRenderer, type: string): ReactTestInstance[] => tree.root.findAll((node) => (node.type as unknown) === type);
 const words = (node: ReactTestInstance | string): string => typeof node === 'string' ? node : node.children.map(words).join('');
 const texts = (tree: ReactTestRenderer): string[] => native(tree, 'Text').map(words).filter(Boolean);
+const part = (tree: ReactTestRenderer, id: string): string => words(tree.root.findAll((node) => typeof node.type === 'string' && node.props.testID === id)[0]!);
+const flat = (node: ReactTestInstance): Record<string, unknown> => Object.assign({}, ...[node.props.style].flat(9).filter(Boolean));
 const button = (tree: ReactTestRenderer, label: string): ReactTestInstance =>
   native(tree, 'Pressable').find((node) => node.props.accessibilityLabel === label)!;
 
@@ -88,7 +90,11 @@ describe('a whole suite on screen', () => {
     for (const Card of [SeatLayerConfirmCard, SeatLayerPickerSeatConfirmation]) {
       const tree = draw(h(Card as never));
       const said = texts(tree);
-      expect(said).toEqual(expect.arrayContaining(['Stalls D · 8 guests', 'Whole suite', 'EUR 600', 'Rows D–E, seats 1–4', 'Private bar and parking', 'Add suite']));
+      expect(['seatLayerConfirmPlace', 'seatLayerConfirmTitle', 'seatLayerConfirmPrice', 'seatLayerConfirmPrimary'].map((id) => part(tree, id)))
+        .toEqual(['Whole suite · 8 guests', 'Stalls D', 'EUR 600', 'Add suite']);
+      expect(said).toEqual(expect.arrayContaining(['Rows D–E, seats 1–4', 'Private bar and parking']));
+      // It is never one of a number of seats together.
+      expect(tree.root.findAllByProps({ testID: 'seatLayerConfirmTogether' })).toHaveLength(0);
       expect(said.indexOf('Rows D–E, seats 1–4')).toBeLessThan(said.indexOf('Private bar and parking'));
       expect(said.join('|')).not.toMatch(/EUR 70|EUR 560|D-1|seatWord|rowWord/);
       expect(native(tree, 'Image').filter((image) => String(image.props.testID).startsWith('seatLayerSeatIcon'))).toHaveLength(0);
@@ -99,7 +105,7 @@ describe('a whole suite on screen', () => {
     setup({}, true);
     scope.snapshot = { ...scope.snapshot, map: { ...scope.snapshot.map, buyerView: 'venue3d' } };
     const tree = draw(h(SeatLayerConfirmCard));
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D · 8 guests', 'Whole suite', 'EUR 600', 'Private bar and parking', 'Add suite']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Whole suite · 8 guests', 'Stalls D', 'EUR 600', 'Private bar and parking', 'Add suite']));
     expect(tree.root.findAllByProps({ testID: 'seatLayerConfirm3dSquare' })).toHaveLength(0);
   });
 
@@ -124,23 +130,18 @@ describe('a whole suite on screen', () => {
     expect(texts(draw(h(SeatLayerPickerWideSummary)))).toEqual([]);
   });
 
-  it('prints its answer whole on a narrow card of the wide layout', () => {
-    const answers = (tree: ReactTestRenderer) => tree.root.findAllByProps({ testID: 'seatConfirmationAnswers' })[0]!;
-    const words = (tree: ReactTestRenderer) => answers(tree).findAll((node) => (node.type as unknown) === 'Pressable').map((node) => node.props.accessibilityLabel);
-    const width = (tree: ReactTestRenderer, value: number) => act(() => {
-      tree.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatConfirmationAnswers')[0]!.props.onLayout({ nativeEvent: { layout: { width: value } } });
-    });
+  it('prints its answer whole, however narrow the card', () => {
     setup({}, true);
     const tree = draw(h(SeatLayerPickerSeatConfirmation as never));
-    width(tree, 100);
-    expect(words(tree)).toEqual(['Add suite', 'cancel']);
-    expect(Object.assign({}, ...[answers(tree).props.style].flat(3)).flexDirection).toBe('column');
-    width(tree, 420);
-    expect(words(tree)).toEqual(['cancel', 'Add suite']);
-    setup({ seats: [loneSeat] }, true);
-    const lone = draw(h(SeatLayerPickerSeatConfirmation as never));
-    width(lone, 200);
-    expect(words(lone)).toEqual(['cancel', 'addSeat']);
+    const answers = () => native(tree, 'View').find((node) => node.props.testID === 'seatConfirmationAnswers')!;
+    for (const width of [100, 420]) {
+      act(() => answers().props.onLayout({ nativeEvent: { layout: { width, height: 60 } } }));
+      const [word, ...more] = answers().findAll((node) => (node.type as unknown) === 'Pressable').map((node) => node.findByType('Text' as never));
+      expect(more).toEqual([]);
+      expect(words(word!)).toBe('Add suite');
+      expect(word!.props.numberOfLines).toBeUndefined();
+      expect(word!.props.adjustsFontSizeToFit).toBeUndefined();
+    }
   });
 
   it('answers with one word for all of its seats', async () => {
@@ -156,7 +157,7 @@ describe('a whole suite on screen', () => {
   it('has no price and no notes until the page describes it', () => {
     setup({ suites: [] }, true);
     const said = texts(draw(h(SeatLayerConfirmCard)));
-    expect(said).toEqual(expect.arrayContaining(['Stalls D · guestsWord 8', 'Stalls', 'select']));
+    expect(said).toEqual(expect.arrayContaining(['Stalls · guestsWord 8', 'Stalls D', 'select']));
     expect(said.join('|')).not.toMatch(/EUR/);
   });
 
@@ -173,7 +174,10 @@ describe('a whole suite on screen', () => {
     setup({ hold });
     const tree = draw(h(SeatLayerConfirmCard));
     act(() => retap!(scope.snapshot.selection[2]));
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Remove suite', 'EUR 600', 'Whole suite']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Whole suite · 8 guests', 'Stalls D', 'EUR 600', 'Remove suite']));
+    // The same quiet answer as for a seat.
+    expect(flat(tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmPrimary')[0]!).backgroundColor)
+      .not.toBe(scope.resolvedTheme.colors.error);
     await act(async () => { button(tree, 'Remove suite').props.onPress(); });
     expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['removeCartLine', 'D-3']]);
   });

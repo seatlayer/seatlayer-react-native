@@ -37,6 +37,9 @@ export const stage = {
 function fresh(): void {
   wholePicker.pages.length = 0;
   wholePicker.appState.clear();
+  wholePicker.back.length = 0;
+  wholePicker.said.length = 0;
+  wholePicker.speaks = { capabilities: [], commands: [] };
   stage.checkouts.length = 0;
   stage.controller = new SeatLayerPickerController();
 }

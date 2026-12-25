@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: c3843fafced2cbe1b4bb5913223f3d35c07d4a080c5359e55df9f2d72b22d3d2
+// Canonical token input SHA-256: cfe9fd7880726d521ce58339c93273d1a1656eafa5e7b3df82648d6b19d8aed0
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'c3843fafced2cbe1b4bb5913223f3d35c07d4a080c5359e55df9f2d72b22d3d2' as const;
+export const seatLayerPickerTokenSourceSha256 = 'cfe9fd7880726d521ce58339c93273d1a1656eafa5e7b3df82648d6b19d8aed0' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -122,10 +122,6 @@ export const seatLayerPickerTokens = {
     "durationOutsideBudget": {
       "confirmFlight": 500,
       "connectionRing": 900,
-      "inviteBreathe": 2400,
-      "inviteBreatheDelay": 1000,
-      "inviteDelay": 300,
-      "inviteSweep": 700,
       "loadingBreath": 1600,
       "revealDelay": 900,
       "shellSweep": 650,
@@ -145,14 +141,12 @@ export const seatLayerPickerTokens = {
     "reducedMotion": "Every duration collapses to 0 ms when the viewer asks for less movement; motion with no reduced form (fly-to-tray, staggered arrival) is skipped rather than played instantly."
   },
   "opacity": {
+    "confirmPlate": 0.72,
+    "confirmQuiet": 0.08,
     "confirmScrim": 0.38,
     "confirmScrimFlat": 0.4,
     "legendSoldOut": 0.55,
     "mapControlDisabled": 0.42,
-    "noteBodyInk": 0.75,
-    "noteHairline": 0.6,
-    "noteNeutralWash": 0.06,
-    "noteToneWash": 0.1,
     "removing": 0.45,
     "warnPillWash": 0.18
   },
@@ -161,7 +155,11 @@ export const seatLayerPickerTokens = {
     "button": 9,
     "card": 18,
     "chip": 999,
-    "confirmCard": 15,
+    "confirmCard": 20,
+    "confirmNote": 10,
+    "confirmPrimary": 13,
+    "confirmSheet": 24,
+    "confirmTier": 12,
     "connectionStatusTwoLines": 18,
     "control": 9,
     "explainerToast": 14,
@@ -219,59 +217,74 @@ export const seatLayerPickerTokens = {
     "cartTrayPadTop": 10,
     "cartTrayPadX": 14,
     "checkoutButtonHeight": 44,
-    "confidenceTeaserBadgeFont": 11,
-    "confidenceTeaserDetailFont": 9.5,
-    "confidenceTeaserHeadFont": 11,
-    "confidenceTeaserMinHeight": 44,
-    "confidenceTeaserPadX": 10,
-    "confidenceTeaserPadY": 8,
-    "confidenceTeaserRadius": 9,
-    "confidenceTeaserTop": 8,
-    "confirm3dFontSize": 12,
-    "confirm3dGap": 6,
-    "confirm3dPadX": 11,
-    "confirmActionHeight": 44,
-    "confirmActionIconSize": 15,
+    "confirmActionGap": 8,
+    "confirmActionHeight": 50,
+    "confirmActionPadBottom": 16,
+    "confirmActionPadTop": 8,
     "confirmBandHeight": 30,
+    "confirmBodyGap": 14,
+    "confirmBodyPadBottom": 6,
+    "confirmBodyPadTop": 16,
+    "confirmBodyPadTopBare": 24,
+    "confirmBodyPadX": 16,
     "confirmCardClearance": 18,
     "confirmCardGutter": 12,
-    "confirmCardImmersiveMaxWidth": 342,
-    "confirmCardImmersiveRestInset": 10,
     "confirmCardMaxWidth": 330,
     "confirmCardRestInset": 14,
     "confirmCardSeatGap": 12,
     "confirmCardTopInset": 12,
-    "confirmCardWideMaxWidth": 372,
+    "confirmCardWideMaxWidth": 330,
     "confirmCardWideMinHeight": 240,
     "confirmCardWideSeatGap": 56,
-    "confirmDot": 10,
-    "confirmHeadGap": 8,
-    "confirmHeadGapBelow": 10,
-    "confirmHeadPadTop": 11,
-    "confirmHeadPadX": 12,
+    "confirmCloseIconSize": 18,
+    "confirmCloseSize": 44,
+    "confirmDot": 9,
+    "confirmHeadGap": 7,
     "confirmIdentityHeight": 42,
-    "confirmImmersiveActionGap": 7,
-    "confirmImmersiveBodyBottom": 9,
-    "confirmImmersiveBodyTop": 8,
-    "confirmImmersiveInspectGap": 9,
-    "confirmInspectChipFontSize": 11.5,
-    "confirmInspectChipHeight": 40,
-    "confirmMetaFontSize": 11.5,
+    "confirmLookFontSize": 14,
+    "confirmLookGap": 7,
+    "confirmLookIconSize": 15,
+    "confirmLookPadX": 14,
+    "confirmMetaFontSize": 14,
     "confirmMetaGap": 3,
-    "confirmNameFontSize": 15,
-    "confirmPhotoHeight": 64,
-    "confirmPillHeight": 28,
-    "confirmPriceFontSize": 15,
-    "confirmPrimaryFontSize": 13,
+    "confirmNameFontSize": 21,
+    "confirmNameLongFontSize": 18,
+    "confirmNoteFontSize": 14,
+    "confirmNoteGap": 10,
+    "confirmNoteIconSize": 18,
+    "confirmNotePadX": 13,
+    "confirmNotePadY": 11,
+    "confirmPhotoHeight": 168,
+    "confirmPillHeight": 44,
+    "confirmPriceFontSize": 21,
+    "confirmPriceGap": 12,
+    "confirmPrimaryFontSize": 16,
+    "confirmQuietFontSize": 15,
     "confirmRailHeight": 44,
     "confirmScrimBlur": 4,
     "confirmScrimClearRadius": 56,
     "confirmScrimFeatherRadius": 88,
-    "confirmSightFont": 10,
-    "confirmSightPadX": 8,
-    "confirmSightPadY": 3,
-    "confirmTierGap": 4,
-    "confirmTierHeight": 44,
+    "confirmSheetMaxWidth": 440,
+    "confirmSightFont": 12,
+    "confirmSightPadX": 10,
+    "confirmSightPadY": 5,
+    "confirmStepFontSize": 22,
+    "confirmStepGap": 4,
+    "confirmStepSize": 44,
+    "confirmTierFontSize": 15,
+    "confirmTierGap": 8,
+    "confirmTierHeight": 48,
+    "confirmTierMark": 18,
+    "confirmTierMarkGap": 11,
+    "confirmTierNoteFontSize": 13,
+    "confirmTierPadX": 13,
+    "confirmTierPadY": 6,
+    "confirmTogetherCountFontSize": 17,
+    "confirmTogetherCountWidth": 40,
+    "confirmTogetherFontSize": 15,
+    "confirmViewInset": 8,
+    "confirmViewMinHeight": 108,
+    "confirmViewWideHeight": 150,
     "connectionStatusHeight": 36,
     "connectionStatusLineFont": 12.5,
     "connectionStatusPadEnd": 14,
@@ -346,14 +359,6 @@ export const seatLayerPickerTokens = {
     "mapControlShadowDrop": 4,
     "mapControlSize": 40,
     "minimumHitTarget": 44,
-    "noteCompactIconSize": 15,
-    "noteCompactPadLeading": 15,
-    "noteCompactPadX": 12,
-    "noteCompactPadY": 7,
-    "noteIconGap": 9,
-    "noteIconSize": 17,
-    "notePadX": 14,
-    "notePadY": 9,
     "offerMarkLargeSize": 18,
     "offerMarkSize": 14,
     "offerPad": 12,
@@ -379,7 +384,7 @@ export const seatLayerPickerTokens = {
     "testChipDotSize": 7,
     "testChipFontSize": 11,
     "testChipHeight": 26,
-    "toastCardLift": 232,
+    "toastCardLift": 320,
     "topRailHeight": 44,
     "viewModeButtonHeight": 28,
     "viewModeButtonMinWidth": 38,
@@ -439,11 +444,14 @@ export const seatLayerPickerTokens = {
     "accessibleStep": "{index} of {total}",
     "addMinutes": "+{count} min",
     "addSeat": "Add seat",
+    "addSeatsOne": "Add {count} seat",
+    "addSeatsOther": "Add {count} seats",
     "addTickets": "Add tickets",
     "addTime": "Add time",
     "added": "Added",
     "addingEllipsis": "Adding…",
     "adjustSelection": "Adjust seat selection",
+    "aisleSeat": "Aisle seat",
     "allFloors": "All levels",
     "allPrices": "All prices",
     "allSetTitle": "You’re all set",
@@ -483,10 +491,12 @@ export const seatLayerPickerTokens = {
     "displayOptions": "Display options",
     "emptyTrayHint": "Tap a seat on the map, or let us pick the best available for you.",
     "emptyWheelchairSpace": "Empty wheelchair space",
+    "entrance": "Entrance",
     "errorMessage": "The seat map didn’t load",
     "eventUnavailable": "Tickets can’t be booked here right now.",
     "expandCart": "Open ticket panel",
     "fewerGuests": "Fewer guests",
+    "fewerSeats": "Fewer seats",
     "fewerTickets": "Fewer tickets",
     "findBestSeats": "Find {count} best seats",
     "findBestSeatsCta": "Find best seats",
@@ -532,8 +542,12 @@ export const seatLayerPickerTokens = {
     "labelsNoLongerAvailable": "{labels} are no longer available. Choose another group.",
     "levels": "Levels",
     "levelsAndAreas": "Levels & zones",
+    "listLast": "{first}, and {second}",
+    "listMiddle": "{first}, {second}",
+    "listPair": "{first} and {second}",
     "loading": "Loading seat map…",
     "loadingTakingLonger": "The seat map is taking longer to load. Please wait…",
+    "lookAround": "Look around",
     "maintenancePausedOne": "Booking is paused for maintenance. Please try again in about {count} minute.",
     "maintenancePausedOther": "Booking is paused for maintenance. Please try again in about {count} minutes.",
     "maintenancePausedShortly": "Booking is paused for a few minutes for maintenance. Please try again shortly.",
@@ -543,6 +557,7 @@ export const seatLayerPickerTokens = {
     "maxTicketsForOrder": "You can select up to {count} tickets for this order.",
     "moreCount": "+{count} more",
     "moreGuests": "More guests",
+    "moreSeats": "More seats",
     "moreTickets": "More tickets",
     "moreTimeAdded": "More time added. Your seats are still held.",
     "moveVenue": "Drag to move the venue",
@@ -565,6 +580,8 @@ export const seatLayerPickerTokens = {
     "peekSecured": "✓ {count} secured · {total}. You won’t be charged yet",
     "pickYourSeats": "Pick your seats",
     "placeNumberIdentity": "Place {place}",
+    "placeSeat": "{place}, seat {seat}",
+    "placeSeats": "{place}, seats {seats}",
     "placeWord": "Place",
     "placesAvailable": "{count} places currently available",
     "placesAvailableOne": "{count} place currently available",
@@ -573,6 +590,7 @@ export const seatLayerPickerTokens = {
     "premiumSeat": "Premium seat",
     "previousSeat": "Previous seat",
     "previousSection": "Previous section",
+    "priceEach": "{price} each",
     "recentre": "Recentre the view",
     "releaseAndChangeSeats": "Release and change seats",
     "reloadSeatMap": "Reload seat map",
@@ -588,6 +606,8 @@ export const seatLayerPickerTokens = {
     "retry": "Try again",
     "rotateVenue": "Drag to rotate the venue",
     "rowIdentity": "Row {row}",
+    "rowSeat": "Row {row}, seat {seat}",
+    "rowSeats": "Row {row}, seats {seats}",
     "rowWord": "Row",
     "salesClosed": "Sales are closed",
     "salesClosedCopy": "Ticket sales for this event have ended.",
@@ -595,14 +615,17 @@ export const seatLayerPickerTokens = {
     "salesClosedPill": "Sales are closed",
     "salesClosedToast": "Sales are closed for this event.",
     "savedSeatsNotRestored": "Your earlier seats could not be restored. Please choose again.",
+    "seatAlone": "Seat {seat}",
     "seatCategories": "Seat categories",
     "seatHeldForRenewal": "One of these seats is kept for a season ticket holder who can still renew it. Choose another seat.",
     "seatIdentity": "{parts}",
     "seatJustTakenByAnother": "Seat {label} was just taken by another buyer.",
     "seatNumberIdentity": "Seat {seat}",
+    "seatRange": "{from} to {to}",
     "seatRemoved": "Ticket removed",
     "seatUnavailable": "This seat isn’t available.",
     "seatWord": "Seat",
+    "seatsAlone": "Seats {seats}",
     "seatsFree": "{count} seats",
     "seatsFreeOne": "{count} seat",
     "seatsFreeOther": "{count} seats",
@@ -616,6 +639,7 @@ export const seatLayerPickerTokens = {
     "seatsNotRecoveredOne": "{count} could not be recovered",
     "seatsNotRecoveredOther": "{count} could not be recovered",
     "seatsSecuredOpeningCheckout": "Seats secured. Opening checkout…",
+    "seatsTogether": "Seats together",
     "sectionWord": "Section",
     "secureMore": "Secure more",
     "secureMoreAndCheckout": "Secure {count} more & checkout",
@@ -663,122 +687,31 @@ export const seatLayerPickerTokens = {
     "zoomOut": "Zoom out"
   },
   "type": {
-    "accessStep": {
-      "size": 11,
-      "weight": 800
-    },
-    "attribution": {
-      "size": 11,
-      "weight": 600
-    },
-    "bestSeatsGo": {
-      "size": 12.5,
-      "weight": 800
-    },
-    "bestSeatsSelect": {
-      "size": 12.5,
-      "weight": 700
-    },
-    "bookButton": {
-      "size": 14,
-      "weight": 800
-    },
-    "cartCardAmount": {
-      "size": 15,
-      "weight": 800
-    },
-    "cartCardName": {
-      "size": 15,
-      "weight": 700
-    },
-    "cartCardPosition": {
-      "size": 13,
-      "weight": 500
-    },
-    "cartCardValue": {
-      "size": 13,
-      "weight": 700
-    },
-    "cartNoteText": {
-      "size": 10,
-      "weight": 600
-    },
-    "cartNoteTitle": {
-      "size": 10,
-      "weight": 800
-    },
-    "confirmAction": {
-      "size": 14,
-      "weight": 800
-    },
-    "confirmIdentity": {
-      "size": 14,
-      "weight": 800
-    },
-    "dockCount": {
-      "size": 13,
-      "weight": 600
-    },
-    "dockSection": {
-      "size": 14,
-      "weight": 800
-    },
-    "findPill": {
-      "size": 16,
-      "weight": 800
-    },
-    "footTotalAmount": {
-      "size": 17,
-      "weight": 700
-    },
-    "footTotalLabel": {
-      "size": 13,
-      "weight": 600
-    },
-    "headerTitle": {
-      "size": 16,
-      "weight": 800
-    },
-    "legendChip": {
-      "size": 11,
-      "weight": 800
-    },
-    "noteBody": {
-      "size": 11,
-      "weight": 400
-    },
-    "noteBodyCompact": {
-      "size": 10.5,
-      "weight": 400
-    },
-    "noteTitle": {
-      "size": 12.5,
-      "weight": 800
-    },
-    "noteTitleCompact": {
-      "size": 11.5,
-      "weight": 750
-    },
-    "peekFromPrice": {
-      "size": 19,
-      "weight": 850
-    },
-    "peekPill": {
-      "size": 16,
-      "weight": 800
-    },
-    "peekSummary": {
-      "size": 12,
-      "weight": 700
-    },
-    "peekSummaryOpen": {
-      "size": 14,
-      "weight": 700
-    },
-    "pill": {
-      "size": 12,
-      "weight": 800
-    },
+    "accessStep": { "size": 11, "weight": 800 },
+    "attribution": { "size": 11, "weight": 600 },
+    "bestSeatsGo": { "size": 12.5, "weight": 800 },
+    "bestSeatsSelect": { "size": 12.5, "weight": 700 },
+    "bookButton": { "size": 14, "weight": 800 },
+    "cartCardAmount": { "size": 15, "weight": 800 },
+    "cartCardName": { "size": 15, "weight": 700 },
+    "cartCardPosition": { "size": 13, "weight": 500 },
+    "cartCardValue": { "size": 13, "weight": 700 },
+    "cartNoteText": { "size": 10, "weight": 600 },
+    "cartNoteTitle": { "size": 10, "weight": 800 },
+    "confirmAction": { "size": 14, "weight": 800 },
+    "confirmIdentity": { "size": 14, "weight": 800 },
+    "dockCount": { "size": 13, "weight": 600 },
+    "dockSection": { "size": 14, "weight": 800 },
+    "findPill": { "size": 16, "weight": 800 },
+    "footTotalAmount": { "size": 17, "weight": 700 },
+    "footTotalLabel": { "size": 13, "weight": 600 },
+    "headerTitle": { "size": 16, "weight": 800 },
+    "legendChip": { "size": 11, "weight": 800 },
+    "peekFromPrice": { "size": 19, "weight": 850 },
+    "peekPill": { "size": 16, "weight": 800 },
+    "peekSummary": { "size": 12, "weight": 700 },
+    "peekSummaryOpen": { "size": 14, "weight": 700 },
+    "pill": { "size": 12, "weight": 800 },
     "scaleClamp": {
       "card": 1.3,
       "dock": 1.3,

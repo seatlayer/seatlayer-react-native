@@ -24,6 +24,8 @@ const insets = vi.hoisted(() => {
 });
 
 vi.mock('react-native', () => ({
+  AccessibilityInfo: { addEventListener: () => ({ remove: () => undefined }), isReduceMotionEnabled: async () => false },
+  Animated: {}, Easing: {},
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
   BackHandler: { addEventListener: native.addEventListener },
   Modal: 'Modal',

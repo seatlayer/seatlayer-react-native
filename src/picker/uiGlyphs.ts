@@ -13,6 +13,8 @@ interface UiGlyph extends SeatLayerPickerSeatGlyph {
 export const seatLayerPickerUiGlyphs = Object.freeze({
   check: Object.freeze({ paths: Object.freeze(['M4.2 10.6l3.9 3.9 7.8-8.6']) }),
   close: Object.freeze({ paths: Object.freeze(['M5.2 5.2l9.6 9.6M14.8 5.2l-9.6 9.6']) }),
+  plus: Object.freeze({ paths: Object.freeze(['M10 4.2v11.6M4.2 10h11.6']) }),
+  minus: Object.freeze({ paths: Object.freeze(['M4.2 10h11.6']) }),
   bin: Object.freeze({
     paths: Object.freeze([
       'M3.8 5.6h12.4M7.8 5.6V3.6h4.4v2',

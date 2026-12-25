@@ -1,6 +1,9 @@
 import { seatLayerPickerTokens } from './tokens.g';
 import type { SeatLayerPickerMoneyFormatter } from './format';
 import { resolveSeatLayerHostPrices, type SeatLayerHostPrices } from './hostPricing';
+import {
+  resolveSeatLayerSeatCardOptions, type SeatLayerResolvedSeatCardOptions, type SeatLayerSeatCardOptions,
+} from './seatCardOptions';
 
 export type { SeatLayerPickerMoneyFormatter } from './format';
 
@@ -172,6 +175,8 @@ export interface SeatLayerPickerOptions extends SeatLayerPickerBehaviorOptions {
   readonly languages?: readonly string[];
   /** The app's own prices and money writing. A new value reaches the open map. */
   readonly pricing?: SeatLayerPickerPricing;
+  /** What the seat card shows, and your own words on it. It shows everything it knows by default. */
+  readonly seatCard?: SeatLayerSeatCardOptions;
 }
 
 export interface SeatLayerPickerResolvedChromeOptions {
@@ -227,6 +232,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly suiteRequests: boolean | null;
   readonly languages: readonly string[];
   readonly pricing?: SeatLayerPickerPricing;
+  readonly seatCard: SeatLayerResolvedSeatCardOptions;
 }
 
 /** Runtime-owned boot projection, distinct from the controller handshake wrapper. */
@@ -443,6 +449,7 @@ export function resolveSeatLayerPickerOptions(
     suiteRequests: booleanOrAuto(ownData(input, 'suiteRequests')),
     languages: safeOwnStrings(ownData(input, 'languages')),
     pricing: resolveSeatLayerPickerPricing(ownData(input, 'pricing')),
+    seatCard: resolveSeatLayerSeatCardOptions(ownData(input, 'seatCard')),
   } satisfies SeatLayerPickerResolvedOptions;
   return Object.freeze(resolved);
 }

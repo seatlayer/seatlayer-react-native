@@ -117,8 +117,8 @@ function SeatInspectionButton({
       borderColor: scope.resolvedTheme.colors.divider,
       borderRadius: scope.resolvedTheme.radii.button,
     }, styles.confirmCardSecondaryButton, sanitizeSeatLayerPickerStyle(style), {
-      height: seatLayerPickerTokens.size.confirmActionHeight,
-      minHeight: seatLayerPickerTokens.size.confirmActionHeight,
+      height: seatLayerPickerTokens.size.minimumHitTarget,
+      minHeight: seatLayerPickerTokens.size.minimumHitTarget,
     }]}>
       {kind === 'seatView'
         ? <EyeIcon color={scope.resolvedTheme.colors.text} />

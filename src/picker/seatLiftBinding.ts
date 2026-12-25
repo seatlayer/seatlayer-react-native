@@ -4,6 +4,7 @@ import type { SeatLayerPickerController } from './controller';
 import {
   SeatLayerPickerSeatLift, seatLayerPickerSeatCardInsetBand,
 } from './seatLift';
+import { seatLayerPickerTokens } from './tokens.g';
 
 export interface SeatLayerPickerSeatLiftBindingInput {
   readonly controller: SeatLayerPickerController;
@@ -66,7 +67,8 @@ export function useSeatLayerPickerSeatLiftBinding(
       mapHeight: input.mapHeight,
       top: input.top,
       bottom: input.bottom,
-      sheet: input.sheet,
+      // A card that covers nothing of the map needs no daylight over it either.
+      sheet: input.sheet > 0 ? input.sheet + seatLayerPickerTokens.size.confirmCardSeatGap : 0,
       revision: input.revision,
     });
     if (!lift.isSettling) return;

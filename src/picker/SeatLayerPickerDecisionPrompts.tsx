@@ -274,7 +274,7 @@ function TierChoices({
   if (tiers.length === 0) return null;
   const currency = decision.kind === 'ga' ? decision.area.currency ?? scope.snapshot?.currency ?? 'USD' : decision.seat.currency ?? scope.snapshot?.currency ?? 'USD';
   return <View accessibilityRole="radiogroup" style={inCard ? stylesNative.cardTiers : stylesNative.tiers}>{tiers.map((tier) => <SeatLayerPickerTierRow
-    key={tier.id} compact={inCard} disabled={disabled} guidance={seatLayerPickerTierGuidance(scope, tier)} name={tier.name}
+    key={tier.id} disabled={disabled} guidance={seatLayerPickerTierGuidance(scope, tier)} name={tier.name}
     offer={decision.kind === 'tier' ? seatLayerPriceOfferOf(scope.snapshot, decision.seat.categoryKey, tier.id) : null}
     onPress={() => onChange(tier.id)} paintStyle={styles.card} price={scope.formatMoney(tier.price, tier.currency ?? currency)}
     selected={tier.id === value} textStyle={styles.title} theme={scope.resolvedTheme}
@@ -446,6 +446,6 @@ const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
   title: { ...seatLayerPickerLineStart, fontSize: 17, fontWeight: '900' }, subtitle: { ...seatLayerPickerLineStart, marginTop: 3, fontSize: 14 },
   quantity: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, marginTop: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
   quantityValue: { minWidth: 70, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }, quantityText: { fontSize: 24, fontWeight: '700' },
-  tierScroll: { maxHeight: seatLayerPickerTokens.size.confirmActionHeight * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
+  tierScroll: { maxHeight: seatLayerPickerTokens.size.minimumHitTarget * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
   error: { ...seatLayerPickerLineStart, marginTop: 10, fontSize: 13 }, inline: { gap: 8 },
 }));

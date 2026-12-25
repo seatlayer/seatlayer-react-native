@@ -49,7 +49,7 @@ export function SeatLayerHoldLapseNotice(props: SeatLayerHoldLapseNoticeProps): 
             accessibilityState={{ busy: scope.isHoldLapseBusy, disabled: !canReselect }}
             disabled={!canReselect} onPress={() => { void scope.reselectHoldLapse(); }}
             style={[styles.statusAction, { minWidth: seatLayerPickerTokens.size.minimumHitTarget, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }]}>
-            <View style={{ height: seatLayerPickerTokens.size.confirmActionHeight, minWidth: seatLayerPickerTokens.size.confirmActionHeight, paddingHorizontal: 8, borderRadius: seatLayerPickerTokens.radius.button, justifyContent: 'center', alignItems: 'center', backgroundColor: canReselect ? theme.colors.accent : theme.colors.divider }}>
+            <View style={{ height: seatLayerPickerTokens.size.minimumHitTarget, minWidth: seatLayerPickerTokens.size.minimumHitTarget, paddingHorizontal: 8, borderRadius: seatLayerPickerTokens.radius.button, justifyContent: 'center', alignItems: 'center', backgroundColor: canReselect ? theme.colors.accent : theme.colors.divider }}>
               <Text numberOfLines={1} style={[{ color: canReselect ? theme.colors.onAccent : theme.colors.mutedText, fontFamily: theme.fontFamily, fontWeight: seatLayerPickerBold(700) }, styles.statusActionText]}>{reselectLabel}</Text>
             </View>
           </Pressable>
@@ -57,7 +57,7 @@ export function SeatLayerHoldLapseNotice(props: SeatLayerHoldLapseNoticeProps): 
           <Pressable accessibilityRole="button" accessibilityLabel={scope.strings.translate('close')}
             onPress={scope.dismissHoldLapse}
             style={[styles.statusAction, { minWidth: seatLayerPickerTokens.size.minimumHitTarget, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }]}>
-            <View style={{ width: seatLayerPickerTokens.size.confirmActionHeight, height: seatLayerPickerTokens.size.confirmActionHeight, borderRadius: seatLayerPickerTokens.radius.button, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.surface }}>
+            <View style={{ width: seatLayerPickerTokens.size.minimumHitTarget, height: seatLayerPickerTokens.size.minimumHitTarget, borderRadius: seatLayerPickerTokens.radius.button, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.surface }}>
               <Text accessible={false} style={[{ color: theme.colors.text, fontFamily: theme.fontFamily }, styles.statusActionText]}>×</Text>
             </View>
           </Pressable>

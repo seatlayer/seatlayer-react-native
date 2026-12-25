@@ -1,0 +1,167 @@
+import React, { useLayoutEffect, useRef } from 'react';
+
+import type { SelectedSeat } from '../types';
+import { seatLayerPickerPendingCandidateEpochFor } from './adaptiveLayoutState';
+import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
+import { SeatLayerPickerBesideSeat } from './besideSeat';
+import type { SeatLayerPickerBuilders } from './builders';
+import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
+import type { SeatLayerPickerSelectedSeat } from './models';
+import type { SeatLayerPickerResolvedOptions } from './options';
+import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
+import { SeatLayerConfirmCard, type SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
+import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayerPickerDecisionPrompts';
+import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
+import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
+import type { SeatLayerPickerSafeAreaInsetInput } from './safeAreaInsets';
+import { useSeatLayerSuiteRequestLayout, type SeatLayerSuiteRequestLayout } from './suiteRequestLayout';
+import type { SeatLayerPickerSuiteRequest } from './suiteRequest';
+
+/** Which question the ready-made picker asks now, and what asks it. */
+
+export interface SeatLayerPickerAdaptivePromptsInput {
+  readonly builders: SeatLayerPickerBuilders | undefined;
+  readonly options: SeatLayerPickerResolvedOptions;
+  readonly scope: SeatLayerPickerScopeValue;
+  readonly wide: boolean;
+  readonly venueMode: boolean;
+  /** The view from a seat covers the whole map, and every card with it. */
+  readonly panoramaUp: boolean;
+  /** The standing area the buyer has pressed. */
+  readonly area: Readonly<{ areaId?: string; clickEpoch?: number }> | null | undefined;
+  readonly suiteAsked: SeatLayerPickerSuiteRequest | null | undefined;
+  readonly removalSeat: SelectedSeat | null;
+  readonly safeAreaInsets: SeatLayerPickerSafeAreaInsetInput;
+  readonly onAction: SeatLayerConfirmCardProps['onAction'];
+  readonly onConfirmOrigin: SeatLayerConfirmCardProps['onConfirmOrigin'];
+  readonly onBandChange: (band: number) => void;
+  readonly onSeatConfidence: SeatLayerConfirmCardProps['onSeatConfidence'];
+}
+
+export interface SeatLayerPickerAdaptiveQuestion { readonly key: string; readonly node: React.ReactNode }
+
+export interface SeatLayerPickerAdaptivePrompts {
+  /** The card about a seat or a suite. */
+  readonly card: SeatLayerPickerAdaptiveQuestion | undefined;
+  /** A card about a seat, or about a suite on request, asks. */
+  readonly cardUp: boolean;
+  /** The card asks about a seat: whether to add it, or whether to give it back. */
+  readonly cardActive: boolean;
+  readonly cardSeat: SeatLayerPickerSelectedSeat | null;
+  /** The card stands at the foot of its area. Beside the panel it stands at its seat. */
+  readonly cardAtFoot: boolean;
+  /** Without a place for the seat, the wide card is asked in the middle, over a wash. */
+  readonly cardWashes: boolean;
+  readonly onOutsidePress: (() => void) | undefined;
+  /** A standing area has been pressed, whether or not anything is drawn for it. */
+  readonly gaActive: boolean;
+  /** How many tickets of a standing area, or how large a table's party is. */
+  readonly prompt: SeatLayerPickerAdaptiveQuestion | undefined;
+  /** Something asks: a card, or a prompt whose answer has not come yet. */
+  readonly asks: boolean;
+  /** A table prompt has been answered, and stays only for its own way out. */
+  readonly tableEnded: boolean;
+  readonly suite: SeatLayerPickerSuiteRequest | null;
+  readonly touches: SeatLayerSuiteRequestLayout['touches'] | undefined;
+  readonly pendingKey: string | undefined;
+}
+
+export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptivePromptsInput): SeatLayerPickerAdaptivePrompts {
+  const { area, builders, options, panoramaUp, removalSeat, safeAreaInsets, scope, venueMode, wide } = input;
+  const { snapshot } = scope;
+  const mayAsk = scope.isReady && !scope.readOnly;
+  const pendingId = typeof scope.pendingSeat?.id === 'string' ? scope.pendingSeat.id : undefined;
+  const epoch = pendingId === undefined ? undefined : seatLayerPickerPendingCandidateEpochFor({
+    id: pendingId, controller: scope.controller, scopeSessionId: scope.sessionId, runtimeSessionId: snapshot?.sessionId,
+  });
+  const pendingKey = pendingId === undefined || epoch === undefined ? undefined : `${pendingId}:${epoch}`;
+  const tableCandidate = pendingId !== undefined && epoch !== undefined && (snapshot?.revision ?? 0) > 0
+    ? createSeatLayerPickerTableCandidate({
+      controller: scope.controller, snapshot, sessionId: scope.sessionId,
+      readOnly: scope.readOnly, isBusy: scope.isBusy,
+    }, pendingId, epoch)
+    : undefined;
+  const gaActive = mayAsk && area !== undefined && area !== null;
+  // §3.13.19 — a suite without a price is no seat of the cart: its card stands at
+  // the foot on both widths, over a map that keeps its touches.
+  const suite = mayAsk && !gaActive && !panoramaUp ? input.suiteAsked ?? null : null;
+  const looks = { seatCard: options.seatCard, show3D: options.enable3D, showSeatView: options.enableSeatView };
+  const suiteCard = useSeatLayerSuiteRequestLayout(scope, builders, suite, suite === null ? {} : {
+    ...looks, onBandChange: input.onBandChange, safeAreaInsets,
+  });
+  const tableActive = mayAsk && !gaActive && suite === null && tableCandidate !== undefined;
+  // §3.8/§3.8.4a — the card asks one of two questions about one seat. The add
+  // is a pending confirmation; the remove is a retap of a carted seat, which
+  // has no pending confirmation at all, so gating the card on one hid it.
+  // Only the view from a seat takes the card off, as it covers the whole map;
+  // the 3D venue is where a seat is chosen, and asks there (§3.8.8).
+  const cardEligible = mayAsk && !gaActive && suite === null && !tableActive && !panoramaUp && options.chrome.confirmCard;
+  const removeActive = cardEligible && removalSeat !== null;
+  const seatActive = cardEligible && scope.pendingSeat !== null && options.confirmSelection;
+  const cardActive = seatActive || removeActive;
+  const cardSeat = (scope.pendingSeat ?? removalSeat) as SeatLayerPickerSelectedSeat | null;
+  const dismissRemoval = useSeatLayerPickerSeatRemovalPrompt(scope, removeActive ? removalSeat?.id : undefined);
+  // The panel's own card is laid out for the open map. Inside the venue, and
+  // for the remove question, both widths ask with the one compact card.
+  const wideMapCard = wide && seatActive && !venueMode;
+  // On the open map beside the panel either question stands beside its seat and
+  // leaves the map its colours; without a place for the seat an add is asked in
+  // the middle, over a wash.
+  const besideSeat = wide && cardActive && !venueMode ? cardSeat?.screenPoint : undefined;
+  const cardAtFoot = suite !== null || (cardActive && !wideMapCard && besideSeat === undefined);
+
+  // The table prompt answers the pending table: Update confirms it, Remove or a
+  // dismissal takes it back. Once its lease has closed it stays mounted for that
+  // dismissal but no longer owns the screen, and the seat is not auto-confirmed.
+  const tableKey = tableActive ? `table:${pendingKey ?? ''}` : undefined;
+  const tableLeaseLive = scope.presentation.prompt?.kind === 'tableDecision';
+  const openedTableRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => { if (tableKey !== undefined && tableLeaseLive) openedTableRef.current = tableKey; }, [tableKey, tableLeaseLive]);
+  const tableEnded = tableKey !== undefined && openedTableRef.current === tableKey && !tableLeaseLive;
+  const cancelTable = () => { void scope.cancelPending(); };
+
+  const seatCard = () => {
+    if (wideMapCard) {
+      return part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation {...looks} onAction={input.onAction} />);
+    }
+    // A builder for the panel's add card knows nothing of the remove question.
+    const own = wide && removeActive && builders?.confirmCard === undefined ? undefined : builders;
+    return part(own, scope, wide && seatActive ? 'seatConfirmation' : 'confirmCard', <SeatLayerConfirmCard
+      {...looks}
+      onAction={input.onAction}
+      onBandChange={input.onBandChange}
+      onConfirmOrigin={input.onConfirmOrigin}
+      onSeatConfidence={input.onSeatConfidence}
+    />);
+  };
+  const cardPart = suiteCard !== undefined ? suiteCard.part : cardActive ? seatCard() : null;
+  const cardKey = suiteCard !== undefined ? suiteCard.promptKey
+    : seatActive ? `seat:${pendingKey ?? ''}` : `remove:${removalSeat?.label ?? ''}`;
+  const promptPart = gaActive
+    ? part(builders, scope, 'generalAdmissionPrompt', <SeatLayerPickerGAPrompt safeAreaInsets={safeAreaInsets} />)
+    : tableActive
+      ? part(builders, scope, 'tablePrompt', <SeatLayerPickerTablePrompt candidate={tableCandidate} safeAreaInsets={safeAreaInsets} onConfirm={() => scope.confirmPending()} onRemoved={cancelTable} onDismiss={cancelTable} />)
+      : null;
+  const promptKey = gaActive ? `ga:${area?.areaId ?? ''}:${area?.clickEpoch ?? ''}` : tableKey ?? '';
+  return {
+    asks: (cardPart !== null || promptPart !== null) && !tableEnded,
+    card: cardPart === null ? undefined : {
+      key: cardKey,
+      node: besideSeat === undefined ? cardPart
+        : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id}>{cardPart}</SeatLayerPickerBesideSeat>,
+    },
+    cardActive,
+    cardAtFoot,
+    cardSeat,
+    cardUp: cardActive || suite !== null,
+    cardWashes: wide && cardActive && !venueMode && besideSeat === undefined,
+    // A press beside the card: an added seat goes back, a carted one stays (§3.8.5).
+    onOutsidePress: seatActive ? () => { if (!scope.isBusy) void scope.cancelPending(); } : removeActive ? dismissRemoval : undefined,
+    gaActive,
+    pendingKey,
+    prompt: promptPart === null ? undefined : { key: promptKey, node: promptPart },
+    suite,
+    tableEnded,
+    touches: suiteCard?.touches,
+  };
+}

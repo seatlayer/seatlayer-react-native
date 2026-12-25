@@ -453,6 +453,25 @@ A seat's own price wins over its category's. A new value reaches the open map, a
 does `controller.setPricing(pricing)`. These prices are for display: charge from
 your server.
 
+**The seat card** opens with the view from the seat, says which seat it is and
+what it costs, and offers the free seats beside it with one count, so three seats
+together are one press on "Add 3 seats". Say what it shows, and add a line or two
+of your own:
+
+```tsx
+options={{
+  seatCard: {
+    showSeatsTogether: true, // needs a page that names seats-together-v1
+    text: (seat, mode) =>
+      seat.sectionLabel === 'Floor' ? ['Standing room in front of you'] : null,
+  },
+}}
+```
+
+`showView`, `showPrice`, `showCategory`, `showSeatsTogether` and `showEntrance`
+are on until you switch them off. `text` gets `add` or `remove` as its `mode`; two
+lines are drawn, each of at most 160 letters, and none where it throws.
+
 **After your server has booked**, tell the picker: the map shows the seats booked,
 the hold clock stops and "You're all set" opens.
 
@@ -599,11 +618,11 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 
 | Member | What it does |
 | --- | --- |
-| `setSelectionFocus(seatId \| null)` | Names the seat a host-drawn card is asking about, so the runtime paints it as the candidate. `null` clears the paint. |
+| `setSelectionFocus(seatId \| null, { count })` | Names the seat a host-drawn card is asking about, so the runtime paints it as the candidate. `null` clears the paint. With `count` it asks for so many free seats beside each other, where `supportsSeatsTogether`: `snapshot.together` (`SeatLayerSeatsTogether`) then names them in the order of their row, with the most there can be. They are not in the cart. `null` keeps them all; giving the pressed seat back gives them all back. |
 | `setBlockedRegions(regions \| null)` | Reports where native chrome lies over the map, in the map's own pixels, so the runtime swallows a touch that starts inside one. |
 | `frameSeat(seatId, options)` | Pans (never zooms) so a seat rests in the band the reported insets leave clear. Answers `dy: 0` for a seat already in place, an unknown seat, insets that leave no band, or a stale gesture count. |
 | `openSeatView(seatId)` | Opens the view from a seat: the venue's 360° photograph, or the drawn preview. |
-| `seatStill(seatId, width?)` | That view as a still picture, while the map is in 3D: a JPEG in a `data:` URI for an `<Image>`, or `null`. The camera stays where it is. `width` is 160 to 960; 720 without it. |
+| `seatStill(seatId, width?)` | That view as a still picture: a JPEG in a `data:` URI for an `<Image>`, or `null`. `supportsSeatStill` says whether the page draws one in 3D, `supportsSeatStillOnMap` whether it does on the map too. Nothing on the screen moves. `width` is 160 to 960; 720 without it. |
 | `focusAccessibilityFilter()` | Flies to the matches of the filter already on, leaving the filter alone. |
 | `focusNextAccessibleSection(types?)` | Steps to the next section holding a free matching space, in chart order, wrapping. `null` (nothing matches) is an answer; `undefined` means the runtime does not offer the tour. |
 | `subscribeSeatRetap(listener)` | A seat already in the selection tapped again. Subscribing never replays an earlier event. |
@@ -708,7 +727,7 @@ press on such a suite then does nothing. In a layout of your own, set
 
 ## Optional blur behind the seat card
 
-While the seat card is up, the map goes behind a veil with a feathered hole
+While the seat card is up, a phone's map goes behind a veil with a feathered hole
 around the tapped seat, so the buyer can still see the seat they are being
 asked about. React Native has no blur of its own, and a native blur module
 cannot be a hard dependency: a bundler resolves `require` statically, so an
@@ -911,9 +930,10 @@ than typing it, so a runtime that does not know it simply ignores it.
 `Bold Text` and the platform's text-size setting are answered by the picker
 itself, with no host wiring: every weight the picker states moves up one step
 (200, clamped at 900) while `Bold Text` is on, and each surface caps how far
-its type may grow so a sheet cannot push its own buttons off screen. The
-card's answer scales down before it truncates, and the boxes grow with the
-type they hold.
+its type may grow so a sheet cannot push its own buttons off screen. The words
+on the seat card's buttons are never cut and never shrink: where two buttons do
+not fit beside each other they stand over each other, and what the card says
+scrolls between its view and its buttons.
 
 ### Everything else is already wired
 
@@ -922,8 +942,9 @@ settings:
 
 - the map is one named region with a hint naming the controls around it;
 - the seat card is a dialog, with custom actions, that hides the page beneath
-  it, and focus returns to the map when the card (or a toast's action) is
-  done with it;
+  it. One sentence names it, with the seat, its place and its price; a new
+  number of seats together is said; and focus returns to the map when the card
+  (or a toast's action) is done with it;
 - a change that is news is a live region and nothing else is: where the buyer
   has arrived and how much room is left there, and the hold's countdown;
 - reduced motion has its own routing for both settle springs, and reduced

@@ -1,0 +1,67 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { SeatLayerPickerController } from './controller';
+
+/** The seats a card asks the page for: the pressed one, and how many beside each other. */
+export interface SeatLayerPickerSeatsAsked {
+  /** The number the buyer has pressed, until the page has answered it. */
+  readonly count: number | undefined;
+  readonly ask: (count: number) => void;
+  /** Resolves once the page has answered the last number. */
+  readonly settled: () => Promise<void> | undefined;
+}
+
+type FocusController = Pick<SeatLayerPickerController, 'supportsSelectionFocus' | 'setSelectionFocus'>
+  & Partial<Pick<SeatLayerPickerController, 'getSeatView'>>;
+
+/**
+ * While a card is up, the page marks the seat it asks about, reports where it
+ * is, and with `count` also selects the free seats beside it.
+ *
+ * `count` is the number the card opens with, or undefined for a card about one
+ * seat only.
+ */
+export function useSeatLayerPickerSeatsAsked(
+  controller: FocusController, seatId: string, count: number | undefined, up = true,
+): SeatLayerPickerSeatsAsked {
+  const [asked, setAsked] = useState<number>();
+  const last = useRef<Promise<void> | undefined>(undefined);
+  const first = useRef(count);
+  first.current = count;
+  const counts = count !== undefined;
+  useEffect(() => {
+    if (!up || !controller.supportsSelectionFocus) return undefined;
+    let live = true;
+    // Off the render: a command publishes state.
+    void Promise.resolve().then(() => {
+      if (live) void send(controller, seatId, first.current);
+    });
+    return () => {
+      live = false;
+      last.current = undefined;
+      setAsked(undefined);
+      // The view from the seat covers the map and its card, which comes back
+      // with the same seats: they stay marked behind it.
+      if (counts && controller.getSeatView?.() !== undefined) return;
+      void send(controller, null);
+    };
+  }, [controller, counts, seatId, up]);
+  const ask = useCallback((next: number) => {
+    setAsked(next);
+    const answer = send(controller, seatId, next);
+    last.current = answer;
+    void answer.then(() => {
+      // A later number is still on its way, and stands.
+      if (last.current !== answer) return;
+      last.current = undefined;
+      setAsked(undefined);
+    });
+  }, [controller, seatId]);
+  return { ask, count: asked, settled: () => last.current };
+}
+
+/** The controller says what went wrong; for the card a refusal is an answer like any other. */
+function send(controller: FocusController, seatId: string | null, count?: number): Promise<void> {
+  return (count === undefined ? controller.setSelectionFocus(seatId) : controller.setSelectionFocus(seatId, { count }))
+    .catch(() => undefined);
+}

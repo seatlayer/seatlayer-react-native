@@ -13,6 +13,12 @@ export const wholePicker = {
   pages: [] as WholePickerPage[],
   /** Who asked to hear that the app went to the background, or came back. */
   appState: new Set<(state: string) => void>(),
+  /** What the pages can do beside what every one of them can: capabilities, and commands. */
+  speaks: { capabilities: [] as string[], commands: [] as string[] },
+  /** Every sentence that a screen reader was given. */
+  said: [] as string[],
+  /** Who hears the Back button of the phone, the last one first. */
+  back: [] as (() => boolean)[],
 };
 
 /** React Native without a screen: host names for its parts, and motion that is over at once. */
@@ -42,7 +48,7 @@ export function nativeDouble(): Record<string, unknown> {
   const to = (target: Value, config: { toValue: number }) => motion(() => target.setValue(config.toValue));
   return {
     AccessibilityInfo: {
-      addEventListener: () => quiet, announceForAccessibility: () => undefined, isBoldTextEnabled: async () => false,
+      addEventListener: () => quiet, announceForAccessibility: (words: string) => { wholePicker.said.push(words); }, isBoldTextEnabled: async () => false,
       isReduceMotionEnabled: async () => false, isScreenReaderEnabled: async () => false, setAccessibilityFocus: () => undefined,
     },
     ActivityIndicator: 'ActivityIndicator',
@@ -59,7 +65,12 @@ export function nativeDouble(): Record<string, unknown> {
         return { remove: () => { wholePicker.appState.delete(listener); } };
       },
     },
-    BackHandler: { addEventListener: () => quiet },
+    BackHandler: {
+      addEventListener: (_type: string, listener: () => boolean) => {
+        wholePicker.back.unshift(listener);
+        return { remove: () => { wholePicker.back = wholePicker.back.filter((item) => item !== listener); } };
+      },
+    },
     Dimensions: { get: () => wholePicker.window },
     Easing: { bezier: () => same, cubic: same, ease: same, inOut: () => same, linear: same, out: () => same },
     I18nManager: { isRTL: false },
@@ -114,7 +125,7 @@ const hello = {
 export class WholePickerPage {
   readonly frames: WholePickerFrame[] = [];
   /** What the page says to a command, beside its snapshot. */
-  readonly answers: Record<string, () => Raw | Promise<Raw>> = {};
+  readonly answers: Record<string, (payload: Raw) => Raw | Promise<Raw>> = {};
   private now: Raw = {};
   private count = 0;
 
@@ -123,7 +134,7 @@ export class WholePickerPage {
   sent(frame: WholePickerFrame): void {
     this.frames.push(frame);
     if (frame.k !== 'cmd') return;
-    void Promise.resolve().then(() => this.answers[frame.t]?.()).then(
+    void Promise.resolve().then(() => this.answers[frame.t]?.(frame.p ?? {})).then(
       (answer) => this.say({ sl: 1, k: 'res', t: frame.t, id: frame.id, p: { snapshot: this.snapshot(), ...answer } }),
       (error: Raw) => this.say({ sl: 1, k: 'err', t: frame.t, id: frame.id, p: { code: error.code, message: error.message } }),
     );
@@ -134,16 +145,29 @@ export class WholePickerPage {
     return this.frames.filter((frame) => frame.t === command).length;
   }
 
-  hello(): void { this.say({ sl: 1, k: 'hello', t: 'hello', p: hello }); }
+  /** What the picker said with `command`, in order. */
+  told(command: string): any[] {
+    return this.frames.filter((frame) => frame.t === command).map((frame) => frame.p);
+  }
+
+  hello(): void {
+    const { capabilities, commands } = wholePicker.speaks;
+    this.say({ sl: 1, k: 'hello', t: 'hello', p: {
+      ...hello, capabilities: [...hello.capabilities, ...capabilities], commands: [...hello.commands, ...commands],
+    } });
+  }
 
   ready(state: Raw = {}): void {
     this.now = state;
     this.event('sys.ready', { protocol: 2, snapshot: this.snapshot() });
   }
 
-  /** The page has something new: `more` stands over what it said before. */
+  /** `more` stands over what the page said before, from its next answer on. */
+  has(more: Raw): void { this.now = { ...this.now, ...more }; }
+
+  /** The page has something new, and says so. */
   show(more: Raw): void {
-    this.now = { ...this.now, ...more };
+    this.has(more);
     this.event('picker.snapshot', this.snapshot());
   }
 

@@ -56,13 +56,14 @@ export function useSeatLayerSuiteRequestLayout(
   if (suite === null) return undefined;
   const part = renderSeatLayerPickerAdaptivePart(builders, scope, 'suiteRequest', <SeatLayerSuiteRequestCard {...card} />);
   return {
-    part: part === null ? null : <WhileAsked id={suite.id}>{part}</WhileAsked>,
+    // The picker's own card keeps what it said while it leaves; one of the app's
+    // own would show the suite that follows it.
+    part: part === null || builders?.suiteRequest === undefined ? part : <WhileAsked id={suite.id}>{part}</WhileAsked>,
     promptKey: `suite:${suite.id}`,
     touches,
   };
 }
 
-/** A card on its way out would show the suite that follows it. */
 function WhileAsked({ children, id }: Readonly<{ children: React.ReactNode; id: string }>): React.ReactElement | null {
   return useSeatLayerSuiteRequest()?.id === id ? <>{children}</> : null;
 }
