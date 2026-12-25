@@ -154,6 +154,24 @@ describe('seats together', () => {
     expect(asked()).toEqual([1, 2]);
   });
 
+  it('count each of several quick presses, also those before the card is drawn again', async () => {
+    const { chosen } = await pressed({ most: 4 });
+    const step = (name: string) => host((node) => node.props.accessibilityLabel === name)[0]!.props.onPress as () => void;
+    const more = step('More seats');
+    await act(async () => { more(); more(); more(); });
+    expect([asked(), says('seatLayerConfirmCount')]).toEqual([[1, 2, 3, 4], '4']);
+    const fewer = step('Fewer seats');
+    // The fourth press asks for no seat at all, and is no question.
+    await act(async () => { fewer(); fewer(); fewer(); fewer(); });
+    expect([asked(), says('seatLayerConfirmCount')]).toEqual([[1, 2, 3, 4, 3, 2, 1], '1']);
+    await act(async () => { more(); more(); more(); more(); });
+    expect(asked().slice(7)).toEqual([2, 3, 4]);
+    // A page that has chosen fewer since: the next press starts from there.
+    await shows(chosen([3, 4]));
+    await act(async () => { more(); more(); });
+    expect(asked().slice(10)).toEqual([3, 4]);
+  });
+
   it('have no price for one of them where they cost different amounts', async () => {
     await pressed({ seat: (number) => number === 4 ? { price: 45, unitPrice: 45 } : {} });
     await press('More seats');
@@ -252,6 +270,27 @@ describe('the card on a phone', () => {
     await act(async () => { handled = wholePicker.back.some((listener) => listener()); });
     await settle(2_000);
     expect([handled, cardUp(), page().asked(givesBack), told]).toEqual([true, false, 1, []]);
+  });
+
+  it('leaves the light on every seat it asks about', async () => {
+    // Seats 2 to 5 stand 20 apart, and seat 3 at 100.
+    await pressed({ seat: (number) => ({ screenPoint: { x: 40 + number * 20, y: 200 } }) });
+    const light = () => {
+      const rings = all('seatLayerSpotlightGlass')[0]!.findAll((node) => (node.type as unknown) === 'View' && flat(node).borderWidth !== undefined).map(flat);
+      const { borderWidth, left, width } = rings.reduce((a, b) => (a.borderWidth >= b.borderWidth ? a : b));
+      return { x: left + width / 2, clear: width / 2 - borderWidth };
+    };
+    expect(light()).toEqual({ x: 100, clear: 56 });
+    await press('More seats');
+    await press('More seats');
+    // Seats 3, 4 and 5: around the one in the middle, as far as the others.
+    expect(light()).toEqual({ x: 120, clear: 56 + 20 });
+    await press('More seats');
+    expect(light()).toEqual({ x: 110, clear: 56 + 30 });
+    await press('Fewer seats');
+    await press('Fewer seats');
+    await press('Fewer seats');
+    expect(light()).toEqual({ x: 100, clear: 56 });
   });
 
   it('keeps the seat it asks about in sight, and the map stands still for one that is open', async () => {

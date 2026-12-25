@@ -109,7 +109,8 @@ paints it, and the paint clears with the card.
 
 The map then goes behind glass — a veil, cleared to a feathered hole around
 that seat — and pans, never zooms, so the seat rests at a constant fraction of
-the band the card leaves clear. When the card goes the map is put back, unless
+the band the card leaves clear. Where the card asks about several seats, the
+hole is wide enough for all of them. When the card goes the map is put back, unless
 the buyer moved it in between. Install a blur module with
 `setSeatLayerPickerSpotlightBlur` and the glass gains its blur; without one it
 is the plain veil, which is a correct state. Reduced transparency drops the

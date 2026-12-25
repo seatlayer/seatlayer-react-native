@@ -186,7 +186,7 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
         count={together.count}
         labels={{ fewer: translate('fewerSeats'), more: translate('moreSeats'), title: translate('seatsTogether') }}
         most={together.most}
-        onChange={resting ? undefined : together.ask}
+        onStep={resting ? undefined : together.step}
         theme={theme}
       />,
     ]}

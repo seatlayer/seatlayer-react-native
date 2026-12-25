@@ -82,7 +82,7 @@ export function planSeatLayerPickerPhoneTop(input: Readonly<{
   // The badge shares the map's top line with the Map/3D control. The level
   // chips, or the scene's way back, push it one line down.
   const badgeTop = input.badgeCleared
-    ? backHeight + size.mapAnchorGap + backTop - input.immersiveTopInset
+    ? backTop + backHeight + size.mapAnchorGap
     : input.floorStripVisible && !oneLine
       ? chipsEnd + size.mapAnchorGap
       : seatLayerPickerMapControlsRailTop;

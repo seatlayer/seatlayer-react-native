@@ -436,12 +436,12 @@ describe('adaptive picker composition', () => {
     state.scope = first;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(first.lease.set).toHaveBeenLastCalledWith({ top: 82, bottom: 0, corner });
+    expect(first.lease.set).toHaveBeenLastCalledWith({ top: 92, bottom: 0, corner });
     expect(tree.root.findByType('venue' as any).props).toMatchObject({ topInset: 10, bottomInset: 10, reserveInset: true });
     expect(tree.root.findAllByType('dock' as any)).toHaveLength(0);
     // §3.4/§3.5: the chip sits under the scene's back pill, by the pill's own
     // height and the map anchor gap — not under a rail that is no longer there.
-    expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(56);
+    expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(66);
     expect(first.controller.setInteractionEnabled).toHaveBeenCalledWith(false);
     state.scope = scope({ sessionId: 2 });
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
@@ -1307,8 +1307,9 @@ describe('adaptive picker composition', () => {
       return top;
     };
     expect(await badgeTop({})).toBe(8);
-    expect(await badgeTop({ view3DTargetSeatId: 'a' })).toBe(56);
-    expect(await badgeTop({}, { touchNavigation3D: 'classic' })).toBe(56);
+    // Under the way back, which stands at 10 and is 44 tall, by 12.
+    expect(await badgeTop({ view3DTargetSeatId: 'a' })).toBe(66);
+    expect(await badgeTop({}, { touchNavigation3D: 'classic' })).toBe(66);
     expect(await badgeTop({}, undefined, 'wide')).toBe(12);
     expect(await badgeTop({ view3DTargetSeatId: 'a' }, undefined, 'wide')).toBe(62);
   });

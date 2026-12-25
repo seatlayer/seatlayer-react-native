@@ -10,7 +10,7 @@ import {
   type SeatLayerPickerDecisionCandidate,
   type SeatLayerPickerDecisionScope,
 } from './decisionPrompts';
-import type { SeatLayerPickerSnapshot } from './models';
+import type { SeatLayerPickerSelectedSeat, SeatLayerPickerSnapshot } from './models';
 import { seatLayerPickerSeatIdentity } from './pendingConfirmationState';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { resolveSeatLayerSeatCardOptions, type SeatLayerSeatCardOptions } from './seatCardOptions';
@@ -44,7 +44,12 @@ export interface SeatLayerPickerConfirmationTogether {
   readonly count: number;
   /** How many there can be. */
   readonly most: number;
-  readonly ask: (count: number) => void;
+  /**
+   * One seat more or fewer than the newest number, which may not be drawn yet:
+   * of several quick presses each one counts. Returns the number asked for, or
+   * undefined where there is no such number or the card has been answered.
+   */
+  readonly step: (by: 1 | -1) => number | undefined;
 }
 
 export interface SeatLayerPickerConfirmationModel {
@@ -160,7 +165,7 @@ function Session({ card, props, scope }: Readonly<{
   const propsRef = useRef(props);
   // The seats of an answered card stay as they were: the page has let go of them.
   const seatsRef = useRef<readonly [SelectedSeat, ...SelectedSeat[]]>([pending]);
-  const seats = leaving ? seatsRef.current : seatsOf(scope.snapshot, pending);
+  const seats = leaving ? seatsRef.current : seatLayerPickerSeatsOfCard(scope.snapshot, pending);
   const offersMore = resolveSeatLayerSeatCardOptions(props.seatCard).showSeatsTogether
     && controller.supportsSeatsTogether === true;
   const asked = useSeatLayerPickerSeatsAsked(controller, pending.id, offersMore ? covered?.count ?? 1 : undefined, !leaving);
@@ -170,9 +175,17 @@ function Session({ card, props, scope }: Readonly<{
   const together = useRef<SeatLayerPickerConfirmationTogether | undefined>(undefined);
   if (!leaving) {
     together.current = !offersMore || beside?.seatId !== pending.id || beside.most < 2 || beside.whole ? undefined : {
-      ask: (count) => { if (!leftRef.current && flightRef.current === undefined) asked.ask(count); },
       count: asked.count ?? seats.length,
       most: beside.most,
+      step: (by) => {
+        if (leftRef.current || flightRef.current !== undefined) return undefined;
+        const now = controller.getSnapshot?.() ?? scopeRef.current.snapshot;
+        const next = (asked.newest() ?? seatLayerPickerSeatsOfCard(now, pending).length) + by;
+        const most = now?.together?.seatId === pending.id ? now.together.most : beside.most;
+        if (next < 1 || next > most) return undefined;
+        asked.ask(next);
+        return next;
+      },
     };
   }
   const choices = useRef<CoveredChoices>({ count: 1, key: lease.key, tierId });
@@ -229,7 +242,7 @@ function Session({ card, props, scope }: Readonly<{
           if (!committed || !isActiveCurrent(activeRef, scopeRef.current, lease)) return;
           tier = tierId;
         }
-        const taken = seatsOf(controller.getSnapshot?.() ?? scopeRef.current.snapshot, pending)
+        const taken = seatLayerPickerSeatsOfCard(controller.getSnapshot?.() ?? scopeRef.current.snapshot, pending)
           .map((seat) => tier === undefined ? immutableSeat(seat) : seatInTier(seat, tier));
         // The card says "Added" and stays for it; its question goes last. Where
         // React draws after every update, nothing that waits for the answer may
@@ -268,10 +281,10 @@ function Session({ card, props, scope }: Readonly<{
 }
 
 /** The seats one card asks about, as `snapshot` has them: the pressed one first, and those beside it. */
-function seatsOf(
-  snapshot: Pick<SeatLayerPickerSnapshot, 'selection' | 'together'> | undefined, pending: SelectedSeat,
-): readonly [SelectedSeat, ...SelectedSeat[]] {
-  const selection: readonly SelectedSeat[] = snapshot?.selection ?? [];
+export function seatLayerPickerSeatsOfCard(
+  snapshot: Pick<SeatLayerPickerSnapshot, 'selection' | 'together'> | undefined, pending: SeatLayerPickerSelectedSeat,
+): readonly [SeatLayerPickerSelectedSeat, ...SeatLayerPickerSelectedSeat[]] {
+  const selection: readonly SeatLayerPickerSelectedSeat[] = snapshot?.selection ?? [];
   const identity = seatLayerPickerSeatIdentity(pending);
   const pressed = selection.find((seat) => seatLayerPickerSeatIdentity(seat) === identity) ?? pending;
   if (snapshot?.together?.seatId !== pending.id) return seatLayerSoldTogether(selection, pressed);
