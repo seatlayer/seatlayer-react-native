@@ -8,7 +8,7 @@ import { seatLayerPickerLimitToast } from './pageMessages';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
 import { SeatLayerPickerPlacesPartContext } from './placesPart';
 import { seatLayerPickerSeatsOfCard } from './seatConfirmationState';
-import { seatLayerSalesClosedToast } from './SeatLayerPickerToast';
+import { seatLayerSalesClosedWords } from './salesClosed';
 import { seatLayerPickerTicketsOfLimit } from './suites';
 import type { SeatLayerToastRequest } from './toastQueue';
 import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
@@ -57,6 +57,10 @@ export function useSeatLayerPickerAreaRefusal(
   }, [click, part, scope, state]);
 }
 
+function closedSaleToast({ snapshot, strings }: SeatLayerPickerScopeValue): SeatLayerToastRequest {
+  return { message: seatLayerSalesClosedWords(snapshot, strings).toast, tone: 'warning' };
+}
+
 /**
  * Gives every press on the map back while sales are closed, and says whether
  * they are. The page selects a seat before the picker hears of it, so what
@@ -78,7 +82,7 @@ export function useSeatLayerPickerClosedSale(scope: SeatLayerPickerScopeValue, a
   useLayoutEffect(() => {
     if (!closed || !area) return;
     if (area.clickEpoch !== undefined) controller.clearGACandidate?.(area.clickEpoch);
-    latest.current.say(seatLayerSalesClosedToast(latest.current.scope.strings));
+    latest.current.say(closedSaleToast(latest.current.scope));
   }, [area, closed, controller]);
 
   useLayoutEffect(() => {
@@ -109,7 +113,7 @@ export function useSeatLayerPickerClosedSale(scope: SeatLayerPickerScopeValue, a
     const back = labels.filter((label) => !current.stays.has(label) && !current.returning.has(label));
     if (back.length === 0) return;
     for (const label of back) current.returning.add(label);
-    latest.current.say(seatLayerSalesClosedToast(scope.strings));
+    latest.current.say(closedSaleToast(scope));
     void controller.deselectObjects(back).catch((error: unknown) => {
       latest.current.scope.reportError(error);
       return undefined;

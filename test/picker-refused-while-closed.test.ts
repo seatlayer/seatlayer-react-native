@@ -153,6 +153,13 @@ describe('a press while sales are closed', () => {
     expect(cards()).toBe(0);
   });
 
+  it('says of an event that is over that it has ended', async () => {
+    await start({ more: { event: { ...eventWhile(true), salesState: 'ended' } } });
+    await pressOnMap(seat('A1'));
+    expect(givenBack()).toEqual([{ objects: ['A1'] }]);
+    expect(message()).toBe('This event has ended.');
+  });
+
   it('takes a press while a waiting line speaks, whose sale has not opened yet', async () => {
     wholePicker.speaks = { capabilities: ['waiting-line-v1'], commands: ['picker.joinLine'] };
     await start({ more: { line: { button: { words: 'Opens at 10:00', enabled: false }, note: { heading: 'Not open yet', sentence: 'The sale opens at 10:00.' } } } });
