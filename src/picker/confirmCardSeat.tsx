@@ -7,7 +7,7 @@ import { seatLayerPickerCategoryDot } from './chartColor';
 import { ConfidenceTeaser } from './confidenceTeaser';
 import type { ConfirmCardLook } from './confirmCardAnswers';
 import { ConfirmCardHead } from './confirmCardFace';
-import { seatLayerPickerFactSeparator } from './confirmCardIdentity';
+import { seatLayerPickerFactSeparator, seatLayerPickerGuestsOf } from './confirmCardIdentity';
 import { seatLayerPickerConfirmMotionPlan } from './confirmCardMotion';
 import { ConfirmCardBox, ConfirmCardGuidance, ConfirmSeatNotes, ConfirmSeatsTogether } from './confirmCardParts';
 import { useConfirmSeatView } from './confirmCardSeatView';
@@ -225,7 +225,9 @@ function pricesOf(
   money: (amount: number, currency: string | undefined) => string,
 ): Readonly<{ price?: string; one?: string }> {
   if (suite !== undefined) return { price: suite.price };
-  const prices = seats.map((seat) => seatLayerPickerConfirmationPrice(seat, tierId));
+  // A table that is sold whole costs its price for each guest, as in the cart.
+  const prices = seats.flatMap((seat) =>
+    Array.from({ length: seatLayerPickerGuestsOf(seat) }, () => seatLayerPickerConfirmationPrice(seat, tierId)));
   const [first] = prices;
   if (first === undefined || prices.some((price) => price === undefined)) return nothing;
   const same = prices.every((price) => price?.amount === first.amount);

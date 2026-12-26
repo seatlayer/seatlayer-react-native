@@ -27,6 +27,9 @@
 
 **Fixed**
 
+- **The card of a table that is sold whole says what all of its guests cost.** It gave
+  the price of one guest, and the cart then the whole amount. The price of one stands
+  under it.
 - **The venue keeps its size when the cart opens.** The map ends where the cart starts,
   and was also told that the cart covers it: it stood too high, and with the cart open
   it was drawn at half its size.

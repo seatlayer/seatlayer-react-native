@@ -144,6 +144,18 @@ describe('the card’s first lines', () => {
     expect(card.one('seatLayerConfirmCard').props.accessibilityLabel).toBe('Row D, seat 3 · Orchestra · Gold · $20');
   });
 
+  it('say what a table that is sold whole costs for all of its guests, as the cart does', async () => {
+    const table = { bookingMode: 'whole', capacity: 6, objectType: 'table', rowLabel: 'V7', seatNumber: undefined };
+    for (const more of [{ quantity: 6 }, {}]) {
+      seatCardPage({ seat: seatOf('table-a', { ...table, ...more }) });
+      const card = await mountSeatCard();
+      expect([card.words('seatLayerConfirmTitle'), card.words('seatLayerConfirmPrice'), card.words('seatLayerConfirmEach')])
+        .toEqual(['Table V7', '$252', '$42 each']);
+    }
+    seatCardPage({ seat: seatOf('table-a', { ...table, bookingMode: undefined, quantity: 6, seatNumber: '3' }) });
+    expect((await mountSeatCard()).words('seatLayerConfirmPrice')).toBe('$42');
+  });
+
   it('give no choice where there is one ticket type, only what it has to say', async () => {
     seatCardPage({ features: ['tiers'], seat: seatOf('seat-a', { tierId: 'adult', tiers: [{ ...tiers[0], buyerMessage: 'Bring your card.' }] }) });
     const card = await mountSeatCard();
@@ -299,7 +311,7 @@ describe('the same card asks whether to remove a seat', () => {
     const { card } = await asks(seatOf('seat-a', {
       objectType: 'table', bookingMode: 'variable', rowLabel: 'T3', seatNumber: undefined, minOccupancy: 2, maxOccupancy: 6, capacity: 6, quantity: 3,
     }));
-    expect(card.texts().slice(0, 2)).toEqual(['Orchestra · Gold · Guests 3', 'Table T3']);
+    expect(card.texts().slice(0, 4)).toEqual(['Orchestra · Gold · Guests 3', '$42 each', 'Table T3', '$126']);
   });
 
   it('and keeps the seat where the buyer closes it', async () => {
