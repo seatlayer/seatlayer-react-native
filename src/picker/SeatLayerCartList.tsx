@@ -182,6 +182,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     } catch (error) {
       if (mounted.current && isSeatLayerCartActionCurrent(lease, current.current)) {
         marks.current.release(token);
+        // One after the other, some may have gone before the one that stayed.
+        const left = lease.controller.getSnapshot()?.cartLines ?? [];
+        for (const item of taken) {
+          if (!left.some(({ label }) => label === item.label)) observe(observers.current.onSeatRemoved, Object.freeze({ ...item }));
+        }
         // A hold the host already owns is not a command failure; it is the
         // "already in checkout" state, told once, in its own notice.
         const raised = seatLayerPickerHoldOwnershipStore(before.controller)

@@ -23,9 +23,9 @@ const words = (node: ReactTestInstance): string => node.children.map((child) => 
 const removals = () => host((node) => String(node.props.accessibilityLabel).startsWith('Remove ') && Boolean(node.props.onPress))
   .map((node) => node.props.accessibilityLabel as string);
 
-async function cart(items: object[], capabilities: string[] = []): Promise<void> {
+async function cart(items: object[], capabilities: string[] = [], props?: Parameters<typeof open>[3]): Promise<void> {
   wholePicker.speaks = { capabilities, commands: [] };
-  await open('phone', { page: { cart: { items }, catalog: wholePickerCatalog } });
+  await open('phone', { page: { cart: { items }, catalog: wholePickerCatalog } }, undefined, props);
   page().answers[removal] = ({ label, labels }) => {
     const gone = new Set<unknown>(labels ?? [label]);
     page().has({ cart: { items: (stage.controller.getSnapshot()?.cartLines ?? []).filter((line) => !gone.has(line.label)) } });
@@ -55,6 +55,22 @@ describe('standing tickets in the cart', () => {
     await settle(600);
     expect(page().told(removal)).toEqual([{ label: '__sl_ga__lawn__1' }, { label: '__sl_ga__lawn__2' }]);
     expect(stage.controller.getSnapshot()?.cartLines).toHaveLength(1);
+  });
+});
+
+describe('standing tickets of which one stays', () => {
+  it('tells the app of the ones that have left the cart', async () => {
+    const told: string[] = [];
+    await cart([place(1), place(2), place(3)], [], { callbacks: { onSeatRemoved: (label) => { told.push(label); } } });
+    const answer = page().answers[removal]!;
+    page().answers[removal] = (asked) => {
+      if (asked.label === '__sl_ga__lawn__2') throw { code: 'network', message: 'no answer' };
+      return answer(asked);
+    };
+    await press('Remove 3 tickets Lawn');
+    await settle(600);
+    expect(stage.controller.getSnapshot()?.cartLines).toHaveLength(2);
+    expect(told).toEqual(['__sl_ga__lawn__1']);
   });
 });
 
