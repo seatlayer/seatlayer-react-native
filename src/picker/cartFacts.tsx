@@ -1,17 +1,21 @@
 import React from 'react';
-import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import type { CategoryTier } from '../types';
-import { seatLayerPickerTypeScaleClamp } from './a11y';
+import type { CategoryTier, SeatLayerPriceOffer } from '../types';
+import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerBold } from './boldText';
 import type { SeatLayerTicketLine } from './cartLines';
+import { SeatLayerCartCellCrossFade } from './cartRowMotion';
 import { seatLayerPickerWordInSentence } from './confirmCardIdentity';
-import { seatLayerPickerLineStart } from './drawnShape';
+import { seatLayerPickerLineEnd, seatLayerPickerLineInOrder, seatLayerPickerLineStart } from './drawnShape';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './models';
+import { seatLayerOfferInk, SeatLayerOfferMark } from './offerMark';
 import type { SeatLayerPickerSuite } from './suites';
 import type { SeatLayerPickerThemeData } from './theme';
 import { seatLayerPickerTokens } from './tokens.g';
+
+const { size, type } = seatLayerPickerTokens;
 
 type Translator = (key: string, options?: { count?: number; values?: Record<string, string | number> }) => string;
 
@@ -38,7 +42,7 @@ function isWholeTable(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): boole
   return line.item.objectType === 'table' && clean(seat?.bookingMode) !== '';
 }
 
-/** The first line of a cart card: the section, or the name of what is sold whole. */
+/** The place that a cart card names: the section, or the name of what is sold whole. */
 export function seatLayerCartCardName(
   line: SeatLayerTicketLine<SeatLayerPickerCartLine>,
   suite: SeatLayerPickerSuite | undefined,
@@ -57,7 +61,7 @@ export function seatLayerCartCardName(
 }
 
 /**
- * What the card of a line says under its name.
+ * What the card of a line says after its name.
  *
  * A seat says its row and its number, a table its guests, a whole suite the
  * page's own words, a standing area how many tickets it holds. The ticket type
@@ -113,50 +117,111 @@ function chosenTier(
 }
 
 /**
- * The facts as one line of words: the words quiet, the values in the ink.
+ * What a card says, as one run of text: "**Stalls B** · Row **D** · Seat **4**".
  *
- * A line too long for its card wraps between two facts, and nothing is cut.
+ * The words are quiet, and the place and the values are in the ink. A text too
+ * long for its card wraps between two facts, and nothing is cut.
  */
-export function SeatLayerCartFactsLine({ facts, nodeID, slot, theme }: Readonly<{
-  facts: readonly SeatLayerCartCardFact[];
+export function SeatLayerCartText({ facts = [], name = '', nodeID, offer, plain = false, slot, theme }: Readonly<{
+  facts?: readonly SeatLayerCartCardFact[];
+  /** The place, or nothing for a seat whose card has named it already. */
+  name?: string;
   nodeID?: string;
+  /** The offer that sets the price: its mark stands after the name. */
+  offer?: Readonly<SeatLayerPriceOffer> | null;
+  /** Whether the words are in the ink too, as the heading of a row's card. */
+  plain?: boolean;
   slot?: StyleProp<TextStyle>;
   theme: SeatLayerPickerThemeData;
 }>): React.ReactElement {
-  const value = {
+  const ink = {
     color: theme.colors.text,
-    fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardValue.weight),
+    fontWeight: seatLayerPickerBold(type.cartValue.weight),
   };
   const clamp = seatLayerPickerTypeScaleClamp('sheet');
+  // A section named in Latin letters does not turn an Arabic line around.
+  const whole = [name, ...facts.map(seatLayerCartFactText)].join(separator);
+  const order = seatLayerPickerLineInOrder(whole).slice(0, -whole.length);
+  const said = (text: string, style: TextStyle | undefined) =>
+    style === undefined ? text : <Text maxFontSizeMultiplier={clamp} style={style}>{text}</Text>;
   return (
-    <Text
-      accessible={false}
-      maxFontSizeMultiplier={clamp}
-      style={[{
-        ...seatLayerPickerLineStart,
-        color: theme.colors.mutedText,
-        fontFamily: theme.fontFamily,
-        fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
-        fontVariant: ['tabular-nums'],
-        fontWeight: seatLayerPickerBold(seatLayerPickerTokens.type.cartCardPosition.weight),
-        ...seatLayerCartLineHeight(seatLayerPickerTokens.size.cartFactLineHeight, slot),
-      }, slot]}
-      testID={nodeID}
-    >
-      {facts.map((fact, index) => (
-        <React.Fragment key={index}>
-          {index === 0 ? '' : separator}
-          {fact.word === '' ? '' : fact.value === '' ? fact.word : keptTogether(`${fact.word} `)}
-          {fact.value === '' ? null : <Text maxFontSizeMultiplier={clamp} style={value}>{fact.value}</Text>}
-        </React.Fragment>
-      ))}
-    </Text>
+    <SeatLayerCartCellCrossFade token={whole}>
+      <Text
+        accessible={false}
+        maxFontSizeMultiplier={clamp}
+        style={[{
+          ...seatLayerPickerLineStart,
+          color: theme.colors.mutedText,
+          fontFamily: theme.fontFamily,
+          fontSize: type.cartText.size,
+          fontVariant: ['tabular-nums'],
+          fontWeight: seatLayerPickerBold(type.cartText.weight),
+          ...seatLayerCartLineHeight(slot),
+        }, slot]}
+        testID={nodeID}
+      >
+        {order}{name === '' ? null : said(name, ink)}
+        {offer?.name
+          ? <>{'\u00a0'}<View style={offerMarkRoom(clamp)}>
+            <SeatLayerOfferMark color={seatLayerOfferInk(theme)} earlyBird={offer.earlyBird} theme={theme} />
+          </View></>
+          : null}
+        {facts.map((fact, index) => (
+          <React.Fragment key={index}>
+            {index === 0 && name === '' ? null : separator}
+            {fact.word === '' ? null
+              : said(fact.value === '' ? fact.word : keptTogether(`${fact.word} `), plain ? ink : undefined)}
+            {fact.value === '' ? null : said(fact.value, ink)}
+          </React.Fragment>
+        ))}
+      </Text>
+    </SeatLayerCartCellCrossFade>
   );
 }
 
+/** The price at the end of a line. It is never cut: a ticket type before it wraps above it. */
+export function SeatLayerCartAmount({ lead = '', slot, text, theme }: Readonly<{
+  /** The ticket type of the seats that cost it. */
+  lead?: string;
+  slot?: StyleProp<TextStyle>;
+  text: string;
+  theme: SeatLayerPickerThemeData;
+}>): React.ReactElement {
+  const amount = keptTogether(text);
+  return (
+    <SeatLayerCartCellCrossFade style={{ flexShrink: 1 }} token={`${lead} ${text}`}>
+      <Text
+        accessible={false}
+        maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
+        numberOfLines={lead === '' ? 1 : undefined}
+        style={[{
+          ...seatLayerPickerLineEnd,
+          color: theme.colors.text,
+          fontFamily: theme.fontFamily,
+          fontSize: type.cartAmount.size,
+          fontVariant: ['tabular-nums'],
+          fontWeight: seatLayerPickerBold(type.cartAmount.weight),
+          ...seatLayerCartLineHeight(slot),
+        }, slot]}
+      >{lead === '' ? amount : `${lead}${separator}${amount}`}</Text>
+    </SeatLayerCartCellCrossFade>
+  );
+}
+
+/** Half the height of a capital, as a part of the letter size. */
+const halfCapital = 0.36;
+/**
+ * A view in a line of text stands on the line; this puts the mark in the middle
+ * of the letters beside it, which grow with the text size where the mark does not.
+ */
+function offerMarkRoom(clamp: number): ViewStyle {
+  const middle = seatLayerPickerScaledExtent(type.cartText.size * halfCapital, clamp);
+  return { transform: [{ translateY: size.offerMarkSize / 2 - middle }] };
+}
+
 /** A line's height belongs to the picker's own type size, not to one an app sets. */
-export function seatLayerCartLineHeight(height: number, slot: StyleProp<TextStyle>): { lineHeight?: number } {
-  return (StyleSheet.flatten(slot) as TextStyle | undefined)?.fontSize === undefined ? { lineHeight: height } : {};
+function seatLayerCartLineHeight(slot: StyleProp<TextStyle>): { lineHeight?: number } {
+  return (StyleSheet.flatten(slot) as TextStyle | undefined)?.fontSize === undefined ? { lineHeight: size.cartLineHeight } : {};
 }
 
 /** A line does not break at any of these spaces. */

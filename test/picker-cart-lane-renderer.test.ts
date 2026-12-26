@@ -209,7 +209,7 @@ describe('§3.10.2 cart cards', () => {
     sectionLabel: '103', rowLabel: 'A', seatNumber: '9', ...over,
   });
 
-  it('draws a bordered card at the generated height, in two lines that are never cut', async () => {
+  it('draws a bordered card at the generated height, in words that are never cut', async () => {
     const runtime = setupScope();
     runtime.snapshot.cartLines = [line()];
     const renderer = await render(React.createElement(SeatLayerCartList));
@@ -224,24 +224,19 @@ describe('§3.10.2 cart cards', () => {
       opacity: 1,
     });
     const texts = card.findAllByType('Text' as never);
-    const name = texts.find((node) => node.props.children === '103')!;
-    expect(name.props.numberOfLines).toBeUndefined();
-    expect((name.props.style as any[])[0]).toMatchObject({
-      fontSize: seatLayerPickerTokens.type.cartCardName.size,
-      lineHeight: seatLayerPickerTokens.size.cartNameLineHeight,
+    // One run: the words quiet, the place and the values in the ink.
+    const words = renderer.root.findByProps({ testID: 'seatlayer-cart-card-words' });
+    expect(words.props.numberOfLines).toBeUndefined();
+    expect((words.props.style as any[])[0]).toMatchObject({
+      color: '#5a5a63',
+      fontSize: seatLayerPickerTokens.type.cartText.size,
+      lineHeight: seatLayerPickerTokens.size.cartLineHeight,
     });
-    // Under it where the seat is: the words quiet, the values in the ink.
-    const facts = renderer.root.findByProps({ testID: 'seatlayer-cart-card-facts' });
-    expect(facts.props.numberOfLines).toBeUndefined();
-    expect((facts.props.style as any[])[0]).toMatchObject({
-      color: '#5a5a63', fontSize: seatLayerPickerTokens.type.cartCardPosition.size,
-    });
-    expect(facts.findAllByType('Text' as never).slice(1).map((node) => [node.props.children, node.props.style.color]))
-      .toEqual([['A', '#111114'], ['9', '#111114']]);
-    // The amount is the third of the three card types, and the heaviest.
+    expect(words.findAllByType('Text' as never).slice(1).map((node) => [node.props.children, node.props.style.color]))
+      .toEqual([['103', '#111114'], ['A', '#111114'], ['9', '#111114']]);
     const amount = texts.find((node) => node.props.children === '€25')!;
     expect((amount.props.style as any[])[0]).toMatchObject({
-      fontSize: seatLayerPickerTokens.type.cartCardAmount.size,
+      fontSize: seatLayerPickerTokens.type.cartAmount.size,
     });
     // The FACE of the card is the one node: the name, the position and the
     // amount in one sentence, with the eye and the ✕ left outside it as their
@@ -250,6 +245,72 @@ describe('§3.10.2 cart cards', () => {
     expect(face.props.accessible).toBe(true);
     expect(face.props.accessibilityLabel).toContain('103 · rowWord A · seatWord 9');
     expect(card.props.accessible).toBe(false);
+  });
+
+  /** Seats 1, 2, … of row A, each with the seat behind it. */
+  const row = (runtime: ReturnType<typeof setupScope>, seats: readonly Record<string, any>[]) => {
+    runtime.snapshot.cartLines = seats.map(({ seat: _seat, ...over }, index) => line({
+      label: `A-${index + 1}`, lineKey: `line-${index + 1}`, objectId: `seat-${index + 1}`,
+      seatId: `seat-${index + 1}`, seatNumber: String(index + 1), ...over,
+    }));
+    runtime.snapshot.selection = seats.map(({ seat }, index) => ({ id: `seat-${index + 1}`, label: `A-${index + 1}`, ...seat }));
+  };
+  const words = (node: any): string => typeof node === 'string' ? node.replace(/\u00a0/gu, ' ') : node.children.map(words).join('');
+  const drawn = (renderer: any) => renderer.root.findAll((node: any) => node.type === 'Text' && node.parent?.type !== 'Text')
+    .map(words);
+
+  it('draws the seats of one row on one card, with the row and the price once', async () => {
+    const runtime = setupScope();
+    row(runtime, [{}, {}, {}]);
+    const renderer = await render(React.createElement(SeatLayerCartList));
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-row' })).toHaveLength(1);
+    expect(drawn(renderer)).toEqual(['103 · rowWord A', '3 × €25', '1', '2', '3']);
+    // The row is said first, then each seat with its price, then its ×.
+    expect(renderer.root.findByProps({ testID: 'seatlayer-cart-row-head' }).props.accessibilityLabel)
+      .toBe('103 · rowWord A, seatsFree');
+    expect(renderer.root.findAll((node: any) => node.type === 'Pressable').map((node) => node.props.accessibilityLabel).slice(0, 2))
+      .toEqual(['103 · rowWord A · seatWord 1, €25', 'removeSeat 103 1']);
+  });
+
+  it('says each price once, beside the seats that cost it', async () => {
+    const runtime = setupScope();
+    row(runtime, [{}, { unitPrice: 15 }, {}]);
+    expect(drawn(await render(React.createElement(SeatLayerCartList))))
+      .toEqual(['103 · rowWord A · seatsFree', '1', '3', '2 × €25', '2', '€15']);
+  });
+
+  it('lists the seats one under the other where one of them has a note', async () => {
+    const runtime = setupScope();
+    row(runtime, [{ seat: { commercial: { restrictedView: true } } }, {}]);
+    expect(drawn(await render(React.createElement(SeatLayerCartList))))
+      .toEqual(['103 · rowWord A · seatsFree', 'seatWord 1', 'restrictedView', '€25', 'seatWord 2', '€25']);
+  });
+
+  it('takes one seat of a row out, and fades only that one', async () => {
+    const runtime = setupScope();
+    row(runtime, [{}, {}]);
+    const taken: unknown[] = [];
+    runtime.controller.removeCartLine = (label: unknown) => { taken.push(label); return new Promise<void>(() => {}); };
+    const renderer = await render(React.createElement(SeatLayerCartList));
+    const cross = () => renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === 'seatlayer-cart-card-remove');
+    await act(async () => { cross()[1]!.props.onPress(); });
+    expect(taken).toEqual(['A-2']);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat' })).toHaveLength(1);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat-removing' })).toHaveLength(1);
+    expect(cross().map((node) => node.props.disabled)).toEqual([false, true]);
+  });
+
+  it('gives every × of a row a whole touch target, and the chip half of one more', async () => {
+    const runtime = setupScope();
+    row(runtime, [{}, {}]);
+    const renderer = await render(React.createElement(SeatLayerCartList));
+    const { cartChipHeight, cartChipMinWidth, minimumHitTarget } = seatLayerPickerTokens.size;
+    const [chip] = renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat' });
+    expect(chip!.props.style).toMatchObject({
+      minHeight: minimumHitTarget, minWidth: cartChipMinWidth + (minimumHitTarget - cartChipHeight) / 2,
+    });
+    expect(chip!.findByProps({ testID: 'seatlayer-cart-card-remove' }).props.style)
+      .toEqual({ height: minimumHitTarget, width: minimumHitTarget });
   });
 
   it('says the seat\'s notes ONCE and in words, under a hairline inside the card', async () => {

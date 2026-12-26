@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: cb69d0edc6e3c24fd13f3f2ec2412eee024329119f946f74bdc246214d76e51a
+// Canonical token input SHA-256: baddbb76971017b2df0fbd0761554f81838a8dabf368808a0f8e3cce81407d09
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'cb69d0edc6e3c24fd13f3f2ec2412eee024329119f946f74bdc246214d76e51a' as const;
+export const seatLayerPickerTokenSourceSha256 = 'baddbb76971017b2df0fbd0761554f81838a8dabf368808a0f8e3cce81407d09' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -202,17 +202,21 @@ export const seatLayerPickerTokens = {
     "bestSeatsStepperWidth": 112,
     "cartActionIconSize": 18,
     "cartCardGap": 6,
-    "cartCardLineGap": 2,
     "cartCardMarkGap": 8,
-    "cartCardMinHeight": 58,
+    "cartCardMinHeight": 46,
     "cartCardPadX": 12,
     "cartCardPadY": 8,
     "cartCardRadius": 12,
-    "cartFactLineHeight": 18,
-    "cartNameLineHeight": 19,
+    "cartChipGap": 6,
+    "cartChipHeight": 36,
+    "cartChipIconSize": 16,
+    "cartChipMinWidth": 78,
+    "cartLineHeight": 20,
     "cartNoteGap": 3,
     "cartNotePadTop": 5,
     "cartPeekMaxHeight": 207,
+    "cartRowGap": 6,
+    "cartRowPadY": 10,
     "cartTrayPadBottom": 2,
     "cartTrayPadTop": 10,
     "cartTrayPadX": 14,
@@ -701,12 +705,11 @@ export const seatLayerPickerTokens = {
     "bestSeatsGo": { "size": 12.5, "weight": 800 },
     "bestSeatsSelect": { "size": 12.5, "weight": 700 },
     "bookButton": { "size": 14, "weight": 800 },
-    "cartCardAmount": { "size": 15, "weight": 800 },
-    "cartCardName": { "size": 15, "weight": 700 },
-    "cartCardPosition": { "size": 13, "weight": 500 },
-    "cartCardValue": { "size": 13, "weight": 700 },
+    "cartAmount": { "size": 14, "weight": 700 },
     "cartNoteText": { "size": 10, "weight": 600 },
     "cartNoteTitle": { "size": 10, "weight": 800 },
+    "cartText": { "size": 14, "weight": 500 },
+    "cartValue": { "size": 14, "weight": 700 },
     "confirmAction": { "size": 14, "weight": 800 },
     "confirmIdentity": { "size": 14, "weight": 800 },
     "dockCount": { "size": 13, "weight": 600 },

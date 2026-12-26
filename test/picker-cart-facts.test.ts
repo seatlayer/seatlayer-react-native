@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('react-native', () => ({
-  I18nManager: { isRTL: false }, PixelRatio: { getFontScale: () => 1 }, Text: 'Text',
+  AccessibilityInfo: { addEventListener: () => ({ remove: () => {} }), isReduceMotionEnabled: async () => true },
+  Animated: { Value: class { stopAnimation() {} }, View: 'Animated.View' }, Easing: {},
+  I18nManager: { isRTL: false }, PixelRatio: { getFontScale: () => 1 }, Pressable: 'Pressable', Text: 'Text', View: 'View',
   StyleSheet: {
     create: <T,>(value: T) => value, hairlineWidth: 1,
     flatten: (value: unknown) => Object.assign({}, ...[value].flat(9)),
@@ -13,7 +15,7 @@ vi.mock('react-native', () => ({
 }));
 
 import {
-  seatLayerCartCardName, SeatLayerCartFactsLine, seatLayerCartFacts, seatLayerCartFactText,
+  seatLayerCartCardName, SeatLayerCartText, seatLayerCartFacts, seatLayerCartFactText,
 } from '../src/picker/cartFacts';
 import { resolveSeatLayerTicketLine } from '../src/picker/cartLines';
 import type { SeatLayerPickerCartLine } from '../src/picker/models';
@@ -77,24 +79,25 @@ describe('what a cart card says', () => {
     expect(said({ ...place, suiteId: 's' }, undefined, { ...suite, guestsText: '', kindText: '' })[1]).toEqual(['Guests 8']);
   });
 
-  it('draws the values in the text colour, and breaks only after a separator', async () => {
+  it('draws the place and the values in the text colour, and breaks only after a separator', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
-      tree = create(React.createElement(SeatLayerCartFactsLine, {
+      tree = create(React.createElement(SeatLayerCartText, {
         facts: [{ value: 'D', word: 'Row' }, { value: '6', word: 'Seat' }, { value: '', word: 'Child' }],
+        name: 'Stalls B',
         theme: { colors: { mutedText: '#777777', text: '#111111' } } as never,
       }));
     });
     const line = tree.root.findAllByType('Text' as never)[0]!;
     const spoken = (node: ReactTestInstance | string): string =>
       typeof node === 'string' ? node : node.children.map(spoken).join('');
-    expect(spoken(line)).toBe('Row\u00a0D\u00a0\u00b7 Seat\u00a06\u00a0\u00b7 Child');
+    expect(spoken(line)).toBe('Stalls B\u00a0\u00b7 Row\u00a0D\u00a0\u00b7 Seat\u00a06\u00a0\u00b7 Child');
     expect(line.props.numberOfLines).toBeUndefined();
     expect(line.findAllByType('Text' as never).slice(1).map((node) => node.props.style)).toEqual([
-      { color: '#111111', fontWeight: '700' }, { color: '#111111', fontWeight: '700' },
+      { color: '#111111', fontWeight: '700' }, { color: '#111111', fontWeight: '700' }, { color: '#111111', fontWeight: '700' },
     ]);
     expect(Object.assign({}, ...line.props.style)).toMatchObject({
-      color: '#777777', lineHeight: seatLayerPickerTokens.size.cartFactLineHeight,
+      color: '#777777', lineHeight: seatLayerPickerTokens.size.cartLineHeight,
     });
   });
 });

@@ -190,7 +190,7 @@ describe('a whole suite on screen', () => {
       'Stalls, Arena A · rowWord A · seatWord 7, EUR 70',
       'Stalls D · 8 guests · Whole suite · Rows D–E, seats 1–4, EUR 600',
     ]);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D', '8 guests\u00a0· Whole suite', 'Rows D–E, seats 1–4', 'EUR 600']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Stalls D\u00a0· 8 guests\u00a0· Whole suite', 'Rows D–E, seats 1–4', 'EUR\u00a0600']));
     act(() => faces[1]!.props.onPress());
     expect(sent[0]?.slice(0, 2)).toEqual(['frameSeat', 'r3:0']);
   });
