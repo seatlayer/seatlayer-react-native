@@ -45,6 +45,9 @@
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
+- **The venue keeps its size when the cart opens.** The map ends where the cart starts,
+  and was also told that the cart covers it: it stood too high, and with the cart open
+  it was drawn at half its size.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with
