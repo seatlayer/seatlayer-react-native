@@ -232,10 +232,11 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
     () => inspectionActions(scope, props),
     [props.show3D, props.showSeatView, scope.controller, scope.snapshot],
   );
-  const party = useSeatLayerPickerTableParty(scope, seat, {
+  const table = useSeatLayerPickerTableParty(scope, seat, {
     had: scope.snapshot?.cartLines?.find((line) => line.label === seat.label)?.quantity ?? seat.quantity,
     still: () => leaving || removingRef.current,
   });
+  const party = props.asksForGuests === false ? undefined : table;
   // The page marks the seat the buyer is asked to give back as well.
   useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving, party?.guests);
   const change = party === undefined || !seatLayerPickerPartyVaries(party) ? undefined : () => {

@@ -43,6 +43,11 @@ export interface SeatLayerPickerConfirmationActions {
   readonly onAction?: (event: SeatLayerPickerConfirmationActionEvent) => void | Promise<void>;
   /** What the card shows, and your own words on it. The ready-made picker takes it from `options.seatCard`. */
   readonly seatCard?: SeatLayerSeatCardOptions;
+  /**
+   * `false` where your layout asks how many guests come to a table: the card then
+   * leaves a table that is sold to a party of any size to it. Without it, the card asks.
+   */
+  readonly asksForGuests?: boolean;
 }
 
 /** The free seats beside the pressed one, which the same card can take. */
@@ -132,7 +137,9 @@ export function SeatLayerPickerConfirmationState(props: SeatLayerPickerConfirmat
     scope.controller.getSeatView ?? noSeatView,
     scope.controller.getSeatView ?? noSeatView,
   );
-  const pending = currentPending(scope);
+  const candidate = currentPending(scope);
+  const pending = props.asksForGuests === false && candidate?.objectType === 'table' && candidate.bookingMode === 'variable'
+    ? undefined : candidate;
   const lease = useMemo(
     () => pending === undefined ? undefined : pendingLease(scope, pending),
     [scope.controller, scope.sessionId, scope.snapshot?.sessionId, pending],

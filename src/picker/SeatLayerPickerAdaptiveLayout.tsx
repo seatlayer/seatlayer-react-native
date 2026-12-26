@@ -573,7 +573,8 @@ export function SeatLayerPickerAdaptiveLayout({
   const card = !mayPrompt ? null : ordered('prompt', <SeatLayerPickerCardTransition
     card={asked.card?.node ?? null}
     cardKey={asked.card?.key ?? null}
-    foot={!wide || asked.cardAtFoot}
+    foot={!asked.overMap && (!wide || asked.cardAtFoot)}
+    free={asked.overMap ? underMap : 0}
     mapStaysLive={suite !== null}
     onOutsidePress={asked.onOutsidePress}
     place={cardPlace}
@@ -601,7 +602,7 @@ export function SeatLayerPickerAdaptiveLayout({
     : null;
   const cartList = ticketPanelVisible
     ? part(builders, scope, 'cartList', <SeatLayerCartList
-      changesGuests={seatLayerPickerSeatCardIsReadyMade(plan.options, builders)}
+      changesGuests={builders?.tablePrompt === undefined && seatLayerPickerSeatCardIsReadyMade(plan.options, builders)}
       onSeatRemoved={onSeatRemoved === undefined ? undefined : (line) =>
         invokeSeatLayerPickerCallback(onSeatRemoved, line.label, scope.reportError)}
     />)

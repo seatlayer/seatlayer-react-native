@@ -23,6 +23,7 @@ import type { SeatLayerPickerPromptLease } from './promptOwnership';
 import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
 import { SeatLayerPickerCardPlaceContext } from './confirmCardRoom';
 import { SeatLayerPickerPlacesCard } from './placesCard';
+import { useSeatLayerPickerReadyMadePlaces } from './placesPart';
 import { seatLayerPickerCardVeil } from './SpotlightGlass';
 import { SeatLayerPickerPromptModal } from './promptModal';
 import { useSeatLayerPickerAreaRefusal } from './refusedPresses';
@@ -375,6 +376,7 @@ function useCallbacks(callbacks: DecisionCallbacks): React.MutableRefObject<Deci
 /** Controller-store-backed GA prompt. It subscribes only to the typed GA candidate store. */
 export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): React.ReactElement | null {
   const { scope, coordinator, state } = useCoordinator();
+  useSeatLayerPickerReadyMadePlaces();
   const click = useSyncExternalStore(scope.controller.subscribeGACandidate, scope.controller.getGACandidate, scope.controller.getGACandidate);
   useSeatLayerPickerAreaRefusal(scope, click, state.inFlight ? 'answering' : state.error === undefined ? undefined : 'told');
   const callbacks = useCallbacks(Object.freeze({ dismiss: props.onDismiss, confirm: props.onConfirm }));
@@ -388,6 +390,7 @@ export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): Re
 /** Scoped variable-table prompt. onRemoveTable is the only host-controlled mutation seam. */
 export function SeatLayerPickerTablePrompt(props: SeatLayerPickerTablePromptProps): React.ReactElement | null {
   const { scope, coordinator } = useCoordinator();
+  useSeatLayerPickerReadyMadePlaces();
   const callbacks = useCallbacks(Object.freeze({ dismiss: props.onDismiss, confirm: props.onConfirm, removed: props.onRemoved }));
   const resolve = useMemo(() => () => props.candidate, [props.candidate]);
   const clear = useMemo(() => () => undefined, []);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useReducer, useRef } from 'react';
+import { useContext, useLayoutEffect, useReducer, useRef } from 'react';
 
 import { SeatLayerError } from '../errors';
 import { seatLayerPickerAnswerIsInFlight } from './answersInFlight';
@@ -6,6 +6,7 @@ import { projectSeatLayerPickerGAAmounts } from './generalAdmissionAmounts';
 import { seatLayerPickerHoldOwnershipNotice } from './holdOwnership';
 import { seatLayerPickerLimitToast } from './pageMessages';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
+import { SeatLayerPickerPlacesPartContext } from './placesPart';
 import { seatLayerPickerSeatsOfCard } from './seatConfirmationState';
 import { seatLayerSalesClosedToast } from './SeatLayerPickerToast';
 import { seatLayerPickerTicketsOfLimit } from './suites';
@@ -16,9 +17,6 @@ import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 
 type Say = (toast: SeatLayerToastRequest) => void;
 type Press = Readonly<{ areaId?: string; clickEpoch?: number }> | null | undefined;
-
-/** Says it in the ready-made picker. A layout of the app's own has no messages of the picker. */
-export const SeatLayerPickerRefusalContext = createContext<Say | undefined>(undefined);
 
 /** Why nothing of a standing area can be had; undefined where something can, and where that is not known. */
 export function seatLayerPickerAreaRefusal(
@@ -49,14 +47,14 @@ export function useSeatLayerPickerAreaRefusal(
   /** `answering`: the buyer's answer decides. `told`: the card has said why it failed. */
   state: 'answering' | 'told' | undefined,
 ): void {
-  const say = useContext(SeatLayerPickerRefusalContext);
+  const part = useContext(SeatLayerPickerPlacesPartContext);
   useLayoutEffect(() => {
     if (!click || state === 'answering') return;
     const refusal = seatLayerPickerAreaRefusal(scope, click.areaId);
     if (refusal === undefined) return;
     scope.controller.clearGACandidate?.(click.clickEpoch);
-    if (state !== 'told') say?.(refusal);
-  }, [click, say, scope, state]);
+    if (state !== 'told') part?.say(refusal);
+  }, [click, part, scope, state]);
 }
 
 /**
