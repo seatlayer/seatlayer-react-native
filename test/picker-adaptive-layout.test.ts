@@ -1365,7 +1365,11 @@ describe('a seat asked about inside the 3D venue', () => {
       controller, prompts,
       retap: () => { for (const listener of [...retaps]) listener(seat); },
       look: (id: string | undefined) => { seatView = id === undefined ? undefined : { seatId: id, title: 'View' }; for (const listener of [...listeners]) listener(); },
-      show: (buyerView: string) => { state.scope = { ...state.scope, snapshot: { ...snapshotAt(buyerView), revision: 2 } }; },
+      show: (buyerView: string, from?: string) => {
+        const shown = snapshotAt(buyerView);
+        const map = { ...shown.map, ...(from === undefined ? {} : { view3DTargetSeatId: from }) };
+        state.scope = { ...state.scope, snapshot: { ...shown, map, revision: 2 } };
+      },
       change: (next: object) => { state.scope = { ...state.scope, ...next }; },
     };
   }
@@ -1400,6 +1404,34 @@ describe('a seat asked about inside the 3D venue', () => {
     const order = tree.root.findByProps({ testID: `seatlayer-adaptive-${_layout}` }).props.experimental_accessibilityOrder as string[];
     expect(order.findIndex((id) => id.includes('prompt'))).toBeGreaterThan(-1);
     await act(async () => { tree.unmount(); });
+  });
+
+  it('is told to the scene again when the buyer comes back from the view of a seat', async () => {
+    vi.useFakeTimers();
+    const page = venue();
+    Object.assign(page.controller, { supportsSeatOverCard3D: true });
+    const { tree, again } = await draw(320);
+    await act(async () => {
+      for (const node of tree.root.findAllByType('View' as any)) {
+        if (typeof node.props.onLayout === 'function') node.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 500 } } });
+      }
+      tree.root.findByType('confirm' as any).props.onBandChange(200);
+    });
+    const heard = async () => {
+      await act(async () => { vi.advanceTimersByTime(100); });
+      return page.controller.seatOverCard3D.mock.calls.length;
+    };
+    const first = await heard();
+    expect(first).toBeGreaterThan(0);
+    page.show('venue3d', 'A-1');
+    await again();
+    expect(await heard()).toBe(first);
+    page.show('venue3d');
+    await again();
+    expect(await heard()).toBe(first + 1);
+    expect(page.controller.seatOverCard3D.mock.lastCall?.[0]).toBe('A-1');
+    await act(async () => { tree.unmount(); });
+    vi.useRealTimers();
   });
 
   it('keeps the panel’s own card on the map, and an app’s builder for it in 3D', async () => {
