@@ -106,6 +106,14 @@ describe('ready-made picker options and part builders', () => {
     expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false })).not.toHaveProperty('prepare3D');
   });
 
+  it('leaves slow 3D only where the host asks for it, and has 3D', () => {
+    expect(seatLayerPickerBridgeConfigFromOptions({ leaveSlow3D: true })).toMatchObject({ leaveSlow3D: true });
+    expect(seatLayerPickerBridgeConfigFromOptions({})).not.toHaveProperty('leaveSlow3D');
+    expect(seatLayerPickerBridgeConfigFromOptions({ leaveSlow3D: 'yes' })).not.toHaveProperty('leaveSlow3D');
+    expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, leaveSlow3D: true }))
+      .not.toHaveProperty('leaveSlow3D');
+  });
+
   it('opens on the chart\'s own choice, and an app can say another', () => {
     expect(resolveSeatLayerPickerOptions({}).initialBuyerView).toBe('chart');
     expect(seatLayerPickerBridgeConfigFromOptions({}).initialBuyerView).toBe('chart');

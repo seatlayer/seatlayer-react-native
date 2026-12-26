@@ -123,6 +123,14 @@ export interface SeatLayerPickerBehaviorOptions {
    */
   readonly prepare3D?: boolean;
   /**
+   * Whether a picker that opened in 3D goes back to the map on a device that
+   * draws 3D too slowly: fewer than 8 pictures in each of the first 3 seconds of
+   * movement. Default false. A buyer who chose a seat there, or pressed 3D,
+   * stays in it. A message says that 3D is slow either way, once. Needs a page
+   * that names `leave-slow-3d-v1`; an older one does nothing.
+   */
+  readonly leaveSlow3D?: boolean;
+  /**
    * How fingers move the 3D venue. Omitted takes the runtime's default, `map`:
    * one finger moves the view, a pinch zooms, a two-finger twist turns the
    * venue and a two-finger drag tilts it. `classic` keeps the earlier gestures
@@ -219,6 +227,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly max3DSeats?: number;
   readonly enable3DCrowd: boolean;
   readonly prepare3D: boolean;
+  readonly leaveSlow3D: boolean;
   readonly touchNavigation3D?: SeatLayer3DTouchNavigation;
   readonly hideEventDetails: boolean;
   readonly panelInitiallyCollapsed: boolean;
@@ -249,6 +258,7 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly max3DSeats?: number;
   readonly enable3DCrowd?: false;
   readonly prepare3D?: true;
+  readonly leaveSlow3D?: true;
   readonly touchNavigation3D?: SeatLayer3DTouchNavigation;
   readonly hideEventDetails: boolean;
   readonly panelCollapsed: boolean;
@@ -436,6 +446,7 @@ export function resolveSeatLayerPickerOptions(
     max3DSeats: validSeatLimit(ownData(input, 'max3DSeats')),
     enable3DCrowd: booleanOr(ownData(input, 'enable3DCrowd'), true),
     prepare3D: booleanOr(ownData(input, 'prepare3D'), true),
+    leaveSlow3D: booleanOr(ownData(input, 'leaveSlow3D'), false),
     touchNavigation3D: touchNavigation(ownData(input, 'touchNavigation3D')),
     hideEventDetails: booleanOr(ownData(input, 'hideEventDetails'), false),
     panelInitiallyCollapsed: booleanOr(ownData(input, 'panelInitiallyCollapsed'), true),
@@ -484,6 +495,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
     ...(resolved.max3DSeats === undefined ? {} : { max3DSeats: resolved.max3DSeats }),
     ...(resolved.enable3DCrowd ? {} : { enable3DCrowd: false as const }),
     ...(resolved.enable3D && resolved.prepare3D ? { prepare3D: true as const } : {}),
+    ...(resolved.enable3D && resolved.leaveSlow3D ? { leaveSlow3D: true as const } : {}),
     ...(resolved.touchNavigation3D === undefined ? {} : { touchNavigation3D: resolved.touchNavigation3D }),
     hideEventDetails: resolved.hideEventDetails,
     panelCollapsed: resolved.panelInitiallyCollapsed,
