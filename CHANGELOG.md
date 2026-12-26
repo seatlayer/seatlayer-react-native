@@ -27,6 +27,8 @@
 - **A lost connection is told in 3D too.** The message stood over the flat map only.
 - **The light on the pressed seat has a soft edge without rings,** from React Native
   0.82 on. It is one layer over the map now, where it was twelve.
+- **The cart's number never stays half grown.** It could when two seats were added
+  right after each other.
 
 ## 0.10.0
 
