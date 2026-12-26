@@ -90,7 +90,7 @@ describe('seats that their holders sell on', () => {
   });
 
   it('are all given back with a second press on one of them', async () => {
-    await opened();
+    const { removed, told } = await opened();
     await shows(chosen([7, 8], [7, 8], true));
     await settle(300);
     await press('Add 2 seats');
@@ -99,6 +99,11 @@ describe('seats that their holders sell on', () => {
     await settle(300);
     expect(says('seatLayerConfirmTitle')).toBe('Row D, seats 7 and 8');
     expect(says('seatLayerConfirmPrimary')).toBe('Remove 2 seats');
+    page().answers['picker.removeCartLine'] = () => { page().has(chosen([], [])); return {}; };
+    await act(async () => { all('seatLayerConfirmPrimary')[0]!.props.onPress(); });
+    await settle(2_000);
+    expect(removed).toEqual(['D-8', 'D-7']);
+    expect(told).toEqual(['D-7', 'D-8']);
   });
 
   it('leave the cart together, with one request', async () => {

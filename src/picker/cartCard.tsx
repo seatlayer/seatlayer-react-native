@@ -263,7 +263,7 @@ export function SeatLayerCartCardNotes({ notes, theme }: Readonly<{
         // a hairline spanning the whole column read as a divider cutting the
         // ticket in two rather than as a footnote's own rule.
         alignSelf: 'flex-start',
-        borderTopColor: seatLayerPickerColorAlpha(theme.colors.divider, .72),
+        borderTopColor: theme.colors.divider,
         borderTopWidth: seatLayerPickerLineWidth,
         paddingTop: seatLayerPickerTokens.size.cartNotePadTop,
       }}

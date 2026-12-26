@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
+
+**The map: 1.7.16 to 1.7.18**
 
 **Added**
 
@@ -16,9 +18,27 @@
   `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
 - **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
   that names `first-view-list-v1`. An older page opens on the map.
+- **3D opens at once from the map.** The venue is drawn behind the map while the buyer
+  looks at it, and again when they come back to the app.
+- **A Season or a run opens with the seat card of any event:** the view from the seat, the
+  price for the dates chosen, the ticket types and seats together. The dates open in the
+  card, and a press on one leaves it out.
+- **A very large hall opens sooner in a Season or a run.**
 
 **Fixed**
 
+- **A seat given back through its card is told to your app as removed.** A second press
+  on a chosen seat and then "Remove seat" called `onSeatSelected` again. It calls
+  `onSeatRemoved` now, as the ✕ in the cart does, once for each seat that goes. On your
+  own card, `onAction` names those seats in `removed`.
+- **On a tablet the last line of a seat card is as clear as the others.** Where the card
+  had just room enough, its foot faded as if more followed.
+- **The card of a table that is sold whole says what all of its guests cost.** It gave
+  the price of one guest, and the cart then the whole amount. The price of one stands
+  under it.
+- **The venue keeps its size when the cart opens.** The map ends where the cart starts,
+  and was also told that the cart covers it: it stood too high, and with the cart open
+  it was drawn at half its size.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with
@@ -43,6 +63,14 @@
   0.82 on. It is one layer over the map now, where it was twelve.
 - **The cart's number never stays half grown.** It could when two seats were added
   right after each other.
+- **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
+  and its picture stays until 3D stands.
+- **A Season lists only the ticket types it sells.** The others stood there without a use.
+- **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
+  had when other seats are taken instead.
+- **A curved block carries its name in its middle.**
+- **The thin lines over a ticket's notes and between the filters are as light as every
+  other line.** They were drawn almost black.
 
 ## 0.10.0
 
