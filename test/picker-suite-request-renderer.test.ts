@@ -251,6 +251,13 @@ describe('the form that asks for it', () => {
     expect(input('message').props.onSubmitEditing).toBeUndefined();
   });
 
+  it.each(['light', 'dark'])('steps the page back behind it in %s colours', async (mode) => {
+    scope = { ...scope, resolvedTheme: resolveSeatLayerPickerTheme({ mode } as never) };
+    await open();
+    await ask();
+    expect(style(byId('seatLayerSuiteFormBeside')).backgroundColor).toBe('rgba(0, 0, 0, 0.45)');
+  });
+
   it('keeps what was typed when the buyer looks at the card again, as long as the card is', async () => {
     await open();
     for (const way of [() => press('Back'), () => act(async () => { form()!.props.onRequestClose(); }), () => act(async () => { byId('seatLayerSuiteFormBeside').props.onPress(); })]) {

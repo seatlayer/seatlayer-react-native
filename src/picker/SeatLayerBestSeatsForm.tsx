@@ -35,6 +35,7 @@ import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a1
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerFontWeight } from './fontWeight';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
+import { seatLayerPickerVeil } from './colors';
 import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { seatLayerPickerBold } from './boldText';
 import { seatLayerPickerDrawnShape, seatLayerPickerLineStart } from './drawnShape';
@@ -249,7 +250,7 @@ export function SeatLayerBestSeatsForm(props: SeatLayerBestSeatsFormProps): Reac
       borderColor={theme.roles.sheet.border}
       radius={theme.radii.sheet}
       safeAreaInsets={props.safeAreaInsets}
-      scrimColor="rgba(0, 0, 0, 0.45)"
+      scrimColor={seatLayerPickerVeil}
       surfaceColor={theme.roles.sheet.background}
     >
       {choiceList}

@@ -7,7 +7,7 @@ import {
 import { seatLayerPickerFocusOn } from './a11y';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { SeatLayerPickerCardScroll, type SeatLayerPickerCardMeasures } from './cardScroll';
-import { seatLayerPickerColorAlpha } from './colors';
+import { seatLayerPickerColorAlpha, seatLayerPickerVeil } from './colors';
 import { seatLayerPickerMarkContrast, seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { seatLayerPickerLineStart, seatLayerPickerScreenSides } from './drawnShape';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -86,7 +86,7 @@ export function SeatLayerSuiteFormModal({ request, safeAreaInsets, slots, state,
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onPress={leave}
-        style={[StyleSheet.absoluteFill, { backgroundColor: seatLayerPickerColorAlpha(colors.text, .45) }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: seatLayerPickerVeil }]}
         testID="seatLayerSuiteFormBeside"
       />
       {/* It fills the modal's window, so it lifts the form over the keyboard
