@@ -12,6 +12,7 @@ import type { SeatLayerPickerGADecision, SeatLayerPickerTableDecision } from './
 import { seatLayerPickerLineStart } from './drawnShape';
 import type { SeatLayerPickerHapticCue } from './haptics';
 import { seatLayerPriceOfferOf } from './offer';
+import { seatLayerPickerLimitWords } from './pageMessages';
 import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { seatLayerPickerSeatNotes, type SeatLayerPickerSeatNote } from './seatNotes';
@@ -99,9 +100,8 @@ export function seatLayerPickerPlacesWords(
   const limited = quantity === decision.maximum && decision.available > decision.maximum;
   return {
     ...common, notes, ask: translate('howManyTickets'),
-    detail: limited ? decision.maximum === 1 ? translate('maxOneTicketForOrder')
-      : translate('maxTicketsForOrder', { count: decision.maximum, values: { count: decision.maximum } })
-      : translate('seatsLeft', { values: { count: decision.available } }),
+    detail: (limited ? seatLayerPickerLimitWords(snapshot?.maxSelection, strings) : undefined)
+      ?? translate('seatsLeft', { values: { count: decision.available } }),
     answer: total === undefined ? translate('addTickets')
       : translate('addTicketsFor', { count: quantity, values: { count: quantity, price: total } }),
   };

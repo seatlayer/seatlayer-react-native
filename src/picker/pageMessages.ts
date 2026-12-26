@@ -3,6 +3,17 @@ import { useEffect, useRef } from 'react';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
 import type { SeatLayerToastRequest } from './toastQueue';
 
+/** The most tickets of one order, in words; undefined without a usable number. */
+export function seatLayerPickerLimitWords(
+  maxSelection: number | undefined,
+  strings: SeatLayerPickerScopeValue['strings'],
+): string | undefined {
+  if (maxSelection === undefined || !Number.isInteger(maxSelection) || maxSelection < 1) return undefined;
+  return maxSelection === 1
+    ? strings.translate('maxOneTicketForOrder')
+    : strings.translate('maxTicketsForOrder', { count: maxSelection, values: { count: maxSelection } });
+}
+
 /**
  * What a tap past the order's ticket limit says. The page selects nothing and
  * reports the limit; without a usable number there is nothing to say.
@@ -11,13 +22,8 @@ export function seatLayerPickerLimitToast(
   maxSelection: number,
   strings: SeatLayerPickerScopeValue['strings'],
 ): SeatLayerToastRequest | undefined {
-  if (!Number.isInteger(maxSelection) || maxSelection < 1) return undefined;
-  return {
-    message: maxSelection === 1
-      ? strings.translate('maxOneTicketForOrder')
-      : strings.translate('maxTicketsForOrder', { count: maxSelection, values: { count: maxSelection } }),
-    tone: 'warning',
-  };
+  const message = seatLayerPickerLimitWords(maxSelection, strings);
+  return message === undefined ? undefined : { message, tone: 'warning' };
 }
 
 /**

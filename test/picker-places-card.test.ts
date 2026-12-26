@@ -7,7 +7,7 @@ vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicke
 
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
-import { wholePickerCatalog } from './fixtures/wholePicker';
+import { wholePickerCatalog, wholePickerTicket } from './fixtures/wholePicker';
 import { event, host, open, page, press, settle, shows, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
 
 useWholePickerStage();
@@ -54,6 +54,16 @@ describe('the card of a standing area', () => {
     await shows({ selection: { maxSelection: 2, seats: [] } });
     await step('seatLayerPlacesMore');
     expect(card()).toMatchObject({ number: '2', detail: 'You can select up to 2 tickets for this order.' });
+  });
+
+  it('names the most tickets of one order, not what is left of them', async () => {
+    const seats = ['A-1', 'A-2'].map((label) => wholePickerTicket(label));
+    await area();
+    await shows({ selection: { maxSelection: 4, seats: [] }, cart: { items: seats, quantity: 2 } });
+    await step('seatLayerPlacesMore');
+    expect(card()).toMatchObject({ number: '2', detail: 'You can select up to 4 tickets for this order.' });
+    await shows({ selection: { maxSelection: 3, seats: [] }, cart: { items: seats, quantity: 2 } });
+    expect(card()).toMatchObject({ number: '1', detail: 'You can select up to 3 tickets for this order.' });
   });
 
   it('takes the price of the ticket type that is chosen', async () => {
