@@ -15,6 +15,7 @@ import { isSeatLayerPickerSoldOut } from './emptyState';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
+import { seatLayerClosedForThisBuyer } from './salesClosed';
 import { useSeatLayerSheetFinder } from './sheetFinder';
 import {
   resolveSeatLayerPickerStyles,
@@ -63,7 +64,7 @@ function checkoutAllowed(scope: Scope): boolean {
   // Outside the buyer's turn the button is the line's.
   if (snapshot?.hold.active !== true && scope.controller.getLine?.()?.button) return false;
   return snapshot !== undefined && scope.isReady && !scope.readOnly && !scope.blocksCheckout &&
-    scope.pendingSeat === null && (!snapshot.event.salesClosed || snapshot.hold.active) &&
+    scope.pendingSeat === null && !seatLayerClosedForThisBuyer(snapshot) &&
     snapshot.selectionValidity?.isValid !== false &&
     projectSeatLayerCartSheet(snapshot, null).confirmed.items.length > 0 &&
     supportsSeatLayerPickerSurface(scope.controller, ['checkout-handoff-v1'], ['picker.continue']);

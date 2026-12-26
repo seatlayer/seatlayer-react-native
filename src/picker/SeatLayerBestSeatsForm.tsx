@@ -33,6 +33,7 @@ import {
 } from './styles';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerTokens } from './tokens.g';
+import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 import { seatLayerPickerFontWeight } from './fontWeight';
 import { blendSeatLayerPickerColor } from './pickerNavigation';
 import { seatLayerPickerVeil } from './colors';
@@ -137,12 +138,15 @@ export function SeatLayerBestSeatsForm(props: SeatLayerBestSeatsFormProps): Reac
     }
   }, [choice, scope.presentation.prompt]);
 
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
   const projection = useMemo(
     () => projectSeatLayerCartSheet(scope.snapshot, scope.pendingSeat),
     [scope.pendingSeat, scope.snapshot],
   );
   const snapshot = scope.snapshot;
   if (!snapshot || (projection.confirmed.items.length > 0 && !props.allowFilled)) return null;
+  // There are no seats to find while sales are closed.
+  if (snapshot.event.salesClosed && !lineSpeaks) return null;
   const categories = snapshot.categories.filter((category) => !category.notForSale);
   const zones = snapshot.bestAvailableZones;
   const maximum = positiveInteger(snapshot.maxSelection);
