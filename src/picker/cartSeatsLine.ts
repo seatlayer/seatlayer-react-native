@@ -1,4 +1,5 @@
 import { compareSeatLayerSeats } from './cartRows';
+import { seatLayerNameWithWord } from './confirmCardIdentity';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 
 export interface SeatLayerCartSeatsLineItem {
@@ -30,7 +31,7 @@ export function seatLayerCartSeatsLine(lines: readonly SeatLayerCartSeatsLineIte
     const place = [row, seat].filter(Boolean).join('-') || trimmed(line.displayLabel) || trimmed(line.label);
     return {
       name: `${one || !section ? '' : `${section} `}${place}`.trim(),
-      row: row && `${trimmed(line.rowWord) || rowWord} ${row}`.trim(),
+      row: row && seatLayerNameWithWord(trimmed(line.rowWord) || rowWord, row).trim(),
       seat,
     };
   }).filter((place) => place.name);

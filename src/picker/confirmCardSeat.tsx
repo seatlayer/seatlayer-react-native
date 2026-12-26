@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { SelectedSeat } from '../types';
+import { seatLayerPickerAnswerBegins } from './answersInFlight';
 import { invokeSeatLayerPickerCallback } from './callback';
 import { seatLayerPickerCategoryDot } from './chartColor';
 import { ConfidenceTeaser } from './confidenceTeaser';
@@ -28,6 +29,7 @@ import { useSeatLayerPickerSeatEvidence, type SeatLayerPickerConfirmCardModel } 
 import { seatLayerPickerResaleNotes, seatLayerPickerSeatNotes } from './seatNotes';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
+import { seatLayerPickerPartyVaries, seatLayerPickerPartyWords } from './tableParty';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
 import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -76,7 +78,7 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   const guests = party?.guests ?? seatLayerPickerGuestsOf(seat);
   const said = (count: number) => translate('guestCount', { count, values: { count } });
   /** The buyer says how many come. */
-  const chooses = party !== undefined && party.least < party.most;
+  const chooses = party !== undefined && seatLayerPickerPartyVaries(party);
   const { one, price } = shows.showPrice
     ? pricesOf(seats, table ? guests : undefined, model.tierId, suite, (amount, currency) => formatMoney(amount, currency ?? snapshot?.currency ?? 'USD'))
     : nothing;
@@ -127,8 +129,11 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
 
   const cardRef = React.useRef<View>(null);
   const primaryRef = React.useRef<View>(null);
+  // Pressed, and the place of the card is being measured: that is an answer already.
+  const pressed = React.useRef<(() => void) | undefined>(undefined);
+  React.useEffect(() => () => pressed.current?.(), []);
   const close = () => {
-    if (busy) return;
+    if (busy || pressed.current !== undefined) return;
     cue('cardCancelled');
     run('cancel');
   };
@@ -140,11 +145,15 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
     const card = cardRef.current;
     const flies = !remove && onConfirmOrigin !== undefined && seatLayerPickerConfirmMotionPlan(reducedMotion).flight;
     if (card === null || !flies) { run('confirm'); return; }
+    pressed.current?.();
+    pressed.current = seatLayerPickerAnswerBegins(scope.controller);
     card.measureInWindow((x, y, width, height) => {
       if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
         onConfirmOrigin(Object.freeze({ x: x + width / 2, y: y + height / 2 }));
       }
       run('confirm');
+      pressed.current?.();
+      pressed.current = undefined;
     });
   };
   useSeatLayerPickerOutsideAnswer(close);
@@ -206,10 +215,8 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
       />,
       party === undefined || !chooses ? null : <ConfirmSeatsTogether
         count={party.guests}
-        // What stops the buyer is the order's limit where that is less than the table's chairs.
-        detail={party.guests === party.most && party.most < party.chairs
-          ? translate('maxTicketsForOrder', { count: snapshot?.maxSelection, values: { count: snapshot?.maxSelection ?? party.most } })
-          : translate('atThisTable', { values: { min: party.least, max: party.chairs } })}
+        chooses
+        detail={seatLayerPickerPartyWords(party, party.guests, scope)}
         labels={{ fewer: translate('fewerGuests'), more: translate('moreGuests'), title: translate('guestsWord') }}
         least={party.least}
         most={party.most}

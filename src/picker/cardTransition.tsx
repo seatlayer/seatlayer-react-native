@@ -17,6 +17,8 @@ export interface SeatLayerPickerCardTransitionProps {
   readonly place: SeatLayerPickerCardPlace;
   /** At the foot of the area, or in the middle of it. */
   readonly foot: boolean;
+  /** How much of the area's foot the layer leaves alone. */
+  readonly free?: number;
   /** How far over the area's foot a card rests that does not stand on it. */
   readonly rest?: number;
   readonly scrimColor?: string;
@@ -37,7 +39,7 @@ interface Entry { readonly id: number; readonly key: string; node: React.ReactNo
  * one comes in over it.
  */
 export function SeatLayerPickerCardTransition({
-  card, cardKey, foot, mapStaysLive = false, onOutsidePress, place, rest = 0, scrimColor = 'transparent', sessionId,
+  card, cardKey, foot, free = 0, mapStaysLive = false, onOutsidePress, place, rest = 0, scrimColor = 'transparent', sessionId,
 }: SeatLayerPickerCardTransitionProps): React.ReactElement {
   const asks = card !== null && cardKey !== null;
   // The layer is native chrome over the map: the page is told where it is, and
@@ -45,14 +47,14 @@ export function SeatLayerPickerCardTransition({
   const blocked = useSeatLayerPickerBlockedRegion(asks && !mapStaysLive);
   // What was asked last is kept as it was, with its place and the wash under it,
   // for as long as its card is seen.
-  const stack = React.useRef<{ session: string; count: number; up?: Entry; entries: readonly Entry[]; scrim: string }>({
-    count: 0, entries: [], scrim: scrimColor, session: sessionId,
+  const stack = React.useRef<{ session: string; count: number; up?: Entry; entries: readonly Entry[]; free: number; scrim: string }>({
+    count: 0, entries: [], free, scrim: scrimColor, session: sessionId,
   }).current;
   const [, draw] = React.useReducer((count: number) => count + 1, 0);
   if (stack.session !== sessionId) Object.assign(stack, { entries: [], session: sessionId, up: undefined });
   if (asks) {
     const style = foot ? [styles.slot, styles.foot, { paddingBottom: rest }] : styles.slot;
-    stack.scrim = scrimColor;
+    Object.assign(stack, { free, scrim: scrimColor });
     if (stack.up?.key === cardKey) Object.assign(stack.up, { node: card, style });
     else {
       stack.up = { id: ++stack.count, key: cardKey, node: card, style };
@@ -68,7 +70,7 @@ export function SeatLayerPickerCardTransition({
       onLayout={blocked.onLayout}
       pointerEvents={!asks ? 'none' : mapStaysLive ? 'box-none' : 'auto'}
       ref={blocked.ref as never}
-      style={[styles.fill, { backgroundColor: stack.entries.length > 0 ? stack.scrim : 'transparent' }]}
+      style={[styles.fill, { bottom: stack.free }, { backgroundColor: stack.entries.length > 0 ? stack.scrim : 'transparent' }]}
       testID="seatlayer-card-layer"
     >
       {outside === undefined ? null : <SeatLayerPickerPromptOutside

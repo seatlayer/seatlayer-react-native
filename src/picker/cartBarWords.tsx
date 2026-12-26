@@ -9,7 +9,7 @@ import { useSeatLayerCartLanding } from './cartLanding';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
 import { seatLayerCartSeatsLine } from './cartSeatsLine';
 import { projectSeatLayerCartSheet } from './cartSheetUi';
-import { seatLayerPickerWordInSentence } from './confirmCardIdentity';
+import { seatLayerRowWord } from './confirmCardIdentity';
 import type { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
 import { resolveSeatLayerPickerMotion } from './motion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
@@ -63,8 +63,8 @@ export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
       const suite = seatLayerPickerSuiteOf(snapshot, line);
       if (suite !== undefined) return { displayLabel: suite.name };
       const seat = snapshot?.selection.find((selected) => selected.id === line.seatId);
-      return { ...line, rowWord: seat?.displayType?.trim() || seat?.rowType };
-    }), seatLayerPickerWordInSentence(scope.strings.translate('rowWord')));
+      return { ...line, rowWord: seatLayerRowWord({ objectType: line.objectType, ...seat }, scope.strings.translate) };
+    }));
   return {
     closed, count, first, total, second,
     spoken: [first, closed ? second : total].filter(Boolean).join(', '),

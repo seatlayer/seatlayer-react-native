@@ -13,6 +13,7 @@ import { AppState, useColorScheme } from 'react-native';
 
 import type { JsonObject } from '../json';
 import type { ReadyInfo, SeatLayerConfiguration } from '../types';
+import { seatLayerPickerAnswerIsInFlight } from './answersInFlight';
 import {
   SeatLayerPickerBackCoordinator,
   type SeatLayerPickerBackAction,
@@ -23,8 +24,7 @@ import { formatSeatLayerPickerMoney } from './format';
 import { resolveSeatLayerPickerPricing } from './options';
 import {
   applyPendingConfirmationSnapshot, confirmedCountTextForPending,
-  confirmPending as confirmPendingState,
-  initialPendingConfirmationState,
+  confirmPending as confirmPendingState, initialPendingConfirmationState,
   resetPendingConfirmationState, seatLayerPickerPendingConfirmationPolicy,
 } from './pendingConfirmationState';
 import { SeatLayerPickerPendingCancelCoordinator } from './pendingConfirmationActions';
@@ -451,12 +451,12 @@ export function SeatLayerPickerScope(props: SeatLayerPickerScopeProps): React.Re
     const generation = sessionId;
     const applyLatestSnapshot = () => {
       if (!aliveRef.current || generationRef.current !== generation) return;
-      const latestSnapshot = activeController.getSnapshot();
+      const [latestSnapshot, answering] = [activeController.getSnapshot(), seatLayerPickerAnswerIsInFlight(activeController)];
       if (latestSnapshot === undefined) return;
       setHoldLapse(holdLapseRef.current.observeSnapshot(latestSnapshot));
       setHoldLapsed(holdLapseRef.current.holdLapsed);
       setPendingConfirmation((current) => {
-        const next = applyPendingConfirmationSnapshot(current, latestSnapshot, pendingConfirmationPolicy);
+        const next = applyPendingConfirmationSnapshot(current, latestSnapshot, pendingConfirmationPolicy, answering);
         pendingRef.current = next;
         return next;
       });

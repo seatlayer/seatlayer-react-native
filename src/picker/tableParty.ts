@@ -2,6 +2,7 @@ import { useReducer, useRef } from 'react';
 
 import type { SelectedSeat } from '../types';
 import type { SeatLayerPickerSnapshot } from './models';
+import { seatLayerPickerLimitWords } from './pageMessages';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { seatLayerPickerTicketsOfLimit } from './suites';
 
@@ -46,6 +47,20 @@ export function seatLayerPickerPartyRange(
   const others = seatLayerPickerTicketsOfLimit(snapshot as SeatLayerPickerSnapshot)
     - (snapshot.cartLines?.find((line) => line.label === seat.label)?.quantity ?? 0);
   return { chairs, least, most: Math.max(least, Math.min(chairs, limit - Math.max(0, others))) };
+}
+
+/** Whether the table is sold to parties of more than one size, also while the order has room for no other. */
+export function seatLayerPickerPartyVaries({ chairs, least }: Readonly<{ chairs: number; least: number }>): boolean {
+  return least < chairs;
+}
+
+/** How many may come; or the most tickets of one order, where that stops `guests` before the chairs do. */
+export function seatLayerPickerPartyWords(
+  { chairs, least, most }: ReturnType<typeof seatLayerPickerPartyRange>, guests: number,
+  { snapshot, strings }: Pick<SeatLayerPickerScopeValue, 'snapshot' | 'strings'>,
+): string {
+  return (guests === most && most < chairs ? seatLayerPickerLimitWords(snapshot?.maxSelection, strings) : undefined)
+    ?? strings.translate('atThisTable', { values: { min: least, max: chairs } });
 }
 
 /**

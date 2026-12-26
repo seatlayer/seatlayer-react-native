@@ -22,6 +22,9 @@ const card = () => ({
   guests: says('seatLayerPlacesCount'), detail: says('seatLayerPlacesDetail'), answer: says('seatLayerConfirmPrimary'),
 });
 
+/** Whether the buttons for one guest fewer and one more do nothing. */
+const rests = () => ['seatLayerPlacesFewer', 'seatLayerPlacesMore'].map((testID) => all(testID)[0]?.props.disabled);
+
 /** A table of six chairs for two to six guests. */
 const party = (more: object = {}) => wholePickerSeat('t6', {
   bookingMode: 'variable', capacity: 6, label: 'V6', maxOccupancy: 6, minOccupancy: 2, objectType: 'table',
@@ -78,6 +81,15 @@ describe('a table that asks how many come', () => {
     expect(card()).toMatchObject({ guests: '3', detail: 'You can select up to 3 tickets for this order.' });
   });
 
+  it('keeps its guests on the card where the order has room for no more', async () => {
+    await start();
+    await shows({ ...inCart(2), selection: { maxSelection: 2, seats: [party()] } });
+    await settle(400);
+    expect(card()).toMatchObject({ guests: '2', detail: 'You can select up to 2 tickets for this order.', answer: 'Add table for 2' });
+    expect(rests()).toEqual([true, true]);
+    expect(all('seatLayerConfirmWholeTable')).toHaveLength(0);
+  });
+
   it('goes back when the card is closed', async () => {
     await start();
     await shows(inCart(2));
@@ -103,6 +115,20 @@ describe('a table in the cart', () => {
     expect(all('seatLayerConfirmPrimary')).toHaveLength(0);
     // It neither came nor went.
     expect(told).toEqual([]);
+  });
+
+  it('can be kept or given back where the order has room for no more', async () => {
+    await bought(2);
+    await shows({ ...inCart(2), selection: { maxSelection: 2, seats: [party()] } });
+    await tap('seatlayer-cart-handle');
+    await tap('seatlayer-cart-card-change');
+    expect(card()).toMatchObject({ guests: '2', detail: 'You can select up to 2 tickets for this order.', answer: 'Keep 2 guests' });
+    expect(rests()).toEqual([true, true]);
+    expect(says('seatLayerConfirmRemoveTable')).toBe('Remove table');
+    await press('Keep 2 guests');
+    await settle(2_000);
+    expect(all('seatLayerConfirmPrimary')).toHaveLength(0);
+    expect(page().asked('picker.removeCartLine')).toBe(0);
   });
 
   it('goes with the second answer', async () => {
@@ -205,5 +231,13 @@ describe('a seat card of the app’s own', () => {
     expect(page().told('picker.setTableQuantity')).toEqual([expect.objectContaining({ quantity: 3 })]);
     await tap('seatlayer-cart-handle');
     expect(all('seatlayer-cart-card-change')).toHaveLength(0);
+  });
+
+  it('says there as well what the order has room for', async () => {
+    await open('phone', {}, { confirmCard: () => null });
+    await shows({ ...inCart(2), selection: { maxSelection: 2, seats: [party()] } });
+    await settle(400);
+    expect([says('seatLayerPlacesCount'), says('seatLayerPlacesDetail')]).toEqual(['2', 'You can select up to 2 tickets for this order.']);
+    expect(rests()).toEqual([true, true]);
   });
 });

@@ -84,8 +84,20 @@ export function seatLayerPickerWordInSentence(word: string): string {
 
 /** "Table 5" for a table named "5", and for one whose name has the word already. */
 export function seatLayerTableName(name: string, translate: Translator): string {
-  const word = seatLayerPickerWordInSentence(translate("tableWord"));
+  return seatLayerNameWithWord(seatLayerPickerWordInSentence(translate("tableWord")), name);
+}
+
+export function seatLayerNameWithWord(word: string, name: string): string {
   return name.toLowerCase().startsWith(`${word.toLowerCase()} `) ? name : `${word} ${name}`;
+}
+
+/** What the row of a seat is called: the chart's own word, "Table" for a chair at a table, or else "Row". */
+export function seatLayerRowWord(
+  seat: Readonly<Pick<SelectedSeat, "displayType" | "objectType" | "rowType">>, translate: Translator,
+): string {
+  return seatLayerPickerWordInSentence(
+    clean(seat.displayType) || clean(seat.rowType) || translate(seat.objectType === "table" ? "tableWord" : "rowWord"),
+  );
 }
 
 /** The contrast a mark needs that is seen and not read: an edge, a rail, a glyph. */

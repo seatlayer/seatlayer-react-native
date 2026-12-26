@@ -532,7 +532,7 @@ builders={{
 | `seatConfirmation` | without `confirmCard` | yes | The card that asks about a seat to add. |
 | `confirmCard` | yes | to remove a seat | The card that asks about a seat, to add or to remove. The wide layout asks about a seat to add with `seatConfirmation`. |
 | `generalAdmissionPrompt` | yes | yes | How many tickets for a standing area. |
-| `tablePrompt` | yes | yes | How many guests at a table. The ready-made seat card asks it itself; this is for a card of your own. |
+| `tablePrompt` | yes | yes | How many guests at a table. The ready-made seat card asks it itself; this is for a card of your own, which ends with `scope.confirmPending()` or `scope.cancelPending()`. |
 | `suiteRequest` | yes | yes | The card of a suite sold on request. |
 | `cartSheet` | yes | no | A phone's whole cart, with the five parts below in it. The wide layout has a side panel, whose parts are replaced one by one. |
 | `cartList` or `selectionTray` | yes | yes | The tickets in the cart. |
@@ -619,7 +619,9 @@ lists, hold-lapse recovery, loading/error/empty states, venue 3D,
 panorama chrome, the card and the form of a suite sold on request
 (`SeatLayerSuiteRequestCard`), the waiting line's note (`SeatLayerPickerLineNote`)
 and the ticket offer that runs, or the next one (`SeatLayerPickerOfferBanner`).
-`SeatLayerCartSheet` already draws the last two. Custom ticket trays can reuse the exported
+`SeatLayerCartSheet` already draws the last two. `SeatLayerConfirmCard` also asks how
+many guests come to a table that is sold to a party of any size; where your layout asks
+that itself, give the card `asksForGuests={false}`. Custom ticket trays can reuse the exported
 `resolveSeatLayerTicketLines` helper instead of reimplementing the ticket-line
 rules: it turns cart items into lines with their section, row, seat, category,
 price and quantity.

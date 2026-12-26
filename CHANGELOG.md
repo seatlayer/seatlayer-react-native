@@ -74,8 +74,9 @@
   your own: `setSelectionFocus(table.id, { count: guests })`, and `screenSize` of the table.
 - **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs
   no `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the
-  table to it. The ready-made picker uses the prompt where you replace the seat card or
-  give a `tablePrompt`.
+  table to it. Where your layout asks for the guests in a way of its own, set
+  `asksForGuests={false}` on the card. The ready-made picker uses the prompt where you
+  replace the seat card or give a `tablePrompt`.
 - **Standing tickets that are the same are one line in the cart,** "Dance Floor, 3 tickets",
   and one × takes them off. With a map page that names `cart-lines-remove-v1` that is one
   command. In your own cart: `controller.removeCartLines(labels)`.
@@ -90,6 +91,17 @@
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
+- **An answer stands from the press on "Add" on.** Android's Back gave the seat back while
+  the page was still answering, and a card for standing tickets could go before its answer.
+- **A seat chosen after your app's checkout is added with the ticket type the buyer picked,**
+  with a map page that names `cart-line-held-v1`. The choice was lost.
+- **While sales are closed the ready-made picker gives every press on the map back,** and a
+  message says why. The seat card came up, and the seat went into a cart that cannot be
+  paid. So it is with a seat your app selects then. The cart so far and a hold stay.
+- **A press on a standing area where no ticket can be had says why:** sold out, or the order
+  is full. Nothing happened.
+- **A chair at a table that is sold seat by seat says "Table 5",** not "Row 5", in the cart
+  and on its card.
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
   swiped card came back for a moment before it was gone. The red under a swiped card has
   a bin.

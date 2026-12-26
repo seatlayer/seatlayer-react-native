@@ -31,6 +31,10 @@ describe('the two lines of a seat card', () => {
     expect(names(alone, { category: 'Gold', inCart: true }).place).toBe('Stalls \u00b7 Gold');
   });
 
+  it('say the table of a chair that is sold on its own', () => {
+    expect(names(seat({ objectType: 'table', rowLabel: '5' })).title).toBe('Table 5, seat 12');
+  });
+
   it('leave out what the chart does not name', () => {
     expect(names(seat({ sectionLabel: '  ' }))).toEqual({ place: 'Gold', title: 'Row C, seat 12' });
     expect(names(seat({ sectionLabel: undefined }), {})).toEqual({ place: '', title: 'Row C, seat 12' });

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { SelectedSeat } from '../types';
 import { seatLayerPickerPendingCandidateEpochFor } from './adaptiveLayoutState';
@@ -9,6 +9,8 @@ import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import type { SeatLayerPickerResolvedOptions } from './options';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
+import { SeatLayerPickerPlacesPartContext } from './placesPart';
+import { useSeatLayerPickerClosedSale } from './refusedPresses';
 import { SeatLayerConfirmCard, type SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayerPickerDecisionPrompts';
 import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
@@ -16,6 +18,7 @@ import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
 import type { SeatLayerPickerSafeAreaInsetInput } from './safeAreaInsets';
 import { useSeatLayerSuiteRequestLayout, type SeatLayerSuiteRequestLayout } from './suiteRequestLayout';
 import type { SeatLayerPickerSuiteRequest } from './suiteRequest';
+import type { SeatLayerToastRequest } from './toastQueue';
 
 /** Which question the ready-made picker asks now, and what asks it. */
 
@@ -36,6 +39,8 @@ export interface SeatLayerPickerAdaptivePromptsInput {
   readonly onConfirmOrigin: SeatLayerConfirmCardProps['onConfirmOrigin'];
   readonly onBandChange: (band: number) => void;
   readonly onSeatConfidence: SeatLayerConfirmCardProps['onSeatConfidence'];
+  /** Says why a press on the map was given back. */
+  readonly onRefused: (toast: SeatLayerToastRequest) => void;
 }
 
 export interface SeatLayerPickerAdaptiveQuestion { readonly key: string; readonly node: React.ReactNode }
@@ -53,10 +58,14 @@ export interface SeatLayerPickerAdaptivePrompts {
   /** Without a place for the seat, the wide card is asked in the middle, over a wash. */
   readonly cardWashes: boolean;
   readonly onOutsidePress: (() => void) | undefined;
+  /** The host's own question about places stands in the middle of the map, and the cart beside it is free. */
+  readonly overMap: boolean;
   /** A standing area has been pressed, whether or not anything is drawn for it. */
   readonly gaActive: boolean;
   /** The card asks how many: tickets of a standing area, or guests at a table. */
   readonly placesActive: boolean;
+  /** Sales are closed: what is pressed is given back, and counts for nothing. */
+  readonly salesClosed: boolean;
   /** Something asks: a card, or a prompt whose answer has not come yet. */
   readonly asks: boolean;
   /** A table prompt has been answered, and stays only for its own way out. */
@@ -85,10 +94,13 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   const tableCandidate = pendingId !== undefined && epoch !== undefined && (snapshot?.revision ?? 0) > 0
     ? createSeatLayerPickerTableCandidate({
       controller: scope.controller, snapshot, sessionId: scope.sessionId,
-      readOnly: scope.readOnly, isBusy: scope.isBusy,
+      // The question stays the same one while the picker is at work.
+      readOnly: scope.readOnly, isBusy: false,
     }, pendingId, epoch)
     : undefined;
-  const gaActive = mayAsk && area !== undefined && area !== null;
+  // While sales are closed every press is given back, and only a seat that leaves the cart is asked about.
+  const salesClosed = useSeatLayerPickerClosedSale(scope, area, input.onRefused);
+  const gaActive = mayAsk && !salesClosed && area !== undefined && area !== null;
   // §3.13.19 — a suite without a price is no seat of the cart: its card stands at
   // the foot on both widths, over a map that keeps its touches.
   const suite = mayAsk && !gaActive && !panoramaUp ? input.suiteAsked ?? null : null;
@@ -99,7 +111,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   // The seat card asks for the guests at a table as well. A card of the host's own
   // knows nothing of that, and a table cannot be bought without a number: it keeps
   // its own card there, where there is no seat card, and where the host draws it.
-  const tableActive = mayAsk && !gaActive && suite === null && tableCandidate !== undefined
+  const tableActive = mayAsk && !salesClosed && !gaActive && suite === null && tableCandidate !== undefined
     && (builders?.tablePrompt !== undefined || !options.confirmSelection || !seatLayerPickerSeatCardIsReadyMade(options, builders));
   // §3.8/§3.8.4a — the card asks one of two questions about one seat. The add
   // is a pending confirmation; the remove is a retap of a carted seat, which
@@ -108,7 +120,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   // the 3D venue is where a seat is chosen, and asks there (§3.8.8).
   const cardEligible = mayAsk && !gaActive && suite === null && !tableActive && !panoramaUp && options.chrome.confirmCard;
   const removeActive = cardEligible && removalSeat !== null;
-  const seatActive = cardEligible && scope.pendingSeat !== null && options.confirmSelection;
+  const seatActive = cardEligible && !salesClosed && scope.pendingSeat !== null && options.confirmSelection;
   const cardActive = seatActive || removeActive;
   // A second press names its seat without where it stands on the map: the snapshot
   // still knows that.
@@ -134,14 +146,16 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   const tableEnded = tableKey !== undefined && openedTableRef.current === tableKey && !tableLeaseLive;
   const cancelTable = () => { void scope.cancelPending(); };
 
+  const guests = { asksForGuests: builders?.tablePrompt === undefined };
   const seatCard = () => {
     if (wideMapCard) {
-      return part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation {...looks} onAction={input.onAction} />);
+      return part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation {...looks} {...guests} onAction={input.onAction} />);
     }
     // A builder for the panel's add card knows nothing of the remove question.
     const own = wide && removeActive && builders?.confirmCard === undefined ? undefined : builders;
     return part(own, scope, wide && seatActive ? 'seatConfirmation' : 'confirmCard', <SeatLayerConfirmCard
       {...looks}
+      {...guests}
       onAction={input.onAction}
       onBandChange={input.onBandChange}
       onConfirmOrigin={input.onConfirmOrigin}
@@ -153,11 +167,24 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
     : tableActive
       ? part(builders, scope, 'tablePrompt', <SeatLayerPickerTablePrompt candidate={tableCandidate} safeAreaInsets={safeAreaInsets} onConfirm={() => scope.confirmPending()} onRemoved={cancelTable} onDismiss={cancelTable} />)
       : null;
-  const placesActive = placesPart !== null && !tableEnded;
-  const cardPart = suiteCard !== undefined ? suiteCard.part : placesPart ?? (cardActive ? seatCard() : null);
   const cardKey = suiteCard !== undefined ? suiteCard.promptKey
     : gaActive ? `ga:${area?.areaId ?? ''}:${area?.clickEpoch ?? ''}`
       : tableKey ?? (seatActive ? `seat:${pendingKey ?? ''}` : `remove:${removalSeat?.label ?? ''}`);
+  // A builder may have the ready-made question in a view of its own: that question
+  // says so itself, and keeps the place of a card.
+  const [readyMadeKey, setReadyMadeKey] = useState<string | undefined>(undefined);
+  const refused = useRef(input.onRefused);
+  refused.current = input.onRefused;
+  const placesContext = useMemo(() => ({
+    say: (toast: SeatLayerToastRequest) => { refused.current(toast); },
+    stands: () => { setReadyMadeKey(cardKey); },
+  }), [cardKey]);
+  const overMap = placesPart !== null && readyMadeKey !== cardKey
+    && builders?.[gaActive ? 'generalAdmissionPrompt' : 'tablePrompt'] !== undefined;
+  const placesActive = placesPart !== null && !tableEnded && !overMap;
+  const cardPart = suiteCard !== undefined ? suiteCard.part : placesPart !== null
+    ? <SeatLayerPickerPlacesPartContext.Provider value={placesContext}>{placesPart}</SeatLayerPickerPlacesPartContext.Provider>
+    : cardActive ? seatCard() : null;
   return {
     asks: cardPart !== null && !tableEnded,
     card: cardPart === null ? undefined : {
@@ -169,13 +196,15 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
     cardAtFoot,
     cardSeat,
     cardUp: cardActive || placesActive || suite !== null,
-    cardWashes: wide && (cardActive || placesActive) && !venueMode && besideSeat === undefined,
+    cardWashes: !venueMode && (overMap || (wide && (cardActive || placesActive) && besideSeat === undefined)),
     // A press beside the card: an added seat goes back, a carted one stays (§3.8.5).
     onOutsidePress: seatActive ? () => { if (!scope.isBusy) void scope.cancelPending(); } : removeActive ? dismissRemoval
       : placesActive ? () => { if (!scope.isBusy) void scope.back(); } : undefined,
     gaActive,
+    overMap,
     pendingKey,
     placesActive,
+    salesClosed,
     suite,
     tableEnded,
     touches: suiteCard?.touches,

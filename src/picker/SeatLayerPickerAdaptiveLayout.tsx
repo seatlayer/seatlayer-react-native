@@ -325,7 +325,7 @@ export function SeatLayerPickerAdaptiveLayout({
   };
   const asked = useSeatLayerPickerAdaptivePrompts({
     area: gaClick, builders, onAction: confirmationAction, onBandChange: setCardReach,
-    onConfirmOrigin: (origin) => { flight.from(origin); },
+    onConfirmOrigin: (origin) => { flight.from(origin); }, onRefused: (toast) => { toasts.show(toast); },
     onSeatConfidence: onSeatConfidence as SeatLayerConfirmCardProps['onSeatConfidence'],
     options: plan.options, panoramaUp, removalSeat, safeAreaInsets: safeLayout.insets, scope, suiteAsked, venueMode, wide,
   });
@@ -337,7 +337,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // A card, a general-admission prompt or a table prompt: any of them owns the
   // screen while it is up.
   const decisionUp = promptVisible || scope.presentation.prompt !== null;
-  const shouldRetirePending = scope.pendingSeat !== null && !asked.gaActive && !panoramaUp && !promptVisible &&
+  const shouldRetirePending = scope.pendingSeat !== null && !asked.salesClosed && !asked.gaActive && !panoramaUp && !promptVisible &&
     !asked.tableEnded && scope.presentation.prompt === null;
   useSeatLayerPickerRetirePendingSeat(scope, shouldRetirePending, asked.pendingKey);
   useLayoutEffect(() => { if (!cardUp) setCardReach(0); }, [cardUp]);
@@ -576,7 +576,8 @@ export function SeatLayerPickerAdaptiveLayout({
   const card = !mayPrompt ? null : ordered('prompt', <SeatLayerPickerCardTransition
     card={asked.card?.node ?? null}
     cardKey={asked.card?.key ?? null}
-    foot={!wide || asked.cardAtFoot}
+    foot={!asked.overMap && (!wide || asked.cardAtFoot)}
+    free={asked.overMap ? underMap : 0}
     mapStaysLive={suite !== null}
     onOutsidePress={asked.onOutsidePress}
     place={cardPlace}
@@ -604,7 +605,7 @@ export function SeatLayerPickerAdaptiveLayout({
     : null;
   const cartList = ticketPanelVisible
     ? part(builders, scope, 'cartList', <SeatLayerCartList
-      changesGuests={seatLayerPickerSeatCardIsReadyMade(plan.options, builders)}
+      changesGuests={builders?.tablePrompt === undefined && seatLayerPickerSeatCardIsReadyMade(plan.options, builders)}
       onSeatRemoved={onSeatRemoved === undefined ? undefined : (line) =>
         invokeSeatLayerPickerCallback(onSeatRemoved, line.label, scope.reportError)}
     />)

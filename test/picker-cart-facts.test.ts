@@ -55,6 +55,15 @@ describe('what a cart card says', () => {
     expect(said({ objectType: 'booth', sectionLabel: 'Hall', seatNumber: '4' })).toEqual(['Hall', ['Place 4']]);
   });
 
+  it('says the table of a chair that is sold on its own', () => {
+    const chair = { objectType: 'table', rowLabel: '5', seatNumber: '2', sectionLabel: 'Hall' };
+    expect(said(chair)).toEqual(['Hall', ['Table 5', 'Seat 2']]);
+    expect(said({ ...chair, rowLabel: 'Table 5' })[1]).toEqual(['Table 5', 'Seat 2']);
+    // A hold calls it a seat; the seat on the map is still at its table.
+    expect(said({ ...chair, objectType: 'seat' }, { objectType: 'table' })[1]).toEqual(['Table 5', 'Seat 2']);
+    expect(said(chair, { displayType: 'Booth' })[1]).toEqual(['Booth 5', 'Seat 2']);
+  });
+
   it('says a label that is not a seat number without the word for a seat', () => {
     expect(said({ displayLabel: 'Corner sofa', sectionLabel: 'Lounge' })).toEqual(['Lounge', ['Corner sofa']]);
   });

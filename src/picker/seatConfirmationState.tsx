@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { SelectedSeat } from '../types';
+import { seatLayerPickerAnswerBegins } from './answersInFlight';
 import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
 import { seatLayerPickerConfirmMotionPlan } from './confirmCardMotion';
 import type { SeatLayerPickerController } from './controller';
@@ -42,6 +43,11 @@ export interface SeatLayerPickerConfirmationActions {
   readonly onAction?: (event: SeatLayerPickerConfirmationActionEvent) => void | Promise<void>;
   /** What the card shows, and your own words on it. The ready-made picker takes it from `options.seatCard`. */
   readonly seatCard?: SeatLayerSeatCardOptions;
+  /**
+   * `false` where your layout asks how many guests come to a table: the card then
+   * leaves a table that is sold to a party of any size to it. Without it, the card asks.
+   */
+  readonly asksForGuests?: boolean;
 }
 
 /** The free seats beside the pressed one, which the same card can take. */
@@ -131,7 +137,9 @@ export function SeatLayerPickerConfirmationState(props: SeatLayerPickerConfirmat
     scope.controller.getSeatView ?? noSeatView,
     scope.controller.getSeatView ?? noSeatView,
   );
-  const pending = currentPending(scope);
+  const candidate = currentPending(scope);
+  const pending = props.asksForGuests === false && candidate?.objectType === 'table' && candidate.bookingMode === 'variable'
+    ? undefined : candidate;
   const lease = useMemo(
     () => pending === undefined ? undefined : pendingLease(scope, pending),
     [scope.controller, scope.sessionId, scope.snapshot?.sessionId, pending],
@@ -168,6 +176,7 @@ function Session({ card, props, scope }: Readonly<{
   const [flightKey, setFlightKey] = useState<string | undefined>(undefined);
   const flightRef = useRef<Flight | undefined>(undefined);
   const waitForSeatViewRef = useRef<(() => void) | undefined>(undefined);
+  const answerIsBackRef = useRef<(() => void) | undefined>(undefined);
   const activeRef = useRef(false);
   const scopeRef = useRef(scope);
   const propsRef = useRef(props);
@@ -215,6 +224,7 @@ function Session({ card, props, scope }: Readonly<{
     return () => {
       activeRef.current = false;
       waitForSeatViewRef.current?.();
+      answerIsBackRef.current?.();
       // A buyer back from the seat finds the card as it was.
       if ((controller.getSeatView ?? noSeatView)() === undefined) coveredChoices.delete(controller);
       else coveredChoices.set(controller, choices.current);
@@ -236,6 +246,7 @@ function Session({ card, props, scope }: Readonly<{
     const flight = Object.freeze({ key: lease.key, token: Object.freeze({}) });
     flightRef.current = flight;
     setFlightKey(lease.key);
+    if (action === 'confirm') answerIsBackRef.current = seatLayerPickerAnswerBegins(controller);
     const task = (async () => {
       if (action === 'cancel') {
         if (await live.cancelPending() && mayComplete(activeRef, scopeRef.current, lease)) observe('cancel');
@@ -289,6 +300,7 @@ function Session({ card, props, scope }: Readonly<{
     })().catch((error) => reportCurrentError(activeRef, scopeRef.current, lease, error));
     void task.finally(() => {
       if (flightRef.current !== flight) return;
+      answerIsBackRef.current?.();
       flightRef.current = undefined;
       if (activeRef.current) setFlightKey((current) => current === lease.key ? undefined : current);
     });

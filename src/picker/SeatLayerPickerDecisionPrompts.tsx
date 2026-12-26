@@ -18,12 +18,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { seatLayerPickerAnswerBegins } from './answersInFlight';
 import type { SeatLayerPickerPromptLease } from './promptOwnership';
 import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
 import { SeatLayerPickerCardPlaceContext } from './confirmCardRoom';
 import { SeatLayerPickerPlacesCard } from './placesCard';
+import { useSeatLayerPickerReadyMadePlaces } from './placesPart';
 import { seatLayerPickerCardVeil } from './SpotlightGlass';
 import { SeatLayerPickerPromptModal } from './promptModal';
+import { useSeatLayerPickerAreaRefusal } from './refusedPresses';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
   resolveSeatLayerPickerStyles,
@@ -180,6 +183,9 @@ function usePromptLease(
       setActive(undefined);
       return;
     }
+    // The answer to this very question is on its way: the snapshots that come
+    // before it are of what it did, and no reason to take the question away.
+    if (prior?.sourceKey === sourceKey && coordinator.getState().inFlight) return;
     if (dismissedKey.current !== undefined && dismissedKey.current !== sourceKey) dismissedKey.current = undefined;
     if (sourceKey && dismissedKey.current === sourceKey) return;
     const next = resolveCandidate(scope);
@@ -208,21 +214,26 @@ function usePromptLease(
       close: () => { dismissedKey.current = sourceKey; },
       isCurrent: () => committedSourceKey.current === sourceKey,
     }));
-  }, [active, coordinator, kind, resolveCandidate, scope, sourceKey]);
+  }, [active, coordinator, decisionState.inFlight, kind, resolveCandidate, scope, sourceKey]);
   useEffect(() => {
     if (!active || promptMatches(scope, active, kind)) return;
     if (active.completed.current) {
       setActive(undefined);
       return;
     }
-    const decision = projectSeatLayerPickerDecision(decisionScope(scope), active.candidate);
-    if (coordinator.getState().inFlight) coordinator.reset();
+    const { candidate, inFlight } = coordinator.getState();
+    // Back after the buyer has answered: the answer stands, and only one that
+    // fails leaves the question to be dismissed.
+    if (inFlight && active.isCurrent()) return;
+    const decision = candidate === active.candidate
+      ? projectSeatLayerPickerDecision(decisionScope(scope), active.candidate) : undefined;
+    if (inFlight) coordinator.reset();
     else coordinator.dismiss(active.candidate.epoch);
     clearExact(active.candidate);
     active.close();
     if (decision) observe(callbacks.current.dismiss, decision);
     setActive(undefined);
-  }, [active, clearExact, coordinator, kind, scope]);
+  }, [active, clearExact, coordinator, decisionState.inFlight, kind, scope]);
   useEffect(() => {
     if (active && !decisionState.inFlight && decisionState.candidate === undefined && !promptMatches(scope, active, kind)) setActive(undefined);
   }, [active, decisionState.candidate, decisionState.inFlight, kind, scope]);
@@ -274,13 +285,16 @@ function PlacesPrompt({
   const { candidate } = active;
   const state = useSyncExternalStore(coordinator.subscribe, coordinator.getState, coordinator.getState);
   const mounted = useRef(false);
-  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const answerIsBack = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; answerIsBack.current?.(); }; }, []);
   const place = useContext(SeatLayerPickerCardPlaceContext);
   const [asked, setAsked] = useState<Readonly<{ quantity?: number; tierId?: string }>>({});
   // A count or a ticket type that the page no longer offers falls back to one that it does.
   const decision = projectSeatLayerPickerDecision(decisionScope(scope), candidate, asked.quantity, asked.tierId);
   const shown = useRef<React.ReactElement | null>(null);
-  const asks = !card.leaving && decision !== undefined && decision.kind !== 'tier' && promptMatches(scope, active, kind);
+  // An answered question stays as it was until the answer is back.
+  const answered = state.inFlight || state.candidate !== candidate;
+  const asks = !card.leaving && !answered && decision !== undefined && decision.kind !== 'tier' && promptMatches(scope, active, kind);
   const inFlight = state.inFlight || scope.isBusy;
   const live = () => active.isCurrent() && promptMatches(scope, active, kind) && coordinator.getState().candidate === candidate;
   const finish = (result: SeatLayerPickerDecision | false | undefined, observer: keyof DecisionCallbacks) => {
@@ -306,7 +320,8 @@ function PlacesPrompt({
       onClose={() => { if (!inFlight) void scope.back(); }}
       onConfirm={() => {
         if (inFlight || !live()) return;
-        void coordinator.commit(quantity, tierId).then((result) => finish(result, 'confirm'));
+        answerIsBack.current = seatLayerPickerAnswerBegins(scope.controller);
+        void coordinator.commit(quantity, tierId).then((result) => finish(result, 'confirm')).finally(answerIsBack.current);
       }}
       onQuantity={(next) => setAsked((current) => ({ ...current, quantity: next }))}
       onRemove={kind === 'table' && held ? () => {
@@ -321,8 +336,8 @@ function PlacesPrompt({
       style={style}
       wide={place !== undefined && !place.docked}
     />;
-  } else if (!card.leaving || shown.current === null) return null;
-  const drawn = card.leaving ? React.cloneElement(shown.current, { busy: true, presence: card } as never) : shown.current;
+  } else if (shown.current === null || !(card.leaving || answered)) return null;
+  const drawn = asks ? shown.current : React.cloneElement(shown.current, { busy: true, presence: card } as never);
   // The ready-made layout has a place for it, over the map and the cart. In a
   // layout of the host's own it opens over the whole screen.
   return place === undefined
@@ -360,8 +375,10 @@ function useCallbacks(callbacks: DecisionCallbacks): React.MutableRefObject<Deci
 
 /** Controller-store-backed GA prompt. It subscribes only to the typed GA candidate store. */
 export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): React.ReactElement | null {
-  const { scope, coordinator } = useCoordinator();
+  const { scope, coordinator, state } = useCoordinator();
+  useSeatLayerPickerReadyMadePlaces();
   const click = useSyncExternalStore(scope.controller.subscribeGACandidate, scope.controller.getGACandidate, scope.controller.getGACandidate);
+  useSeatLayerPickerAreaRefusal(scope, click, state.inFlight ? 'answering' : state.error === undefined ? undefined : 'told');
   const callbacks = useCallbacks(Object.freeze({ dismiss: props.onDismiss, confirm: props.onConfirm }));
   const resolve = useMemo(() => (value: SeatLayerPickerScopeValue) => click ? createSeatLayerPickerGACandidate(decisionScope(value), click.clickEpoch, click.areaId) : undefined, [click]);
   const clear = useMemo(() => (candidate: SeatLayerPickerDecisionCandidate) => { if (candidate.clickEpoch !== undefined) candidate.controller.clearGACandidate(candidate.clickEpoch); }, []);
@@ -373,6 +390,7 @@ export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): Re
 /** Scoped variable-table prompt. onRemoveTable is the only host-controlled mutation seam. */
 export function SeatLayerPickerTablePrompt(props: SeatLayerPickerTablePromptProps): React.ReactElement | null {
   const { scope, coordinator } = useCoordinator();
+  useSeatLayerPickerReadyMadePlaces();
   const callbacks = useCallbacks(Object.freeze({ dismiss: props.onDismiss, confirm: props.onConfirm, removed: props.onRemoved }));
   const resolve = useMemo(() => () => props.candidate, [props.candidate]);
   const clear = useMemo(() => () => undefined, []);
