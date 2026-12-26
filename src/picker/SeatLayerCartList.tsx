@@ -28,6 +28,7 @@ import {
   seatLayerPickerCartLineKeepsRemove, seatLayerPickerHoldOwnershipStore,
 } from './holdOwnership';
 import type { SeatLayerPickerCartLine } from './models';
+import { seatLayerStandingKey, seatLayerStandingLike, seatLayerStandingTogether } from './standingTickets';
 import { seatLayerSuiteIdOf, seatLayerSuitesOnce } from './suites';
 
 export interface SeatLayerCartListProps {
@@ -94,8 +95,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   // A seat the card is still asking about is not in the cart yet: it is in the
   // runtime's selection, and listing it before the buyer has said yes shows
   // them a ticket they have not taken.
-  // The lines of a whole suite are one card, where the first of them stood.
-  const lines = projectSeatLayerCartLines(scope.snapshot, seatLayerSuitesOnce(projection.confirmed.items));
+  // The lines of a whole suite are one card, where the first of them stood. So
+  // are the standing tickets that are the same.
+  const lines = projectSeatLayerCartLines(
+    scope.snapshot, seatLayerStandingTogether(seatLayerSuitesOnce(projection.confirmed.items)),
+  );
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
   const theme = scope.resolvedTheme;
   // Arrivals are decided before the early return so a cart that empties and
@@ -136,7 +140,8 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     const suiteId = seatLayerSuiteIdOf(line.item);
     // So do the seats that are sold only together.
     const together = seatLayerCartSoldWith(line);
-    const taken = suiteId === undefined
+    const standing = seatLayerStandingLike(line.item, live.cartLines);
+    const taken = standing.length > 1 ? standing : suiteId === undefined
       ? [line.item, ...live.cartLines.filter((item) => item.seatId !== line.item.seatId && together.includes(item.seatId ?? ''))]
       : [line.item, ...live.cartLines.filter((item) => item.suiteId === suiteId && item.label !== line.item.label)];
     const started = marks.current.beginMany(taken, before.sessionId);
@@ -150,11 +155,10 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     before.setBusyAction('removingCartLine');
     before.clearError();
     try {
-      for (const label of taken.length === 1 ? started.intent.labels : started.intent.labels.slice(0, 1)) {
-        // Inventory mutations are serialised by the controller, so a Continue
-        // pressed during a removal is sent after it.
-        await before.controller.removeCartLine(label);
-      }
+      // Inventory mutations are serialised by the controller, so a Continue
+      // pressed during a removal is sent after it.
+      if (standing.length > 1) await before.controller.removeCartLines(started.intent.labels);
+      else await before.controller.removeCartLine(started.intent.labels[0]!);
       if (!mounted.current || !isSeatLayerCartActionCurrent(lease, current.current)) return;
       // A reply that left the line standing is not a removal; the card comes
       // back rather than staying faded for good.
@@ -313,6 +317,8 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
 
 /** What tells a card that has just arrived from one that was there. */
 function arrivalKey(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): string {
+  const standing = seatLayerStandingKey(line.item);
+  if (standing !== undefined) return `standing:${standing}`;
   const suiteId = seatLayerSuiteIdOf(line.item);
   return suiteId === undefined ? line.identity.lineKey ?? line.identity.removalLabel ?? '' : `suite:${suiteId}`;
 }

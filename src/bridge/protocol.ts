@@ -121,3 +121,6 @@ export const seatLayerSeatStillOnMapFeature = 'seatStillOnMap';
  * seats beside the focused one and reports them as `snapshot.selection.together`.
  */
 export const seatLayerSeatsTogetherCapability = 'seats-together-v1';
+
+/** The page takes several lines off the cart in one command, with `labels`. */
+export const seatLayerCartLinesRemoveCapability = 'cart-lines-remove-v1';

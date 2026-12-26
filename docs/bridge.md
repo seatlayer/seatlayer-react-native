@@ -80,6 +80,13 @@ An event can sell a section as one: all of its seats go to one buyer.
   its hold when it has one. `picker.deselectObjects` gives back only a suite
   that is not held yet.
 
+### Several lines off the cart at once: `cart-lines-remove-v1`
+
+`picker.removeCartLine` takes `{ labels: ['…', '…'] }` as well as `{ label: '…' }`, and
+gives the tickets back as one change: a hold is made again once for what is left. The
+picker sends it for the standing tickets that share a line. To a page without the
+capability it sends the command once for each ticket.
+
 ### A suite without a price: `suite-ask-v1`
 
 An organizer can let buyers ask for a suite instead of selling it online. The page

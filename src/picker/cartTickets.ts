@@ -49,7 +49,10 @@ export function describeSeatLayerCartTicket(
   const amountText = total === null || !currency ? '' : scope.formatMoney(total, currency);
   const translate: typeof scope.strings.translate = (key, options) => scope.strings.translate(key, options);
   const name = seatLayerCartCardName(line, suite, translate);
-  const facts = seatLayerCartFacts(line, suite, seatLayerPickerSeatSectionId(scope, { sectionLabel: line.section }), translate);
+  const category = scope.snapshot?.categories.find((item) => item.key === line.categoryKey);
+  const facts = seatLayerCartFacts(
+    line, suite, seatLayerPickerSeatSectionId(scope, { sectionLabel: line.section }), translate, category?.tiers,
+  );
   const number = facts.find((fact) => fact.value !== '' && fact.value === line.seatLabel)?.value;
   // A numbered seat of a row says its row first and its number second.
   const [first, second] = facts;
@@ -63,10 +66,7 @@ export function describeSeatLayerCartTicket(
   const together = seatLayerCartSoldWith(line).length;
   return {
     amountText,
-    categoryColor: chartSeatLayerPickerColor(
-      scope.snapshot?.categories.find((item) => item.key === line.categoryKey)?.color,
-      scope.resolvedTheme.colors.accent,
-    ),
+    categoryColor: chartSeatLayerPickerColor(category?.color, scope.resolvedTheme.colors.accent),
     facts,
     hasView: suite === undefined && Boolean(seat?.seatViewThumb),
     held: line.held,
@@ -75,7 +75,8 @@ export function describeSeatLayerCartTicket(
     name,
     notes,
     place: suite?.placeText ?? undefined,
-    removeLabel: together > 1 ? translate('removeSeats', { count: together }) : suite === undefined
+    removeLabel: together > 1 ? translate('removeSeats', { count: together }) : line.item.objectType === 'ga'
+      ? `${translate('removeTickets', { count: line.quantity, values: { count: line.quantity } })} ${name}` : suite === undefined
       ? [translate('removeSeat'), name, number].filter(Boolean).join(' ')
       : `${suite.removeText || translate('removeSeat')} ${suite.name}`,
     row: inRow ? seatLayerCartFactText(first) : '',

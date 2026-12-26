@@ -42,6 +42,12 @@ function isWholeTable(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): boole
   return line.item.objectType === 'table' && clean(seat?.bookingMode) !== '';
 }
 
+/** "Table 5" for a table named "5", and for one whose name has the word already. */
+export function seatLayerTableName(name: string, translate: Translator): string {
+  const word = seatLayerPickerWordInSentence(translate('tableWord'));
+  return name.toLowerCase().startsWith(`${word.toLowerCase()} `) ? name : `${word} ${name}`;
+}
+
 /** The place that a cart card names: the section, or the name of what is sold whole. */
 export function seatLayerCartCardName(
   line: SeatLayerTicketLine<SeatLayerPickerCartLine>,
@@ -51,9 +57,8 @@ export function seatLayerCartCardName(
   if (suite !== undefined) return suite.name;
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
   if (isWholeTable(line)) {
-    const name = clean(line.item.rowLabel) || clean(seat?.rowLabel) || clean(line.item.displayLabel) ||
-      clean(seat?.displayLabel) || clean(line.item.label);
-    return `${seatLayerPickerWordInSentence(translate('tableWord'))} ${name}`;
+    return seatLayerTableName(clean(line.item.rowLabel) || clean(seat?.rowLabel) || clean(line.item.displayLabel) ||
+      clean(seat?.displayLabel) || clean(line.item.label), translate);
   }
   // A standing area is a place of its own, and the line names it.
   if (line.item.objectType === 'ga') return clean(line.item.displayLabel) || clean(line.item.label) || line.section;
@@ -73,6 +78,8 @@ export function seatLayerCartFacts(
   suite: SeatLayerPickerSuite | undefined,
   sectionId: string | undefined,
   translate: Translator,
+  /** The ticket types of the line's category, for a line without a seat of its own. */
+  tiers?: readonly CategoryTier[],
 ): readonly SeatLayerCartCardFact[] {
   const inSentence = (key: string) => seatLayerPickerWordInSentence(translate(key));
   if (suite !== undefined) {
@@ -101,7 +108,7 @@ export function seatLayerCartFacts(
       });
     }
   }
-  const tier = chosenTier(item, seat);
+  const tier = chosenTier(item, seat, tiers);
   if (tier) facts.push({ value: '', word: tier });
   return facts;
 }
@@ -110,8 +117,9 @@ export function seatLayerCartFacts(
 function chosenTier(
   item: SeatLayerPickerCartLine,
   seat: Readonly<SeatLayerPickerSelectedSeat> | null,
+  known: readonly CategoryTier[] = [],
 ): string {
-  const tiers: readonly CategoryTier[] = seat?.tiers ?? [];
+  const tiers: readonly CategoryTier[] = seat?.tiers ?? known;
   if (tiers.length < 2) return '';
   const id = item.tierId ?? seat?.tierId;
   return clean(tiers.find((tier) => tier.id === id)?.name);
