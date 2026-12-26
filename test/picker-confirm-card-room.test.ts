@@ -128,6 +128,14 @@ describe('the card in the room it is given', () => {
     expect(small.card.texts()).toEqual(['Orchestra · Gold', 'Row D, seat 3', '$42', 'Aisle seat', 'Look around', 'Add seat']);
   });
 
+  it('leaves the line all round a card on its own its place, so that its words fit without a scroll', async () => {
+    pictured();
+    const { card } = await mount(undefined, { maxHeight: 330 });
+    await measured(card, 120);
+    expect(card.style('seatLayerConfirmCardSurface').borderWidth).toBe(1);
+    expect(view(card)).toBe(330 - 2 - 200);
+  });
+
   it('does not take turns: without the view it stays so until there is more room', async () => {
     pictured();
     const { card, stands } = await mount(docked(455));
