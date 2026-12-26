@@ -12,6 +12,9 @@ const size = seatLayerPickerTokens.size;
 export const seatLayerPickerLevelButtonFoot =
   size.mapAnchorInset - (size.minimumHitTarget - size.mapControlSize) / 2;
 
+/** How far over the start of its press target the button's drawn edge is. */
+export const seatLayerPickerLevelButtonReach = (size.minimumHitTarget + size.mapControlSize) / 2;
+
 /** How much higher it stands where the 3D view keeps its own row of buttons at the foot. */
 export const seatLayerPickerSceneRowRise = size.minimumHitTarget + size.mapAnchorGap;
 

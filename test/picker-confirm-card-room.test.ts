@@ -63,6 +63,11 @@ describe('a message over the map', () => {
     expect(seatLayerPickerToastLift({ band: 210, chrome: 56, map: over + 44 })).toBe(over);
     expect(seatLayerPickerToastLift({ band: 210, chrome: 56, map: over + 43 })).toBe(56 + 14);
   });
+
+  it('stands a message over the level button, whose words it would cover', () => {
+    expect(seatLayerPickerToastLift({ band: 0, button: 108, chrome: 56, map: 600 })).toBe(108 + size.mapAnchorGap);
+    expect(seatLayerPickerToastLift({ band: 0, button: 0, chrome: 56, map: 600 })).toBe(56 + 14);
+  });
 });
 
 describe('the card in the room it is given', () => {
