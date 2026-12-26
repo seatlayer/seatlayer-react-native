@@ -9,7 +9,8 @@ import { useSeatLayerPickerInsetLease } from './insetLeaseLifecycle';
 import { focusedPickerSection, usePickerSingleFlight } from './pickerNavigation';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
-import { supportsSeatLayerPickerSurface } from './surfaces';
+import { seatLayerPickerViewCapability, supportsSeatLayerPickerSurface } from './surfaces';
+import { seatLayerPickerViewOf, seatLayerPickerViewsBesideTheMap, type SeatLayerPickerView } from './buyerViews';
 import { SeatLayerPickerAccessibleStepper } from './SeatLayerPickerAccessibleStepper';
 import { SeatLayerPickerBlockedRegion } from './blockedRegionsContext';
 import { useSeatLayerPickerMapPlate } from './mapPlate';
@@ -201,7 +202,7 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
     [props.slots, scope.styles],
   );
   const requestedAction = useRef<Readonly<{
-    kind: 'overview' | 'wholeVenue' | 'zoomIn' | 'zoomOut' | 'fit' | 'map' | 'venue3d';
+    kind: 'overview' | 'wholeVenue' | 'zoomIn' | 'zoomOut' | 'fit' | SeatLayerPickerView;
     sessionId: number;
   }> | undefined>(undefined);
   const [actionBusy, runAction] = usePickerSingleFlight(
@@ -211,9 +212,9 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
       const controller = scope.controller;
       const sessionId = scope.sessionId;
       const latest = controller.getSnapshot();
+      const currentView = seatLayerPickerViewOf(latest);
       if (!action || request?.sessionId !== sessionId || latest === undefined || controller !== scope.controller ||
-        latest.map.buyerView !== 'map' && latest.map.buyerView !== 'venue3d') return undefined;
-      const currentView = latest.map.buyerView;
+        currentView === undefined) return undefined;
       // The same buttons stand over the 3D view, where the camera has no rungs.
       const inScene = seatLayerPickerScenePlaces(latest) !== undefined;
       const execute = async (command: string, capabilities: readonly string[], run: () => Promise<unknown>) => {
@@ -248,8 +249,11 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
         if (!inScene && (currentView !== 'map' || !seatLayerPickerMapCanStepOut(latest.map))) return undefined;
         await execute('picker.zoomOut', ['zoom'], () => controller.zoomOut());
       } else {
-        if (!latest.capabilities.includes('venue3d') || currentView === action) return undefined;
-        await execute('picker.setBuyerView', ['venue-3d-v1'], () => controller.setBuyerView(action));
+        if (action === 'venue3d' && !latest.capabilities.includes('venue3d') || currentView === action) return undefined;
+        await execute(
+          'picker.setBuyerView', [seatLayerPickerViewCapability(action, controller.supportsVenue3D)],
+          () => controller.setBuyerView(action),
+        );
       }
       return undefined;
     },
@@ -264,14 +268,11 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
       ['native-chrome-contract-v1', ...capabilities],
       [command],
     );
-  const buyerView = snapshot?.map.buyerView === 'venue3d'
-    ? 'venue3d'
-    : snapshot?.map.buyerView === 'map' ? 'map' : undefined;
+  const buyerView = seatLayerPickerViewOf(snapshot);
   const inScene = seatLayerPickerScenePlaces(snapshot) !== undefined;
   const columnShown = buyerView === 'map' || inScene;
-  const viewAvailable = snapshot !== undefined && props.enable3D !== false &&
-    props.includeViewModeControl !== false && snapshot.capabilities.includes('venue3d') &&
-    supports('picker.setBuyerView', ['venue-3d-v1']);
+  const views = seatLayerPickerViewsBesideTheMap(scope.controller, snapshot, props.enable3D !== false);
+  const viewAvailable = props.includeViewModeControl !== false && (views.venue3D || views.list);
   const zoomInLabel = typeof props.zoomInLabel === 'string' && props.zoomInLabel.trim()
     ? props.zoomInLabel.trim() : scope.strings.translate('zoomIn');
   const zoomOutLabel = typeof props.zoomOutLabel === 'string' && props.zoomOutLabel.trim()
@@ -303,7 +304,8 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
   const overviewAvailable = snapshot !== undefined && buyerView === 'map' &&
     showOverview && focusedPickerSection(snapshot) !== undefined &&
     supports('picker.overview');
-  const accessAvailable = columnShown &&
+  // The list has no camera: of the column, only the disc that filters seats stays over it.
+  const accessAvailable = (columnShown || buyerView === 'list') &&
     props.showAccessibilityControl !== false &&
     (props.accessibilityControl === undefined
       ? canRenderSeatLayerPickerAccessibilityFilters(scope.controller, snapshot)
@@ -372,7 +374,7 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
       theme={scope.resolvedTheme}
       target={target}
       viewBusy={actionBusy}
-      venue3DAvailable={viewAvailable}
+      views={viewAvailable ? views : undefined}
       onViewModeLayout={props.onViewModeLayout}
       zoomPairAvailable={zoomPairAvailable}
       zoomInSlotAvailable={zoomInSlotAvailable}
@@ -413,7 +415,7 @@ function SeatLayerMapControlsView({
   zoomInSlotAvailable,
   zoomInRetired,
   wholeVenueAvailable,
-  venue3DAvailable,
+  views,
   viewBusy,
   cardAsking = false,
   theme,
@@ -430,7 +432,7 @@ function SeatLayerMapControlsView({
 }: SeatLayerMapControlsProps & {
   readonly edgeInset: number;
   readonly target: number;
-  readonly buyerView: 'map' | 'venue3d' | undefined;
+  readonly buyerView: SeatLayerPickerView | undefined;
   /** On the map, and over a 3D view that names its places. */
   readonly columnShown: boolean;
   readonly disabled: boolean;
@@ -442,7 +444,8 @@ function SeatLayerMapControlsView({
   readonly zoomInSlotAvailable: boolean;
   readonly zoomInRetired: boolean;
   readonly wholeVenueAvailable: boolean;
-  readonly venue3DAvailable: boolean;
+  /** What the buyer can look at beside the map; absent where there is no switch. */
+  readonly views: Readonly<{ venue3D: boolean; list: boolean }> | undefined;
   readonly onViewModeLayout?: (width: number) => void;
   readonly viewBusy: boolean;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
@@ -452,7 +455,7 @@ function SeatLayerMapControlsView({
   readonly onZoomOut: () => void;
   readonly onWholeVenue: () => void;
   readonly onFit: () => void;
-  readonly onView: (view: 'map' | 'venue3d') => void;
+  readonly onView: (view: SeatLayerPickerView) => void;
   readonly accessibilityControl: ReactNode;
   readonly accessibleStepper?: ReactNode;
 }): React.ReactElement {
@@ -512,8 +515,10 @@ function SeatLayerMapControlsView({
     onFit,
     <SeatLayerPickerFocusCornersIcon color={theme.colors.text} />,
   );
-  const view = venue3DAvailable ? (
+  const view = views === undefined ? null : (
     <SeatLayerPickerViewModeControlView
+      offers3D={views.venue3D}
+      offersList={views.list}
       disabled={disabled || viewBusy}
       buyerView={buyerView}
       slots={slots}
@@ -523,7 +528,7 @@ function SeatLayerMapControlsView({
       onPress={onView}
       onLayout={onViewModeLayout}
     />
-  ) : null;
+  );
   // The stepper rides BESIDE the accessibility disc rather than above it
   // (§3.4.1): they are one subject, and it sits on the disc's inner side so
   // the column's own right edge stays the discs'.
@@ -556,7 +561,7 @@ function SeatLayerMapControlsView({
         {onMap && canOverview ? overview : null}
         {columnShown && wholeVenueAvailable ? wholeVenue : null}
         {view === null ? null : <View style={{ marginEnd: discBed }}>{view}</View>}
-        {columnShown ? head : null}
+        {head}
         {columnShown && zoomPairAvailable ? <>{zoomIn}{zoomOut}</> : null}
         {onMap && canFit ? fit : null}
       </SeatLayerPickerBlockedRegion>
@@ -567,7 +572,7 @@ function SeatLayerMapControlsView({
   // between the DISCS. The anchor takes the reach back on both axes: the
   // region's inset is measured to the disc, not to the target around it.
   const members: ReactNode[] = [];
-  if (columnShown && head !== null) members.push(head);
+  if (head !== null) members.push(head);
   if (columnShown && zoomInSlotAvailable) members.push(phoneZoomIn);
   if (columnShown && wholeVenueAvailable) members.push(wholeVenue);
   const each = seatLayerMapDiscsPerColumn({

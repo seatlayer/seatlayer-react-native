@@ -78,6 +78,8 @@ export const seatLayerTicketOfferCapability = 'ticket-offer-v1';
  * and `picker.focusSection` go to them, and the filters work in 3D as on the map.
  */
 export const seatLayerVenuePlacesCapability = 'venue-3d-places-v1';
+/** `picker.setBuyerView` with `list`, and `snapshot.map.listSectionId`: the seats as a list. */
+export const seatLayerSeatListCapability = 'seat-list-v1';
 /** Takes the view from a seat down. It changes nothing a snapshot reports, so it has no capability. */
 export const seatLayerCloseSeatViewCommand = 'picker.closeSeatView';
 /**

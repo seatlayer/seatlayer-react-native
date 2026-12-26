@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: 9398e24dae7f0b5b1f0f87d60731480e6f74ff88f364647f9d2dc4f3cae68b73
+// Canonical token input SHA-256: cb69d0edc6e3c24fd13f3f2ec2412eee024329119f946f74bdc246214d76e51a
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = '9398e24dae7f0b5b1f0f87d60731480e6f74ff88f364647f9d2dc4f3cae68b73' as const;
+export const seatLayerPickerTokenSourceSha256 = 'cb69d0edc6e3c24fd13f3f2ec2412eee024329119f946f74bdc246214d76e51a' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -458,12 +458,14 @@ export const seatLayerPickerTokens = {
     "anyTicketType": "Any ticket type",
     "anyVenueZone": "Any venue zone",
     "areas": "Zones",
+    "back": "Back",
     "backOnline": "Back online",
     "backToMap": "Back to map",
     "backToVenue": "Back to venue",
     "bestSeats": "Best seats",
     "cancel": "Cancel",
     "checkConnection": "Check your connection and try again.",
+    "chooseFromList": "Choose seats from a list",
     "chooseGuestsCopy": "Choose how many guests will sit together. This table is held exclusively for your party.",
     "chooseMinMaxGuests": "Choose between {min} and {max} guests.",
     "chooseMore": "Choose {count} more",
@@ -545,6 +547,7 @@ export const seatLayerPickerTokens = {
     "listLast": "{first}, and {second}",
     "listMiddle": "{first}, {second}",
     "listPair": "{first} and {second}",
+    "listView": "List",
     "loading": "Loading seat map…",
     "loadingTakingLonger": "The seat map is taking longer to load. Please wait…",
     "lookAround": "Look around",

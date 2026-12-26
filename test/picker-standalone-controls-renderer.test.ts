@@ -53,7 +53,7 @@ function setup() {
     getSnapshot: () => snapshot,
     mapController: {
       isReady: true,
-      supportsPickerCapability: () => true,
+      supportsPickerCapability: (name: string) => name !== 'seat-list-v1',
       supportsPickerCommand: () => true,
     },
   };

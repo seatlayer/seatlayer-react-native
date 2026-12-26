@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import { SeatLayerPickerBlockedRegion } from './blockedRegionsContext';
+import { seatLayerPickerLevelsOf } from './buyerViews';
 import {
   SeatLayerPickerLevelList,
   seatLayerPickerLevelTextClamp,
@@ -57,7 +58,7 @@ type Prompt = ReturnType<SeatLayerPickerScopeValue['claimPrompt']>;
  * list of them, "All levels" first where the page can stack them. In 3D it names
  * the place the buyer is at, and lists the levels and the zones to go to.
  *
- * It draws nothing on a venue with fewer than two levels, or where the page
+ * It draws nothing on a venue with fewer than two levels, over the list of seats, or where the page
  * draws a level control of its own.
  */
 export function SeatLayerPickerFloorSelector(
@@ -72,7 +73,7 @@ export function SeatLayerPickerFloorSelector(
     return scene === undefined ? null
       : <FloorSelectorCurrent key={`${scope.sessionId}:${snapshot.sessionId}`} props={props} scene={scene} scope={scope} runtimeSession={snapshot.sessionId} />;
   }
-  if (snapshot.map.floors.length < 2) return null;
+  if (seatLayerPickerLevelsOf(snapshot.map).length < 2) return null;
   const selectedAll = canOfferSeatLayerPickerWideAllFloors(snapshot, scope.controller) && snapshot.map.floorMode === 'all';
   const active = selectedAll ? undefined : snapshot.map.floors.find((floor) => floor.id === snapshot.map.activeFloorId);
   if (!selectedAll && active === undefined) return null;

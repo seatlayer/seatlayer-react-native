@@ -70,7 +70,8 @@ The chart itself owns pan and pinch. Around it:
 
 - **`Map | 3D`** on the map's top-right corner, on the line below the rail, so
   the last price chip is never clipped under it and no seat number reads
-  through the gaps.
+  through the gaps. With a map page that has the seats as a list too it is
+  `Map | 3D | List`, and over the list only the accessibility control stays.
 - **The test badge** — a sentence-case `Test mode` pill with a status dot,
   standing flat on the map's top line, with its ink chosen against its own wash
   rather than against the page. It steps down only while the 3D scene's own

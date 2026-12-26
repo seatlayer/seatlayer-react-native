@@ -170,6 +170,7 @@ export {
 } from './picker/waitingLine';
 export { useSeatLayerWaitingLine } from './picker/waitingLineHooks';
 export {
+  seatLayerSeatListCapability,
   seatLayerSuiteRequestCapability,
   seatLayerTicketOfferCapability,
   seatLayerVenuePlacesCapability,

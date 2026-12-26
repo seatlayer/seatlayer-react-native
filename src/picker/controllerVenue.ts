@@ -1,4 +1,4 @@
-import { seatLayerCloseSeatViewCommand, seatLayerVenueShownEvent } from '../bridge/protocol';
+import { seatLayerCloseSeatViewCommand, seatLayerSeatListCapability, seatLayerVenueShownEvent } from '../bridge/protocol';
 import { SeatLayerError } from '../errors';
 import type { JsonObject } from '../json';
 import type { SeatLayerConfiguration } from '../types';
@@ -12,6 +12,15 @@ export class SeatLayerPickerVenueController extends SeatLayerPickerSuiteRequestC
   private readonly unsubscribeVenueShown = this.mapController.on('unknownEvent', ({ name }) => {
     if (name === seatLayerVenueShownEvent) this.setVenueShown(true);
   });
+
+  /**
+   * Whether the page has the seats as a list: the sections, the rows of the one that is
+   * open, and a button for every free seat. `setBuyerView('list')` shows it, and
+   * `snapshot.map.buyerView` is `list` while it is up.
+   */
+  get supportsSeatList(): boolean {
+    return this.available(seatLayerSeatListCapability, 'picker.setBuyerView');
+  }
 
   /** Whether the page lets the app take the view from a seat down; see {@link closeSeatView}. */
   get supportsSeatViewClose(): boolean {

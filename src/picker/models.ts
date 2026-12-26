@@ -213,6 +213,13 @@ export interface SeatLayerPickerMapState {
   readonly view3DFocusedSectionId?: string | null;
   /** The 3D view's levels and areas (`venue-3d-places-v1`); absent while the map is up. */
   readonly view3DPlaces?: SeatLayerPickerVenuePlaces;
+  /**
+   * The section whose rows are open, while `buyerView` is `list` and the list has two
+   * steps. Absent on the list of sections, and where both stand side by side.
+   */
+  readonly listSectionId?: string;
+  /** Where the way back from 3D leads, when it is not the map: `list` after a look from a seat of the list. */
+  readonly view3DReturnsTo?: string;
   readonly activeFloorId?: string;
   readonly focusedSectionId?: string;
   readonly focusedSection?: SeatLayerPickerSectionSummary;

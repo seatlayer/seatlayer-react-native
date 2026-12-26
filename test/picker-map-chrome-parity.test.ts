@@ -66,7 +66,7 @@ function setup(themeMode: 'light' | 'dark' = 'light', map: object = {}) {
       ...commands,
       getSnapshot: () => snapshot,
       mapController: {
-        isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true,
+        isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true,
       },
     },
     snapshot, sessionId: 1, isBusy: false, readOnly: false, reportError: vi.fn(), styles: {},

@@ -81,6 +81,7 @@ import { seatLayerPickerAdaptiveStyles as styles, seatLayerPickerMapTopLine } fr
 import { SeatLayerPickerControlsWhileAsking, seatLayerPickerLevelButtonFoot, seatLayerPickerLevelButtonReach, seatLayerPickerSceneRowRise } from './controlsWhileAsking';
 import { seatLayerVenue3DCornerTaken } from './immersiveChrome';
 import { resolveSeatLayerPickerAdaptiveChromeEligibility } from './adaptiveChromeEligibility';
+import { seatLayerPickerLevelsOf, seatLayerPickerWideListInsets } from './buyerViews';
 import { seatLayerPickerScreenSides } from './drawnShape';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import type { SelectedSeat } from '../types';
@@ -244,7 +245,8 @@ export function SeatLayerPickerAdaptiveLayout({
   const [back, setBack] = useState<{ readonly width: number; readonly height: number } | undefined>(undefined);
   const [floorWidth, setFloorWidth] = useState<number | undefined>(undefined);
   const categoriesVisible = nativeChrome && (snapshot?.categories.some((category) => !category.notForSale) ?? false);
-  const floorsVisible = (snapshot?.map.floors.length ?? 0) > 1;
+  const listMode = snapshot?.map.buyerView === 'list';
+  const floorsVisible = seatLayerPickerLevelsOf(snapshot?.map).length > 1;
   const venueVisible = venueMode && !panoramaUp && plan.options.chrome.venue3D && plan.options.enable3D && nativeChrome &&
     snapshot?.capabilities.includes('venue3d') === true && scope.controller.mapController.supportsPickerCapability('venue-3d-v1') &&
     scope.controller.mapController.supportsPickerCommand('picker.setBuyerView');
@@ -276,6 +278,8 @@ export function SeatLayerPickerAdaptiveLayout({
   const accessibilityVisible = (!venueMode || sceneControls) && !panoramaUp && nativeChrome && plan.options.chrome.accessibility &&
     plan.options.chrome.mapControls &&
     canRenderSeatLayerPickerAccessibilityFilters(scope.controller, snapshot);
+  const controlsVisible = !panoramaUp && plan.options.chrome.mapControls &&
+    (chromeEligibility.mapControls || accessibilityVisible);
   const priceRailAvailable = plan.options.chrome.priceLegend && categoriesVisible;
   // A band between the header and the map cannot collide with the Map / 3D
   // control, so it no longer waits for that control to be measured: the wait
@@ -399,13 +403,17 @@ export function SeatLayerPickerAdaptiveLayout({
     [bandBottom, bandTop, corner],
   );
   const phoneInsetsVisible = !wide && (leaseBands.top > 0 || leaseBands.bottom > 0 || corner !== undefined);
+  const wideListInsets = useMemo(() => wide && listMode ? seatLayerPickerWideListInsets({
+    badge: testBadgeVisible,
+    controls: controlsVisible ? (chromeEligibility.canSwitchView ? 1 : 0) + (accessibilityVisible ? 1 : 0) : 0,
+  }) : undefined, [accessibilityVisible, chromeEligibility.canSwitchView, controlsVisible, listMode, testBadgeVisible, wide]);
   const blocked = seatLayerPickerAdaptiveInteractionBlocked(
     scope.isReady,
     fatal ? scope.error : undefined,
     (!panoramaUp && suite === null && (promptVisible || !seatLayerSuiteStandsAside(scope))) || emptySnapshot,
   );
   useSeatLayerPickerAdaptiveInteraction(scope, blocked);
-  useSeatLayerPickerMapInsets(scope, phoneInsetsVisible ? leaseBands : undefined);
+  useSeatLayerPickerMapInsets(scope, phoneInsetsVisible ? leaseBands : wideListInsets);
   // §4.7 reveal-after-framing. A wide layout, or a phone with no chrome over
   // the map, has nothing to report and so is framed as soon as it is ready.
   const [framed, setFramed] = useState(false);
@@ -503,8 +511,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // Panorama owns the complete gesture surface and its web close button. The
   // Map / 3D switch occupies that same top-right slot, so leaving it mounted
   // hides the buyer's only exit behind native chrome.
-  const controls = !panoramaUp && plan.options.chrome.mapControls &&
-    (chromeEligibility.mapControls || accessibilityVisible)
+  const controls = controlsVisible
     ? part(builders, scope, 'mapControls', <SeatLayerMapControls
       compact={!wide}
       topInset={wide ? undefined : floorBottom}
