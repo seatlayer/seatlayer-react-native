@@ -91,10 +91,10 @@ export type SeatLayer3DTouchNavigation = 'map' | 'classic';
 
 /**
  * What the picker opens on: `chart` is the view the chart's author chose
- * ("Opens in", under Venue look in the Designer), `map` the seat map, and
- * `venue3d` the venue in 3D.
+ * ("Opens in", under Venue look in the Designer), `map` the seat map,
+ * `venue3d` the venue in 3D, and `list` the list of sections, rows and seats.
  */
-export type SeatLayerInitialBuyerView = 'chart' | 'map' | 'venue3d';
+export type SeatLayerInitialBuyerView = 'chart' | 'map' | 'venue3d' | 'list';
 
 /** Session behaviour owned by the ready-made picker. */
 export interface SeatLayerPickerBehaviorOptions {
@@ -103,9 +103,9 @@ export interface SeatLayerPickerBehaviorOptions {
   readonly enableBestAvailable?: boolean;
   readonly enable3D?: boolean;
   /**
-   * What the picker opens on. Default `chart`. The map is drawn first, and the
-   * buyer can always go back to it. Where 3D cannot be shown the map stays, as
-   * it does on a runtime without `first-view-v1`.
+   * What the picker opens on. Default `chart`. The buyer can always go to the
+   * map. Where 3D cannot be shown the map stays, as it does on a runtime without
+   * `first-view-v1`, or for `list` without `first-view-list-v1`.
    */
   readonly initialBuyerView?: SeatLayerInitialBuyerView;
   readonly enableSeatView?: boolean;
@@ -303,7 +303,7 @@ function touchNavigation(value: unknown): SeatLayer3DTouchNavigation | undefined
 }
 
 function initialBuyerView(value: unknown): SeatLayerInitialBuyerView {
-  return value === 'map' || value === 'venue3d' ? value : 'chart';
+  return value === 'map' || value === 'venue3d' || value === 'list' ? value : 'chart';
 }
 
 function validEventName(value: unknown): string | undefined {
@@ -478,7 +478,8 @@ export function seatLayerPickerBridgeConfigFromOptions(
     confirmSelection: resolved.confirmSelection,
     enableBestAvailable: resolved.enableBestAvailable,
     enable3D: resolved.enable3D,
-    ...(resolved.enable3D ? { initialBuyerView: resolved.initialBuyerView } : {}),
+    ...(resolved.enable3D || resolved.initialBuyerView === 'list'
+      ? { initialBuyerView: resolved.initialBuyerView } : {}),
     enableSeatView: resolved.enableSeatView,
     ...(resolved.max3DSeats === undefined ? {} : { max3DSeats: resolved.max3DSeats }),
     ...(resolved.enable3DCrowd ? {} : { enable3DCrowd: false as const }),

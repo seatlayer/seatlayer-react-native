@@ -113,6 +113,9 @@ describe('ready-made picker options and part builders', () => {
       expect(seatLayerPickerBridgeConfigFromOptions({ initialBuyerView: view }).initialBuyerView).toBe(view);
     }
     expect(seatLayerPickerBridgeConfigFromOptions({ initialBuyerView: 'future' }).initialBuyerView).toBe('chart');
+    // The list needs no 3D.
+    expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'list' }).initialBuyerView)
+      .toBe('list');
     // Without 3D there is only the map to open on.
     expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'venue3d' }))
       .not.toHaveProperty('initialBuyerView');

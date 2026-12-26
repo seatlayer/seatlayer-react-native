@@ -35,6 +35,17 @@ function sharedConfig(configuration: SeatLayerSurfaceConfiguration): JsonObject 
   });
 }
 
+/**
+ * An older page refuses to start in the list. One that does has no use for the
+ * venue's shape before it.
+ */
+function firstView(config: JsonObject, info: BundleInfo): JsonObject {
+  if (config.initialBuyerView !== 'list') return config;
+  if (!info.capabilities.includes('first-view-list-v1')) return { ...config, initialBuyerView: 'map' };
+  const { venueSketch: _shape, ...rest } = config;
+  return rest;
+}
+
 /** The event's `init`, for the raw chart or the native-chrome picker. */
 export function seatLayerEventInit(
   configuration: SeatLayerConfiguration,
@@ -69,7 +80,7 @@ export function seatLayerEventInit(
             : {}),
         }
       : { seatTooltip: configuration.showsWebSeatTooltip ?? false },
-    config: picker ? { ...config, ...(profile.config ?? {}) } : config,
+    config: picker ? firstView({ ...config, ...(profile.config ?? {}) }, info) : config,
     ...(picker ? {
       surface: { kind: 'picker', stateContract: 1, chromeOwner: 'native' },
       requirements: { capabilities: [...profile.requiredCapabilities] },
