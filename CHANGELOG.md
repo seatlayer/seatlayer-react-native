@@ -17,6 +17,7 @@
   For a card of your own there is `seatOverCard3D()` with `supportsSeatOverCard3D`.
 - **"Back to venue" takes one press while a seat card is up,** and the card stays.
   The first press closed the card and gave the seat back.
+- **A lost connection is told in 3D too.** The message stood over the flat map only.
 
 ## 0.10.0
 

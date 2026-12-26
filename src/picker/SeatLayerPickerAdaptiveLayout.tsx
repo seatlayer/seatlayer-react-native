@@ -675,7 +675,7 @@ export function SeatLayerPickerAdaptiveLayout({
             <View pointerEvents="box-none" style={styles.controlsOverlay}>{controls}</View>
             {venueMode ? null : <View pointerEvents="box-none" style={[styles.floorRail, floorRail]}>{floors}</View>}
             {testBadgeVisible ? <View onLayout={measureBadge} pointerEvents="box-none" style={[styles.testRail, { top: badgeTop }]}><SeatLayerPickerTestModeIndicator compact /></View> : null}
-            {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
+            {panoramaUp ? null : <SeatLayerPickerConnectionStatus place={connection} />}
             {/* The accessibility disc has moved into the control column, so
                 the corner opposite is the level button's alone. */}
             {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: levelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
@@ -688,7 +688,7 @@ export function SeatLayerPickerAdaptiveLayout({
           {dock === null ? null : <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('dock')} pointerEvents="box-none" style={styles.dockRail} {...asked.touches} {...underDialog(decisionUp)}>{dock}</View>}
           {wide ? <View collapsable={false} nativeID={seatLayerPickerReadingOrderId('mapChrome')} pointerEvents="box-none" style={styles.wideMapOverlays} {...underDialog(decisionUp)}>
             {testBadgeVisible ? <View onLayout={measureBadge} pointerEvents="box-none" style={[styles.wideTestRail, { top: badgeCleared ? 62 : 12 }]}><SeatLayerPickerTestModeIndicator compact={false} /></View> : null}
-            {venueMode || panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, 0)} />}
+            {panoramaUp ? null : <SeatLayerPickerConnectionStatus place={seatLayerPickerWideConnectionPlace(badgeCleared ? 62 : 12, testBadgeVisible ? testBadgeWidth : 0, 0)} />}
             <View pointerEvents="box-none" style={[styles.wideControlsRail, !venueMode || sceneControls ? null : I18nManager.isRTL ? styles.wideControlsOverPlan : styles.wideControlsOverDeck]}>{controls}</View>
             <SeatLayerPickerControlsWhileAsking asking={cardUp} style={styles.wideFloorSelectorRail}>{floorSelector}</SeatLayerPickerControlsWhileAsking>
           </View> : null}
