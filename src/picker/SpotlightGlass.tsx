@@ -160,6 +160,9 @@ export function seatLayerPickerDrawsRoundGradient(
 /**
  * The veil as one round gradient: clear over the seat, and at its full strength
  * from the feather to the edges of the map. It is one layer, and has no steps.
+ *
+ * Both radii are named: React Native reads `circle 88px at 200px 340px` as a
+ * gradient of 200 by 340 in the middle of the view.
  */
 export function seatLayerPickerSpotlightGradient(
   point: SeatLayerPickerSpotlightPoint | undefined,
@@ -170,7 +173,7 @@ export function seatLayerPickerSpotlightGradient(
   if (!isPlaced(point) || !(feather > clear)) return undefined;
   const px = (value: number) => `${Math.round(value * 100) / 100}px`;
   const black = (strength: number) => seatLayerPickerColorAlpha('#000000', strength);
-  return `radial-gradient(circle ${px(feather)} at ${px(point.x)} ${px(point.y)}, ` +
+  return `radial-gradient(${px(feather)} ${px(feather)} at ${px(point.x)} ${px(point.y)}, ` +
     `${black(0)} ${px(clear)}, ${black(veil)} ${px(feather)})`;
 }
 

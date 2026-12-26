@@ -117,7 +117,7 @@ describe('the hole as one gradient', () => {
 
   it('is clear at 56 px, whole by 88 px and round the seat’s own point', () => {
     expect(seatLayerPickerSpotlightGradient({ x: 200.123, y: -4 }, .4))
-      .toBe('radial-gradient(circle 88px at 200.12px -4px, rgba(0, 0, 0, 0) 56px, rgba(0, 0, 0, 0.4) 88px)');
+      .toBe('radial-gradient(88px 88px at 200.12px -4px, rgba(0, 0, 0, 0) 56px, rgba(0, 0, 0, 0.4) 88px)');
     expect(seatLayerPickerSpotlightGradient(undefined, .4)).toBeUndefined();
     expect(seatLayerPickerSpotlightGradient({ x: Number.NaN, y: 4 }, .4)).toBeUndefined();
   });
