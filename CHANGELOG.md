@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
+
+**The map: 1.7.16 to 1.7.18**
 
 **Added**
 
@@ -16,6 +18,12 @@
   `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
 - **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
   that names `first-view-list-v1`. An older page opens on the map.
+- **3D opens at once from the map.** The venue is drawn behind the map while the buyer
+  looks at it, and again when they come back to the app.
+- **A Season or a run opens with the seat card of any event:** the view from the seat, the
+  price for the dates chosen, the ticket types and seats together. The dates open in the
+  card, and a press on one leaves it out.
+- **A very large hall opens sooner in a Season or a run.**
 
 **Fixed**
 
@@ -43,6 +51,12 @@
   0.82 on. It is one layer over the map now, where it was twelve.
 - **The cart's number never stays half grown.** It could when two seats were added
   right after each other.
+- **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
+  and its picture stays until 3D stands.
+- **A Season lists only the ticket types it sells.** The others stood there without a use.
+- **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
+  had when other seats are taken instead.
+- **A curved block carries its name in its middle.**
 
 ## 0.10.0
 
