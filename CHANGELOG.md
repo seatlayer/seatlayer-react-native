@@ -19,6 +19,8 @@
 
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The test badge never runs into the Map | 3D control.** On a very narrow phone with
+  large text it goes under the control.
 - **No wheelchair on the map of a venue without accessible seats.** The button
   opens only how the map is drawn there, and has two sliders for a mark now.
 - **The form for a suite reaches the edges of the screen on Android.** A line of
