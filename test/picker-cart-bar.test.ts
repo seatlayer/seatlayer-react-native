@@ -79,6 +79,10 @@ describe('the phone cart row', () => {
     expect(seatLayerCartSeatsLine([seat('', 'A', '1'), seat('', 'A', '2')], 'Row')).toBe('Row A \u00b7 1, 2');
     expect(seatLayerCartSeatsLine([{ ...seat('Hall', '5', '1'), rowWord: 'Table' }, { ...seat('Hall', '5', '2'), rowWord: 'Table' }], 'Row'))
       .toBe('Hall \u00b7 Table 5 \u00b7 1, 2');
+    expect(seatLayerCartSeatsLine([{ ...seat('Hall', '5', '1'), rowWord: 'Table' }, { ...seat('Hall', '5', '2'), rowWord: 'Row' }]))
+      .toBe('Hall \u00b7 5-1, 5-2');
+    expect(seatLayerCartSeatsLine([{ ...seat('Hall', 'Table 5', '1'), rowWord: 'Table' }, { ...seat('Hall', 'Table 5', '2'), rowWord: 'Table' }]))
+      .toBe('Hall \u00b7 Table 5 \u00b7 1, 2');
     expect(seatLayerCartSeatsLine([seat('Stalls', 'A', '1'), seat('Dress Circle', 'C', '7')]))
       .toBe('Stalls A-1, Dress Circle C-7');
     expect(seatLayerCartSeatsLine([{ label: 'A-12' }, { label: 'A-13' }])).toBe('A-12, A-13');

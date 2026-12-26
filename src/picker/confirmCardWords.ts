@@ -1,7 +1,7 @@
 import type { SelectedSeat } from '../types';
 import {
   seatLayerPickerFactSeparator, seatLayerPickerSeatSectionId, seatLayerPickerTableCells,
-  seatLayerPickerWordInSentence, seatLayerTableName,
+  seatLayerRowWord, seatLayerTableName,
 } from './confirmCardIdentity';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 import type { SeatLayerPickerSuite } from './suites';
@@ -95,7 +95,7 @@ function seatTitle(scope: CardScope, seats: readonly [SelectedSeat, ...SelectedS
   if (row === '') return say('seatAlone', 'seatsAlone');
   // The sentence has the word for a row in it. A box, a bench or a chart's own
   // word stands in its place.
-  const word = seatLayerPickerWordInSentence(clean(seat.displayType) || clean(seat.rowType) || translate('rowWord'));
+  const word = seatLayerRowWord(seat, translate);
   const sentence = say('rowSeat', 'rowSeats', { row });
   if (sameName(word, translate('rowWord')) || sentence.toLocaleLowerCase().includes(word.toLocaleLowerCase())) return sentence;
   return say('placeSeat', 'placeSeats', { place: `${word} ${row}` });

@@ -6,7 +6,9 @@ import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a1
 import { seatLayerPickerBold } from './boldText';
 import type { SeatLayerTicketLine } from './cartLines';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
-import { seatLayerPickerWordInSentence, seatLayerTableName } from './confirmCardIdentity';
+import {
+  seatLayerNameWithWord, seatLayerPickerWordInSentence, seatLayerRowWord, seatLayerTableName,
+} from './confirmCardIdentity';
 import { seatLayerPickerLineEnd, seatLayerPickerLineInOrder, seatLayerPickerLineStart } from './drawnShape';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './models';
@@ -90,7 +92,9 @@ export function seatLayerCartFacts(
   } else {
     const row = normalizeSeatLayerPickerRowLabel(line.rowLabel, line.section, sectionId);
     if (row) {
-      facts.push({ value: row, word: clean(seat?.displayType) || clean(seat?.rowType) || inSentence('rowWord') });
+      const word = seatLayerRowWord({ objectType: item.objectType, ...seat }, translate);
+      const named = seatLayerNameWithWord(word, row);
+      facts.push({ value: named.slice(word.length + 1), word: named.slice(0, word.length) });
     }
     // A label that is not a seat number stands without the word for a seat, and
     // not at all where the card is named after it.

@@ -74,6 +74,8 @@
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
+- **A chair at a table that is sold seat by seat says "Table 5",** not "Row 5", in the cart
+  and on its card.
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
   swiped card came back for a moment before it was gone. The red under a swiped card has
   a bin.

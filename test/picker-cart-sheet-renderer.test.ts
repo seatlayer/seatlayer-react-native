@@ -489,6 +489,16 @@ describe('cart checkout renderer', () => {
       .toContain('$40');
   });
 
+  it('keeps a row and a table of the same number on cards of their own', async () => {
+    const runtime = setup();
+    runtime.snapshot.cartLines = ['seat', 'seat', 'table', 'table'].map((objectType, index) => ({
+      currency: 'USD', label: `H-${index}`, lineKey: `line-${index}`, objectId: `seat-${index}`, objectType,
+      quantity: 1, rowLabel: '5', seatNumber: String(index + 1), sectionLabel: 'Hall', unitPrice: 20,
+    }));
+    const renderer = await render(React.createElement(SeatLayerCartList));
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-row' })).toHaveLength(2);
+  });
+
   it('draws the seats of one row on one card and does not repeat the category on a seat', async () => {
     const runtime = setup();
     runtime.snapshot.categories = [{ key: 'guest', label: 'Guest tables', color: '#D45C87' }];
