@@ -365,8 +365,10 @@ The customization layers have distinct ownership:
   ready, so that it opens at once; `options.prepare3D: false` waits for the press
   and saves a download of about 330 kB for buyers who never open it.
   A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
-  `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
-  3D cannot be shown the map stays. `options.leaveSlow3D: true` takes a picker that
+  `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app.
+  `options.open3DFromSeats: 500` opens a chart left on Automatic in 3D from 500
+  seats on; it needs a page that names `first-view-by-size-v1`. Where 3D cannot be
+  shown the map stays. `options.leaveSlow3D: true` takes a picker that
   opened in 3D back to the map, with a message, on a device that draws 3D too
   slowly; it needs a page that names `leave-slow-3d-v1`.
   With a map page that names `seat-list-v1` the buyer can choose from a list too:
