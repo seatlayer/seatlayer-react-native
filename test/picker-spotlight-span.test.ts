@@ -71,7 +71,7 @@ describe('the layers of a wider light', () => {
 
   it('is the same where the light is one gradient', () => {
     expect(seatLayerPickerSpotlightGradient({ x: 100, y: 100 }, .4, 30))
-      .toBe('radial-gradient(circle 118px at 100px 100px, rgba(0, 0, 0, 0) 86px, rgba(0, 0, 0, 0.4) 118px)');
+      .toBe('radial-gradient(118px 118px at 100px 100px, rgba(0, 0, 0, 0) 86px, rgba(0, 0, 0, 0.4) 118px)');
   });
 });
 
