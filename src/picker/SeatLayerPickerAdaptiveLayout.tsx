@@ -385,7 +385,8 @@ export function SeatLayerPickerAdaptiveLayout({
   });
   useSeatLayerPickerSeatOverCard3D({
     controller: scope.controller, mapHeight, sessionId: scope.sessionId, sheet: cardBand,
-    seatId: venueMode ? suite?.seatId ?? cardSeatId : null,
+    // Not while the buyer looks from a seat; back in the venue it is told anew.
+    seatId: venueMode && snapshot.map.view3DTargetSeatId === undefined ? suite?.seatId ?? cardSeatId : null,
   });
   // Not before the snapshot, as for all that stands on the map. A host's own
   // controls stand where the host puts them.
