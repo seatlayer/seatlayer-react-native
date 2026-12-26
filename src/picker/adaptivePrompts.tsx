@@ -9,6 +9,7 @@ import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import type { SeatLayerPickerResolvedOptions } from './options';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
+import { SeatLayerPickerRefusalContext } from './refusedPresses';
 import { SeatLayerConfirmCard, type SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayerPickerDecisionPrompts';
 import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
@@ -16,6 +17,7 @@ import { useSeatLayerPickerSeatRemovalPrompt } from './seatRemovalPrompt';
 import type { SeatLayerPickerSafeAreaInsetInput } from './safeAreaInsets';
 import { useSeatLayerSuiteRequestLayout, type SeatLayerSuiteRequestLayout } from './suiteRequestLayout';
 import type { SeatLayerPickerSuiteRequest } from './suiteRequest';
+import type { SeatLayerToastRequest } from './toastQueue';
 
 /** Which question the ready-made picker asks now, and what asks it. */
 
@@ -36,6 +38,8 @@ export interface SeatLayerPickerAdaptivePromptsInput {
   readonly onConfirmOrigin: SeatLayerConfirmCardProps['onConfirmOrigin'];
   readonly onBandChange: (band: number) => void;
   readonly onSeatConfidence: SeatLayerConfirmCardProps['onSeatConfidence'];
+  /** Says why a press on the map was given back. */
+  readonly onRefused: (toast: SeatLayerToastRequest) => void;
 }
 
 export interface SeatLayerPickerAdaptiveQuestion { readonly key: string; readonly node: React.ReactNode }
@@ -154,7 +158,9 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
       ? part(builders, scope, 'tablePrompt', <SeatLayerPickerTablePrompt candidate={tableCandidate} safeAreaInsets={safeAreaInsets} onConfirm={() => scope.confirmPending()} onRemoved={cancelTable} onDismiss={cancelTable} />)
       : null;
   const placesActive = placesPart !== null && !tableEnded;
-  const cardPart = suiteCard !== undefined ? suiteCard.part : placesPart ?? (cardActive ? seatCard() : null);
+  const cardPart = suiteCard !== undefined ? suiteCard.part : placesPart !== null
+    ? <SeatLayerPickerRefusalContext.Provider value={input.onRefused}>{placesPart}</SeatLayerPickerRefusalContext.Provider>
+    : cardActive ? seatCard() : null;
   const cardKey = suiteCard !== undefined ? suiteCard.promptKey
     : gaActive ? `ga:${area?.areaId ?? ''}:${area?.clickEpoch ?? ''}`
       : tableKey ?? (seatActive ? `seat:${pendingKey ?? ''}` : `remove:${removalSeat?.label ?? ''}`);

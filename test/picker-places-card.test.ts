@@ -5,10 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', async () => (await import('./fixtures/wholePicker')).nativeDouble());
 vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicker')).webViewDouble(await import('react')));
 
+import type { ReactNode } from 'react';
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
 import { wholePickerCatalog, wholePickerTicket } from './fixtures/wholePicker';
-import { event, host, open, page, press, settle, shows, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
+import { again, event, host, open, page, press, settle, shows, stage, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
 
 useWholePickerStage();
 
@@ -86,6 +87,46 @@ describe('the card of a standing area', () => {
     await area({ available: 8, bookingMode: 'variable', maxOccupancy: 8, minOccupancy: 2 });
     await step('seatLayerPlacesMore');
     expect(card()).toMatchObject({ price: '€25 per guest', number: '3', detail: 'Choose between 2 and 8 guests.', answer: 'Book · €75' });
+  });
+
+  it.each([
+    ['is sold out', { available: 0 }, {}, 'Sold out'],
+    ['has no place for a wheelchair, with that filter on', { wheelchairAvailable: 0 },
+      { map: { buyerView: 'map', accessibilityFilter: ['wheelchair'] } }, 'Sold out'],
+    ['finds the order full', {}, { selection: { maxSelection: 2, seats: [] }, cart: { items: [], quantity: 2 } },
+      'You can select up to 2 tickets for this order.'],
+    ['is sold to more than the order takes', { available: 8, bookingMode: 'whole', maxOccupancy: 8 },
+      { selection: { maxSelection: 4, seats: [] } }, 'You can select up to 4 tickets for this order.'],
+    ['is pressed while the app has the hold', {},
+      { hold: { active: true, expiresAt: Date.UTC(2030, 0, 1), ownership: 'host' } }, 'Your seats are already held'],
+  ])('says so where the area %s, and gives the press back', async (_why, more, page, message) => {
+    for (const builders of [undefined, { generalAdmissionPrompt: ({ defaultChild }: { defaultChild: ReactNode }) => defaultChild }]) {
+      await open('phone', { page: { ...page, catalog: { ...wholePickerCatalog, gaAreas: [{ ...lawn, ...more }] } } }, builders);
+      await event('ga.click', { area: { id: 'lawn' } });
+      expect(says('seatlayer-picker-toast')).toBe(message);
+      await settle(400);
+      expect(all('seatLayerAreaCard')).toHaveLength(0);
+      expect(all('seatlayer-prompt-outside')).toHaveLength(0);
+      expect(stage.controller.getGACandidate()).toBeUndefined();
+      await again();
+    }
+  });
+
+  it('goes with a word when its area sells out before the answer', async () => {
+    await area();
+    await shows({ catalog: { ...wholePickerCatalog, gaAreas: [{ ...lawn, available: 0 }] } });
+    await settle(600);
+    expect(all('seatLayerAreaCard')).toHaveLength(0);
+    expect(says('seatlayer-picker-toast')).toBe('Sold out');
+  });
+
+  it('leaves the press to a part of the app that takes the place of the card', async () => {
+    await open('phone', { page: { catalog: { ...wholePickerCatalog, gaAreas: [{ ...lawn, available: 0 }] } } },
+      { generalAdmissionPrompt: () => null });
+    await event('ga.click', { area: { id: 'lawn' } });
+    await settle(400);
+    expect(all('seatlayer-picker-toast')).toHaveLength(0);
+    expect(stage.controller.getGACandidate()).toMatchObject({ areaId: 'lawn' });
   });
 
   it('is put away with its close button, and orders nothing', async () => {

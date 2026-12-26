@@ -323,7 +323,7 @@ export function SeatLayerPickerAdaptiveLayout({
   };
   const asked = useSeatLayerPickerAdaptivePrompts({
     area: gaClick, builders, onAction: confirmationAction, onBandChange: setCardReach,
-    onConfirmOrigin: (origin) => { flight.from(origin); },
+    onConfirmOrigin: (origin) => { flight.from(origin); }, onRefused: (toast) => { toasts.show(toast); },
     onSeatConfidence: onSeatConfidence as SeatLayerConfirmCardProps['onSeatConfidence'],
     options: plan.options, panoramaUp, removalSeat, safeAreaInsets: safeLayout.insets, scope, suiteAsked, venueMode, wide,
   });

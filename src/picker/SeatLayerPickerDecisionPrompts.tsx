@@ -25,6 +25,7 @@ import { SeatLayerPickerCardPlaceContext } from './confirmCardRoom';
 import { SeatLayerPickerPlacesCard } from './placesCard';
 import { seatLayerPickerCardVeil } from './SpotlightGlass';
 import { SeatLayerPickerPromptModal } from './promptModal';
+import { useSeatLayerPickerAreaRefusal } from './refusedPresses';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
   resolveSeatLayerPickerStyles,
@@ -373,8 +374,9 @@ function useCallbacks(callbacks: DecisionCallbacks): React.MutableRefObject<Deci
 
 /** Controller-store-backed GA prompt. It subscribes only to the typed GA candidate store. */
 export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): React.ReactElement | null {
-  const { scope, coordinator } = useCoordinator();
+  const { scope, coordinator, state } = useCoordinator();
   const click = useSyncExternalStore(scope.controller.subscribeGACandidate, scope.controller.getGACandidate, scope.controller.getGACandidate);
+  useSeatLayerPickerAreaRefusal(scope, click, state.inFlight ? 'answering' : state.error === undefined ? undefined : 'told');
   const callbacks = useCallbacks(Object.freeze({ dismiss: props.onDismiss, confirm: props.onConfirm }));
   const resolve = useMemo(() => (value: SeatLayerPickerScopeValue) => click ? createSeatLayerPickerGACandidate(decisionScope(value), click.clickEpoch, click.areaId) : undefined, [click]);
   const clear = useMemo(() => (candidate: SeatLayerPickerDecisionCandidate) => { if (candidate.clickEpoch !== undefined) candidate.controller.clearGACandidate(candidate.clickEpoch); }, []);

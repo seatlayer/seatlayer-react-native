@@ -78,6 +78,8 @@
   the page was still answering, and a card for standing tickets could go before its answer.
 - **A seat chosen after your app's checkout is added with the ticket type the buyer picked,**
   with a map page that names `cart-line-held-v1`. The choice was lost.
+- **A press on a standing area where no ticket can be had says why:** sold out, or the order
+  is full. Nothing happened.
 - **A chair at a table that is sold seat by seat says "Table 5",** not "Row 5", in the cart
   and on its card.
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
