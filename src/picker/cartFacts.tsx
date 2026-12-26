@@ -192,7 +192,7 @@ export function SeatLayerCartAmount({ lead = '', slot, text, theme }: Readonly<{
 }>): React.ReactElement {
   const amount = keptTogether(text);
   return (
-    <SeatLayerCartCellCrossFade style={{ flexShrink: 1 }} token={`${lead} ${text}`}>
+    <SeatLayerCartCellCrossFade atEnd style={{ flexShrink: 1 }} token={`${lead} ${text}`}>
       <Text
         accessible={false}
         maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}

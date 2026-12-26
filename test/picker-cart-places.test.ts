@@ -54,7 +54,7 @@ vi.mock('react-native', () => {
 
 import { SeatLayerCartPlaces } from '../src/picker/cartPlaces';
 import { SeatLayerCartPlaceView } from '../src/picker/cartPlace';
-import { SeatLayerCartSwipedAway, SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
+import { SeatLayerCartCellCrossFade, SeatLayerCartSwipedAway, SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
 import { seatLayerCartCards } from '../src/picker/cartRows';
 
 interface Seat { readonly section: string; readonly row: string; readonly seat: string; readonly held: boolean }
@@ -184,6 +184,31 @@ describe('the card of a row that gets fewer lines of chips', () => {
     const last = film.length;
     await show(card('1,2,4'), renderer);
     expect(film).toHaveLength(last);
+  });
+});
+
+describe('words that change in place', () => {
+  const cell = (token: string) =>
+    React.createElement(SeatLayerCartCellCrossFade, { children: React.createElement('Words' as never, { token }), token });
+  const words = (renderer: ReactTestRenderer) =>
+    renderer.root.findAllByType('Words' as never).map(({ props }) => props.token as string);
+  const inks = (renderer: ReactTestRenderer) =>
+    renderer.root.findAllByType('Animated.View' as never).map(({ props }) => (props.style.opacity as { now: number }).now);
+
+  it('stay until the new ones are there', async () => {
+    const renderer = await show(cell('3 tickets'));
+    expect(words(renderer)).toEqual(['3 tickets']);
+
+    await show(cell('2 tickets'), renderer);
+    expect(words(renderer)).toEqual(['2 tickets', '3 tickets']);
+    expect(inks(renderer)[0]).toBe(0);
+    // Another change of the page draws the cell again, and the fade goes on.
+    await show(cell('2 tickets'), renderer);
+    expect(film.every(({ stopped }) => !stopped)).toBe(true);
+
+    await finish();
+    expect(words(renderer)).toEqual(['2 tickets']);
+    expect(inks(renderer)).toEqual([1]);
   });
 });
 

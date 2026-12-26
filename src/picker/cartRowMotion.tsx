@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, I18nManager, PanResponder, View, type ViewStyle } from 'react-native';
 
 import { seatLayerCartSwipeCommits, seatLayerCartSwipeTravel } from './cartSwipe';
@@ -64,20 +64,33 @@ export function SeatLayerCartRowArrival(
  *
  * `103 · A · 9–10` becomes `103 · A · 10` when one seat of a run goes. The
  * address is the same ticket either way, so the cell swaps rather than the list
- * redrawing around it.
+ * redrawing around it. The old words fade out over the new ones: without them
+ * the cell was empty for a moment.
  */
-export function SeatLayerCartCellCrossFade(
-  { token, style, children }: Readonly<{ token: string; style?: ViewStyle; children: ReactNode }>,
-): React.ReactElement {
+export function SeatLayerCartCellCrossFade({ atEnd = false, children, style, token }: Readonly<{
+  /** Whether the words stand at the end of their line. */
+  atEnd?: boolean;
+  children: ReactNode;
+  style?: ViewStyle | undefined;
+  token: string;
+}>): React.ReactElement {
   const reducedMotion = useSeatLayerPickerReducedMotion();
   const opacity = useRef(new Animated.Value(1)).current;
   const previous = useRef(token);
-  // KEYED ON THE WORDS, AND ON NOTHING ELSE. It used to hold the drawn children
-  // in state and list them as a dependency, so every render of the cell re-ran
-  // the effect: a render that arrived mid-fade took the "same words" branch,
-  // the cleanup stopped the fade that was still running, and the cell stayed at
+  const width = useRef(0);
+  const drawn = useRef(children);
+  const [cell, setCell] = useState<Readonly<{ token: string; leaving: ReactNode; width: number }>>(
+    { leaving: null, token, width: 0 },
+  );
+  if (cell.token !== token) {
+    setCell({ leaving: reducedMotion ? null : drawn.current, token, width: width.current });
+  }
+  useEffect(() => { drawn.current = children; });
+  // KEYED ON THE WORDS, AND ON NOTHING ELSE. With the drawn children in its
+  // list every render of the cell re-ran the effect: a render that arrived
+  // mid-fade stopped the fade that was still running, and the cell stayed at
   // zero. The total line, which re-renders on its own swell, printed nothing.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previous.current === token) return undefined;
     previous.current = token;
     const motion = resolveSeatLayerPickerMotion('crossfade', reducedMotion, 'easeEnter');
@@ -95,12 +108,37 @@ export function SeatLayerCartCellCrossFade(
       toValue: 1,
       useNativeDriver: true,
     });
-    animation.start();
+    animation.start(({ finished }) => {
+      if (finished) setCell((last) => (last.token === token ? { ...last, leaving: null } : last));
+    });
     // A fade that is torn down owes the words their ink back: the value outlives
     // the effect, and a cell left at zero is a cell that says nothing.
     return () => { animation.stop(); opacity.setValue(1); };
   }, [opacity, reducedMotion, token]);
-  return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>;
+  return (
+    <View onLayout={(event) => { width.current = event.nativeEvent.layout.width; }} style={style}>
+      <Animated.View style={{ opacity }}>{children}</Animated.View>
+      {cell.leaving === null ? null : (
+        <Animated.View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={{
+            opacity: opacity.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+            position: 'absolute',
+            top: 0,
+            // As wide as it was, and not a rounded part of a point less: no word
+            // is cut or goes to another line.
+            width: Math.ceil(cell.width) + 1,
+            ...(atEnd ? { end: 0 } : { start: 0 }),
+          }}
+          testID="seatlayer-cart-cell-leaving"
+        >
+          {cell.leaving}
+        </Animated.View>
+      )}
+    </View>
+  );
 }
 
 /** Tells the card in a swipe that it has been thrown out. */

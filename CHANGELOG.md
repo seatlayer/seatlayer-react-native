@@ -56,6 +56,8 @@
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
   swiped card came back for a moment before it was gone. The red under a swiped card has
   a bin.
+- **A number that changes in the cart leaves no empty place.** The old words were gone
+  before the new ones came. Now one fades into the other.
 
 ## 0.10.0
 
