@@ -128,7 +128,7 @@ export function SeatLayerCartText({ facts = [], name = '', nodeID, offer, plain 
   /** The place, or nothing for a seat whose card has named it already. */
   name?: string;
   nodeID?: string;
-  /** The offer that sets the price: its mark stands after the name. */
+  /** The offer that sets the price: its mark stands after the name, or after the facts where there is none. */
   offer?: Readonly<SeatLayerPriceOffer> | null;
   /** Whether the words are in the ink too, as the heading of a row's card. */
   plain?: boolean;
@@ -145,6 +145,11 @@ export function SeatLayerCartText({ facts = [], name = '', nodeID, offer, plain 
   const order = seatLayerPickerLineInOrder(whole).slice(0, -whole.length);
   const said = (text: string, style: TextStyle | undefined) =>
     style === undefined ? text : <Text maxFontSizeMultiplier={clamp} style={style}>{text}</Text>;
+  const mark = offer?.name
+    ? <>{'\u00a0'}<View style={offerMarkRoom(clamp)}>
+      <SeatLayerOfferMark color={seatLayerOfferInk(theme)} earlyBird={offer.earlyBird} theme={theme} />
+    </View></>
+    : null;
   return (
     <SeatLayerCartCellCrossFade token={whole}>
       <Text
@@ -162,11 +167,7 @@ export function SeatLayerCartText({ facts = [], name = '', nodeID, offer, plain 
         testID={nodeID}
       >
         {order}{name === '' ? null : said(name, ink)}
-        {offer?.name
-          ? <>{'\u00a0'}<View style={offerMarkRoom(clamp)}>
-            <SeatLayerOfferMark color={seatLayerOfferInk(theme)} earlyBird={offer.earlyBird} theme={theme} />
-          </View></>
-          : null}
+        {name === '' ? null : mark}
         {facts.map((fact, index) => (
           <React.Fragment key={index}>
             {index === 0 && name === '' ? null : separator}
@@ -175,6 +176,7 @@ export function SeatLayerCartText({ facts = [], name = '', nodeID, offer, plain 
             {fact.value === '' ? null : said(fact.value, ink)}
           </React.Fragment>
         ))}
+        {name === '' ? mark : null}
       </Text>
     </SeatLayerCartCellCrossFade>
   );
