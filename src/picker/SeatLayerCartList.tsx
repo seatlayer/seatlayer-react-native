@@ -74,7 +74,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   }));
   const revision = useRef(-1);
   const seen = useRef(new Set<string>());
-  const places = useRef(new SeatLayerCartPlaces<SeatLayerCartTicket>(({ line }) => arrivalKey(line)));
+  // Another event starts without the cards that were closing.
+  const places = useMemo(
+    () => new SeatLayerCartPlaces<SeatLayerCartTicket>(({ line }) => arrivalKey(line)),
+    [scope.controller, scope.sessionId, scope.snapshot?.sessionId],
+  );
   const reducedMotion = useSeatLayerPickerReducedMotion();
   useLayoutEffect(() => {
     current.current = scope;
@@ -114,7 +118,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   const arrivals = lines.map(arrivalKey)
     .filter((key) => key.length > 0 && !seen.current.has(key));
   seen.current = new Set(lines.map(arrivalKey));
-  if (!lines.length) return null;
+  if (!lines.length) {
+    // A card that was closing is gone with the others, and must not come back with the next ticket.
+    places.of([], true);
+    return null;
+  }
   // §3.13.13 — the card keeps its × while the host owns the hold. Removing it
   // is refused by the runtime, and that refusal is what raises the notice: a
   // control the buyer can press and be told about beats one that has gone.
@@ -217,11 +225,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     cartCardText: styles.cartCardText,
   };
   const locateLabel = scope.strings.translate('viewFromHere');
-  const cards = places.current.of(
+  const cards = places.of(
     seatLayerCartCards(lines.map((line) => describeSeatLayerCartTicket(scope, line))), reducedMotion,
   );
   const closed = (key: string, ticket?: SeatLayerCartTicket) => {
-    places.current.closed(key, ticket);
+    places.closed(key, ticket);
     if (mounted.current) setVersion((value) => value + 1);
   };
   const isRemoving = ({ line }: SeatLayerCartTicket) => marks.current.isRemoving(line.item);
