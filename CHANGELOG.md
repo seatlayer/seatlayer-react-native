@@ -6,6 +6,8 @@
 
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The form for a suite reaches the edges of the screen on Android.** A line of
+  the page showed beside it and under it.
 
 ## 0.10.0
 
