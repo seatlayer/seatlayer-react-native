@@ -303,18 +303,17 @@ describe('cart checkout renderer', () => {
     expect(defaulted.root.findAllByProps({ testID: 'seatlayer-cart-checkout' })).toHaveLength(1);
   });
 
-  it('reports the whole collapsed block as the map\'s clearance, never a peek strip', async () => {
+  it('tells the map nothing of its height, closed or open', async () => {
     const runtime = setup();
-    const renderer = await render(React.createElement(SeatLayerCartSheet, {
-      expanded: false, onExpandedChanged: () => {}, onCheckout: () => {}, safeAreaBottomInset: 34,
-    }));
-    const panel = renderer.root.findAll((node) => typeof node.props.onLayout === 'function')[0]!;
-    await act(async () => { panel.props.onLayout({ nativeEvent: { layout: { height: 168 } } }); });
-    // Collapsed height is the height of the block it DRAWS — the handle, the
-    // capped cart and the whole foot — never a fixed peek.
-    expect(runtime.insets).toContainEqual({ bottom: 168 });
-    expect(runtime.insetLeases).toHaveLength(1);
-    expect(runtime.insetLeases[0]!.retired).toBe(false);
+    const sheet = (expanded: boolean) => React.createElement(SeatLayerCartSheet, {
+      expanded, onExpandedChanged: () => {}, onCheckout: () => {}, safeAreaBottomInset: 34,
+    });
+    const renderer = await render(sheet(false));
+    await act(async () => { renderer.update(sheet(true)); });
+    // The map ends where the sheet starts. Told of it as well, the map would
+    // clear the sheet twice and draw the venue small and high.
+    expect(runtime.insetLeases).toHaveLength(0);
+    expect(runtime.insets).toHaveLength(0);
   });
 
   it('draws no credit, whatever the branding says', async () => {

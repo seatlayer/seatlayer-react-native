@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const announced: string[] = [];
+/** Every height an animated value was put at. */
+const stood: number[] = [];
 vi.mock('react-native', () => {
   const still = { start: () => {}, stop: () => {} };
   return {
@@ -15,7 +17,7 @@ vi.mock('react-native', () => {
     ActivityIndicator: 'ActivityIndicator',
     Animated: {
       View: 'Animated.View', Text: 'Animated.Text',
-      Value: class { interpolate() { return 1; } setValue() {} stopAnimation() {} addListener() { return 1; } removeListener() {} },
+      Value: class { interpolate() { return 1; } setValue(value: number) { stood.push(value); } stopAnimation() {} addListener() { return 1; } removeListener() {} },
       delay: () => still, loop: () => still, sequence: () => still, spring: () => still, timing: () => still,
     },
     Easing: { bezier: () => 'easing', linear: 'linear', out: () => 'out', inOut: () => 'inOut', ease: 'ease', cubic: 'cubic' },
@@ -184,14 +186,14 @@ describe('a ticket offer on the phone', () => {
 
   it('makes the open sheet as much taller as the banner is, over a full list too', () => {
     const height = (banner: number): number => {
-      const set = vi.fn();
-      setup({ offer: earlyBird, ticket: true }, { claimViewportInsetBand: () => ({ set, remove: () => {} }) });
+      stood.length = 0;
+      setup({ offer: earlyBird, ticket: true });
       const tree = draw(sheet(true));
       const layout = (node: ReactTestInstance, tall: number) =>
         act(() => { node.props.onLayout({ nativeEvent: { layout: { height: tall } } }); });
       layout(room(tree), banner);
       layout(room(tree).parent!.findAll((node) => (node.type as unknown) === 'View' && node.props.onLayout !== undefined)[1]!, 900);
-      return set.mock.lastCall![0].bottom;
+      return Math.max(...stood);
     };
     expect(height(80) - height(0)).toBe(80);
   });

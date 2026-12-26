@@ -15,7 +15,6 @@ import {
   Text,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -102,6 +101,12 @@ export interface SeatLayerCartSheetProps {
     'continueButtonText' | 'errorContainer' | 'errorText'>;
   readonly safeAreaBottomInset?: number;
   readonly safeAreaInsets?: SeatLayerPickerSafeAreaInsetInput;
+  /**
+   * Whether the sheet keeps the phone's bottom strip clear under its row. The map
+   * ends where the sheet starts, so the sheet reports nothing of itself to the map.
+   * Where you draw it over your own map, claim its height with
+   * `claimViewportInsetBand` of `useSeatLayerPicker()`.
+   */
   readonly reserveBottomInset?: boolean;
   readonly cartList?: ReactNode;
   readonly bestSeats?: ReactNode;
@@ -276,22 +281,6 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
     },
   })).current;
 
-  // The map's clearance is the sheet: the whole collapsed block, and whatever
-  // the open one has lifted above it.
-  const [collapsedHeight, setCollapsedHeight] = useState(0);
-  const insetLease = useMemo(
-    () => reserve ? scope.claimViewportInsetBand('cart-sheet') : undefined,
-    [reserve, scope.claimViewportInsetBand, scope.controller, scope.sessionId],
-  );
-  useEffect(() => {
-    if (!insetLease) return;
-    insetLease.set({ bottom: collapsedHeight + (props.expanded ? detents.content : 0) });
-  }, [collapsedHeight, detents.content, insetLease, props.expanded, runtimeSession, scope.controller, scope.sessionId]);
-  useEffect(() => {
-    if (!insetLease) return undefined;
-    return () => insetLease.remove();
-  }, [insetLease]);
-
   const disclosure = useRef(new Animated.Value(props.expanded ? 1 : 0)).current;
   useEffect(() => {
     const motion = resolveSeatLayerPickerMotion('chevron', reducedMotion, props.expanded ? 'easeEnter' : 'easeExit');
@@ -351,9 +340,6 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
       <SeatLayerSheetFinderProvider onFindBestSeats={() => ask(true)}>
       <Animated.View style={[shrinks, { transform: [{ translateY: belowPeek }] }]}>
       <View
-        onLayout={(event: LayoutChangeEvent) => {
-          if (!props.expanded) setCollapsedHeight(event.nativeEvent.layout.height);
-        }}
         style={[{
           flexShrink: 1,
           // The picker's own ground, and one line over it. No shadow: an
