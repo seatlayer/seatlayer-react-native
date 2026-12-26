@@ -19,8 +19,11 @@ import { SeatLayerPickerUiGlyph } from './uiGlyph';
  *  - `forward` — the leaning figure reaching for the rim, on the map's own
  *    disc alone (Flutter `Icons.accessible_forward_rounded`).
  * A port that draws one mark in both places is wrong in one of them.
+ *
+ * The third, `options`, is two sliders: the map's disc in a venue without
+ * accessible seats, where all it opens is how the map is drawn.
  */
-export type SeatLayerPickerAccessIconVariant = 'iso' | 'forward';
+export type SeatLayerPickerAccessIconVariant = 'iso' | 'forward' | 'options';
 
 /** The grid the reference's glyphs are authored on; every number below is on it. */
 const grid = 24;
@@ -73,9 +76,21 @@ export function SeatLayerPickerAccessIcon({ color, size = 21, variant = 'iso' }:
             <View style={bar(4.6, 1.9, 10.9, 11.3)} />
           </>
         )
-        : (
-          <SeatLayerPickerUiGlyph color={color} name="accessForward" size={size} />
-        )}
+        : variant === 'options'
+          ? (
+            <>
+              {/* Two sliders, one pushed each way. */}
+              <View style={bar(10.6, 2.2, 1.8, 6.1)} />
+              <View style={ring(7.4, 2.2, 11.6, 3.5)} />
+              <View style={bar(4, 2.2, 18.2, 6.1)} />
+              <View style={bar(4, 2.2, 1.8, 15.7)} />
+              <View style={ring(7.4, 2.2, 5, 13.1)} />
+              <View style={bar(10.6, 2.2, 11.6, 15.7)} />
+            </>
+          )
+          : (
+            <SeatLayerPickerUiGlyph color={color} name="accessForward" size={size} />
+          )}
     </View>
   );
 }
