@@ -4,15 +4,19 @@ import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+const platform = vi.hoisted(() => ({ OS: 'ios', constants: {} as Record<string, unknown> }));
 vi.mock('react-native', () => ({
   AccessibilityInfo: { addEventListener: () => ({ remove: () => undefined }) },
+  Platform: platform,
   StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
   View: 'View',
 }));
 
 import {
   SpotlightGlass,
+  seatLayerPickerDrawsRoundGradient,
   seatLayerPickerSpotlightBlur,
+  seatLayerPickerSpotlightGradient,
   seatLayerPickerSpotlightLayers,
   seatLayerPickerSpotlightVeil,
   setSeatLayerPickerSpotlightBlur,
@@ -99,6 +103,42 @@ describe('§3.8.2 the hole', () => {
     expect(flat).toHaveLength(1);
     expect(flat[0]).toMatchObject({ key: 'flat', opacity: veil });
     expect(seatLayerPickerSpotlightLayers({ x: Number.NaN, y: 4 }, veil)[0]?.key).toBe('flat');
+  });
+});
+
+describe('the hole as one gradient', () => {
+  const at = (major: number, minor: number) => ({ OS: 'android', constants: { reactNativeVersion: { major, minor, patch: 0 } } });
+
+  it('is drawn from React Native 0.82 on, and on the web', () => {
+    expect([at(0, 81), at(0, 82), at(0, 86), at(1, 0)].map(seatLayerPickerDrawsRoundGradient)).toEqual([false, true, true, true]);
+    expect(seatLayerPickerDrawsRoundGradient({ OS: 'web' })).toBe(true);
+    expect(seatLayerPickerDrawsRoundGradient({ OS: 'ios' })).toBe(false);
+  });
+
+  it('is clear at 56 px, whole by 88 px and round the seat’s own point', () => {
+    expect(seatLayerPickerSpotlightGradient({ x: 200.123, y: -4 }, .4))
+      .toBe('radial-gradient(circle 88px at 200.12px -4px, rgba(0, 0, 0, 0) 56px, rgba(0, 0, 0, 0.4) 88px)');
+    expect(seatLayerPickerSpotlightGradient(undefined, .4)).toBeUndefined();
+    expect(seatLayerPickerSpotlightGradient({ x: Number.NaN, y: 4 }, .4)).toBeUndefined();
+  });
+
+  it('is one layer over the whole map, and the flat wash without a point', () => {
+    platform.constants = at(0, 86).constants;
+    try {
+      const lit = render(React.createElement(SpotlightGlass, { visible: true, screenPoint: { x: 100, y: 100 } }));
+      const [, ...drawn] = lit.root.findAllByType('View' as never);
+      expect(drawn).toHaveLength(1);
+      expect(drawn[0]?.props.pointerEvents).toBe('none');
+      expect(Object.assign({}, ...drawn[0]!.props.style)).toMatchObject({
+        position: 'absolute',
+        experimental_backgroundImage: seatLayerPickerSpotlightGradient({ x: 100, y: 100 }, seatLayerPickerTokens.opacity.confirmScrimFlat),
+      });
+      const flat = render(React.createElement(SpotlightGlass, { visible: true }));
+      expect(flat.root.findAllByType('View' as never)[1]?.props.style.backgroundColor)
+        .toBe(seatLayerPickerColorAlpha('#000000', seatLayerPickerTokens.opacity.confirmScrimFlat));
+    } finally {
+      platform.constants = {};
+    }
   });
 });
 

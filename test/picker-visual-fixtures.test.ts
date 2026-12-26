@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator', Image: 'Image', Keyboard: { addListener: () => ({ remove: () => undefined }), dismiss: () => undefined }, KeyboardAvoidingView: 'KeyboardAvoidingView',
-  Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', StatusBar: 'StatusBar', Text: 'Text', TextInput: 'TextInput', View: 'View',
+  Modal: 'Modal', Platform: { OS: 'ios' }, Pressable: 'Pressable', ScrollView: 'ScrollView', StatusBar: 'StatusBar', Text: 'Text', TextInput: 'TextInput', View: 'View',
   Animated: {
     View: 'AnimatedView',
     Text: 'AnimatedText',

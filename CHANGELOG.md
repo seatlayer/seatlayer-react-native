@@ -19,6 +19,8 @@
 - **"Back to venue" takes one press while a seat card is up,** and the card stays.
   The first press closed the card and gave the seat back.
 - **A lost connection is told in 3D too.** The message stood over the flat map only.
+- **The light on the pressed seat has a soft edge without rings,** from React Native
+  0.82 on. It is one layer over the map now, where it was twelve.
 
 ## 0.10.0
 

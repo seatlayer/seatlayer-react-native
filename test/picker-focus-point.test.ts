@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
   AccessibilityInfo: { addEventListener: () => ({ remove: () => undefined }) },
+  Platform: { OS: 'ios' },
   StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute' } },
   View: 'View',
 }));
