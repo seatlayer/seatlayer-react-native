@@ -366,7 +366,9 @@ The customization layers have distinct ownership:
   and saves a download of about 330 kB for buyers who never open it.
   A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
   `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
-  3D cannot be shown the map stays.
+  3D cannot be shown the map stays. `options.leaveSlow3D: true` takes a picker that
+  opened in 3D back to the map, with a message, on a device that draws 3D too
+  slowly; it needs a page that names `leave-slow-3d-v1`.
   With a map page that names `seat-list-v1` the buyer can choose from a list too:
   the sections, the rows of the one that is open, and a button for every free seat.
   It is a third part of `Map | 3D`; `setBuyerView('list')` opens it from a button of
@@ -486,6 +488,11 @@ await controller.markBooked({ holdId: handoff.holdId });
 ```
 
 It answers false, and changes nothing, for another hold or no hold.
+
+**Only some seats.** `selectableObjects: ['A-1', 'A-2']` in the configuration lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
 
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.

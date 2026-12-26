@@ -25,6 +25,12 @@ export interface SeatLayerConfiguration {
   maxSelection?: number;
   selectedObjects?: string[];
   selectableObjects?: string[] | null;
+  /**
+   * Whether the free seats left out of `selectableObjects` show as unavailable.
+   * They look free otherwise, and a press on one does nothing. Default false.
+   * Needs a page that names `unselectable-unavailable-v1`.
+   */
+  unselectableAsUnavailable?: boolean;
   numberOfPlacesToSelect?: number;
   selectionValidators?: SelectionValidator[];
   /** BCP 47 UI locale. Built-in bundles currently include en, es, de and fr. */

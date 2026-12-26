@@ -58,6 +58,7 @@ export function seatLayerEventInit(
     maxSelection: configuration.maxSelection,
     selectedObjects: configuration.selectedObjects,
     selectableObjects: configuration.selectableObjects,
+    unselectableAsUnavailable: configuration.unselectableAsUnavailable,
     numberOfPlacesToSelect: configuration.numberOfPlacesToSelect,
     selectionValidators: configuration.selectionValidators,
     locale: configuration.locale,

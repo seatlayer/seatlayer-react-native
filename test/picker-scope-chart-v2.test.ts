@@ -735,6 +735,9 @@ describe('scope ownership and renderer bridge', () => {
     source.selectionValidators[0]!.minimum = 4;
     expect(safe.messages?.title).toBe('before');
     expect(safe.selectionValidators?.[0]).toMatchObject({ minimum: 2 });
+    expect(safe).not.toHaveProperty('unselectableAsUnavailable');
+    expect(freezeSeatLayerPickerConfiguration({ event: 'event', unselectableAsUnavailable: true }))
+      .toMatchObject({ unselectableAsUnavailable: true });
     const sparse = [{ type: 'consecutiveSeats' }];
     delete sparse[0];
     expect(() => freezeSeatLayerPickerConfiguration({ event: 'event', selectionValidators: sparse as never })).toThrow(/dense/);
