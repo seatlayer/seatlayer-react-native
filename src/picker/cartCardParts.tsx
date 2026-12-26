@@ -32,13 +32,43 @@ export interface SeatLayerCartCardSlots {
  * The box of a cart card. Inventory the server has already set aside has a wash
  * of the accent and a warmer edge.
  */
-export function seatLayerCartCardBox(theme: Theme, held: boolean): ViewStyle {
+export function seatLayerCartCardBox(theme: Theme, held: boolean, dashed = false): ViewStyle {
   return {
     backgroundColor: held ? seatLayerPickerColorAlpha(theme.colors.accent, .07) : theme.colors.surface,
     borderColor: held ? seatLayerPickerColorAlpha(theme.colors.accent, .45) : theme.colors.divider,
     borderRadius: size.cartCardRadius,
     borderWidth: seatLayerPickerLineWidth,
+    ...(dashed ? seatLayerCartDashed(theme) : {}),
   };
+}
+
+/** The outline of a ticket that nobody keeps for the buyer yet. */
+export const seatLayerCartDashed = (theme: Theme): ViewStyle => ({
+  borderColor: theme.colors.mutedText,
+  borderStyle: 'dashed',
+});
+
+/**
+ * The hairline over a seat in its row's list, dashed where nobody keeps the seat
+ * yet. One side of a box can't be dashed on iOS, so it is the upper edge of a
+ * whole box.
+ */
+export function SeatLayerCartHairline({ dashed, theme }: Readonly<{ dashed: boolean; theme: Theme }>): React.ReactElement {
+  return (
+    <View
+      style={{
+        backgroundColor: dashed ? undefined : theme.colors.divider,
+        height: seatLayerPickerLineWidth,
+        marginEnd: size.cartCardPadX,
+        overflow: 'hidden',
+      }}
+      testID={dashed ? 'seatlayer-cart-seat-line-dashed' : 'seatlayer-cart-seat-line'}
+    >
+      {dashed
+        ? <View style={{ borderWidth: seatLayerPickerLineWidth, height: 3 * seatLayerPickerLineWidth, ...seatLayerCartDashed(theme) }} />
+        : null}
+    </View>
+  );
 }
 
 /**

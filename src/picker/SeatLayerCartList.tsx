@@ -253,6 +253,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
           removing={removing}
           slots={cardSlots}
           theme={theme}
+          unheld={ticket.unheld}
         />
       </SeatLayerCartSwipeToRemove>
     ));

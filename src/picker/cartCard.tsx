@@ -43,6 +43,8 @@ export interface SeatLayerCartCardProps {
   readonly categoryColor: string;
   /** Inventory the server has already set aside: a wash, a warmer edge, a lock. */
   readonly held: boolean;
+  /** Chosen after the hold that is running: a dashed edge. */
+  readonly unheld?: boolean;
   /** Asked for, not yet answered: drawn at `opacity.removing` and inert. */
   readonly removing: boolean;
   readonly notes: readonly SeatLayerPickerSeatNote[];
@@ -78,7 +80,7 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
       accessible={false}
       testID={props.removing ? 'seatlayer-cart-card-removing' : 'seatlayer-cart-card'}
       style={[{
-        ...seatLayerCartCardBox(theme, props.held),
+        ...seatLayerCartCardBox(theme, props.held, props.unheld),
         // At least the minimum, with the words in the middle of it.
         justifyContent: 'center',
         // §4.10 — a card is `base × the sheet's clamped scale`.

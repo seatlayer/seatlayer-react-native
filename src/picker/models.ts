@@ -142,6 +142,13 @@ export interface SeatLayerPickerCartLine {
   readonly suiteId?: string;
   /** The suite's name and its number of seats, also on a handoff's lines. */
   readonly suite?: Readonly<SeatSuite>;
+  /**
+   * While a hold runs, whether this line is on it. A seat the buyer chose since
+   * is not, and nobody keeps it for them until the next hold. Absent without a
+   * hold, and with a map page that does not name `cart-line-held-v1`: every
+   * line counts as held there.
+   */
+  readonly held?: boolean;
 }
 
 export interface SeatLayerPickerCheckoutHandoff {

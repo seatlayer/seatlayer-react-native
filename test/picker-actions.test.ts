@@ -124,6 +124,16 @@ describe('picker profile and action guards', () => {
       tiers: [],
     });
   });
+  it('says which cart lines are on the hold, and nothing where the page does not', async () => {
+    const { decodeSeatLayerPickerSnapshot } = await import('../src/picker/decode');
+    const snapshot = decodeSeatLayerPickerSnapshot({
+      schema: 'seatlayer.picker.snapshot/1', sessionId: 's', revision: 1,
+      event: { key: 'ev', currency: 'USD' }, branding: {}, catalog: {}, map: {}, access: {},
+      selection: { seats: [] }, hold: { active: true, ownership: 'picker' },
+      cart: { items: [{ label: 'A-1', held: true }, { label: 'A-2', held: false }, { label: 'A-3' }] },
+    });
+    expect(snapshot?.cartLines.map((line) => line.held)).toEqual([true, false, undefined]);
+  });
   it('freezes a cloned picker config', () => {
     const config = { enable3D: false, nested: { value: 'before' } };
     const profile = pickerBridgeProfile({ config });
