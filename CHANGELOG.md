@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Added**
+
+- **`<SeatLayerPickerPrewarm />` prepares the picker on the screen before it.** It
+  starts the web engine and loads the map's files where the picker finds them.
+  `SeatLayerRuntimePrewarm` stays, and warms only the connection.
+
 **Fixed**
 
 - **A message on a phone's map stands over the level button.** It covered the

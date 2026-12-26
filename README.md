@@ -822,9 +822,26 @@ never placed in a page URL, a React key or an event payload.
 Your code never touches the map directly. It works through a typed TypeScript
 controller whose contract matches the Web, iOS and Flutter SDKs: every command gets one answer, or a timeout error after 15 seconds (45 seconds for a command that can place a hold).
 
-**Prepare the picker in advance (optional).** `SeatLayerRuntimePrewarm` fetches
-the venue map files before the picker opens. The result expires after a short
-time and is dropped under memory pressure.
+**Prepare the picker in advance (optional).** Render `<SeatLayerPickerPrewarm />`
+on the screen before the picker, anywhere in it:
+
+```tsx
+import { SeatLayerPickerPrewarm } from '@seatlayer/react-native';
+
+function EventScreen() {
+  return (
+    <View>
+      {/* … the event … */}
+      <SeatLayerPickerPrewarm />
+    </View>
+  );
+}
+```
+
+It takes no room and shows nothing. It starts the system's web engine and loads the
+venue map's files into its cache, so the picker opens without waiting for them. It
+hears nothing about the event or the buyer, and its web view is gone two seconds
+after the page has come.
 
 ## Commands
 

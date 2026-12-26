@@ -284,6 +284,7 @@ export {
   type SeatLayerPickerPrewarmOptions,
   type SeatLayerPickerWarmPage,
 } from './picker/prewarm';
+export { SeatLayerPickerPrewarm } from './picker/SeatLayerPickerPrewarm';
 export {
   reduceSeatLayerPickerReveal,
   seatLayerPickerAwaitingFraming,

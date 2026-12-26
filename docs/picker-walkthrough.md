@@ -22,7 +22,7 @@ runtime can draw the venue's own blocks before its map is built, the silhouette
 gives way to them; `builders.loading` puts a picture of your own there instead.
 
 A host that knows the picker is coming can warm the runtime page from the
-screen before with `SeatLayerRuntimePrewarm`; a picker that finds nothing warm
+screen before with `<SeatLayerPickerPrewarm />`; a picker that finds nothing warm
 starts cold with no other difference.
 
 Set `eventName` to name the event in the header before the runtime reports it,
