@@ -108,6 +108,13 @@ export interface SeatLayerPickerBehaviorOptions {
    * `first-view-v1`, or for `list` without `first-view-list-v1`.
    */
   readonly initialBuyerView?: SeatLayerInitialBuyerView;
+  /**
+   * From how many seats on a chart opens in 3D whose author left "Opens in" on
+   * Automatic. Standing places are not counted. Left out, such a chart opens in
+   * the map. It decides only while `initialBuyerView` is `'chart'`. Needs a page
+   * that names `first-view-by-size-v1`; an older one opens the map.
+   */
+  readonly open3DFromSeats?: number;
   readonly enableSeatView?: boolean;
   readonly holdTtlMs?: number;
   readonly initialHoldId?: string;
@@ -225,6 +232,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly holdTtlMs?: number;
   readonly initialHoldId?: string;
   readonly max3DSeats?: number;
+  readonly open3DFromSeats?: number;
   readonly enable3DCrowd: boolean;
   readonly prepare3D: boolean;
   readonly leaveSlow3D: boolean;
@@ -256,6 +264,7 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly initialBuyerView?: SeatLayerInitialBuyerView;
   readonly enableSeatView: boolean;
   readonly max3DSeats?: number;
+  readonly open3DFromSeats?: number;
   readonly enable3DCrowd?: false;
   readonly prepare3D?: true;
   readonly leaveSlow3D?: true;
@@ -444,6 +453,7 @@ export function resolveSeatLayerPickerOptions(
     holdTtlMs: validDuration(ownData(input, 'holdTtlMs')),
     initialHoldId: validInitialHold(ownData(input, 'initialHoldId')),
     max3DSeats: validSeatLimit(ownData(input, 'max3DSeats')),
+    open3DFromSeats: validSeatLimit(ownData(input, 'open3DFromSeats')),
     enable3DCrowd: booleanOr(ownData(input, 'enable3DCrowd'), true),
     prepare3D: booleanOr(ownData(input, 'prepare3D'), true),
     leaveSlow3D: booleanOr(ownData(input, 'leaveSlow3D'), false),
@@ -493,6 +503,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
       ? { initialBuyerView: resolved.initialBuyerView } : {}),
     enableSeatView: resolved.enableSeatView,
     ...(resolved.max3DSeats === undefined ? {} : { max3DSeats: resolved.max3DSeats }),
+    ...(resolved.enable3D && resolved.open3DFromSeats !== undefined ? { open3DFromSeats: resolved.open3DFromSeats } : {}),
     ...(resolved.enable3DCrowd ? {} : { enable3DCrowd: false as const }),
     ...(resolved.enable3D && resolved.prepare3D ? { prepare3D: true as const } : {}),
     ...(resolved.enable3D && resolved.leaveSlow3D ? { leaveSlow3D: true as const } : {}),
