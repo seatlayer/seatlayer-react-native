@@ -123,6 +123,17 @@ export class BridgeClient {
     ).catch(() => {});
   }
 
+  /**
+   * Name the event to ask for while the page is still loading. It has no
+   * answer: whatever can't be prepared, the page asks for after `init`.
+   */
+  sendPrepare(payload: JsonValue): void {
+    if (this.closed) return;
+    Promise.resolve(
+      this.transport.send({ kind: 'cmd', type: 'page.prepare', payload }),
+    ).catch(() => {});
+  }
+
   ingest(envelope: Envelope): void {
     if (this.closed) return;
     switch (envelope.kind) {

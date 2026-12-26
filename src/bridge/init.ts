@@ -46,6 +46,22 @@ function firstView(config: JsonObject, info: BundleInfo): JsonObject {
   return rest;
 }
 
+/**
+ * What the page can ask for before `init`: the event of a public key. One
+ * opened with a buyer's own access has to wait for that.
+ */
+export function seatLayerEventPrepare(
+  configuration: SeatLayerSurfaceConfiguration | undefined,
+): JsonObject | undefined {
+  if (!configuration?.publicKey || !('event' in configuration)) return undefined;
+  if (configuration.buyerAccessToken !== undefined || configuration.buyerAccessTokenProvider !== undefined) return undefined;
+  return compactObject({
+    event: (configuration as SeatLayerConfiguration).event,
+    publicKey: configuration.publicKey,
+    apiBase: configuration.apiBase,
+  });
+}
+
 /** The event's `init`, for the raw chart or the native-chrome picker. */
 export function seatLayerEventInit(
   configuration: SeatLayerConfiguration,
