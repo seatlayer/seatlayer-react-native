@@ -26,7 +26,7 @@ function render(labelSize: number): ReactTestRenderer {
   let renderer!: ReactTestRenderer;
   act(() => {
     renderer = create(React.createElement(SeatLayerPickerViewModeControlView, {
-      buyerView: 'map', disabled: false, theme, slots: undefined,
+      buyerView: 'map', offers3D: true, offersList: true, disabled: false, theme, slots: undefined,
       strings: { translate: (key: string) => key } as never, target: 44, onPress: () => undefined,
     } as never));
   });
@@ -37,11 +37,11 @@ function labels(renderer: ReactTestRenderer) {
   return renderer.root.findAll((node) => (node.type as unknown) === 'Text');
 }
 
-describe('the Map and 3D words at a large text size', () => {
+describe('the words Map, 3D and List at a large text size', () => {
   it('stop growing when their line is as tall as the lit half', () => {
     const size = seatLayerPickerTokens.size.viewModeLabelFontSize;
     const found = labels(render(size));
-    expect(found).toHaveLength(2);
+    expect(found).toHaveLength(3);
     for (const label of found) {
       const limit = label.props.maxFontSizeMultiplier as number;
       expect(limit).toBe(seatLayerPickerViewModeLabelScaleClamp(size));

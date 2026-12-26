@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { seatLayerAllFloors, type SeatLayerPickerFloorInfo } from './models';
+import { seatLayerPickerLevelsOf } from './buyerViews';
 import { seatLayerPickerColorAlpha } from './colors';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
@@ -73,8 +74,8 @@ type MeasuredProps = SeatLayerFloorStripProps & Readonly<{
 export function SeatLayerMeasuredFloorStrip(props: MeasuredProps): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
   const snapshot = scope.snapshot;
-  const floors = snapshot?.map.floors ?? [];
-  // Drawn only on a multi-floor venue, and never in the immersive scene.
+  const floors = seatLayerPickerLevelsOf(snapshot?.map);
+  // Drawn only on a multi-floor venue, and never in the immersive scene or over the list.
   if (!snapshot || floors.length < 2 || snapshot.map.buyerView === 'venue3d') return null;
   return <FloorStripCurrent key={`${scope.sessionId}:${snapshot.sessionId}`} scope={scope} snapshotSession={snapshot.sessionId} floors={floors} props={props} />;
 }

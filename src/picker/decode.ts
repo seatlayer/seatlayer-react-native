@@ -543,7 +543,11 @@ export function decodeSeatLayerPickerSnapshot(
         'focusedSectionId',
         'floorMode',
         'floorLabelStyle',
+        'listSectionId',
       ]),
+      ...(asString(map?.view3dReturnsTo) === undefined
+        ? {}
+        : { view3DReturnsTo: asString(map?.view3dReturnsTo) }),
       ...(focusedSection === undefined ? {} : { focusedSection }),
       colorblindSafe: asBoolean(map?.colorblindSafe) ?? false,
       hideLimitedView: asBoolean(map?.hideLimitedView) ?? false,

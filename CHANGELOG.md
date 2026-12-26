@@ -7,11 +7,20 @@
 - **`<SeatLayerPickerPrewarm />` prepares the picker on the screen before it.** It
   starts the web engine and loads the map's files where the picker finds them.
   `SeatLayerRuntimePrewarm` stays, and warms only the connection.
+- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
+  control has a third part, List: the sections, the rows of the one that is open, and
+  a button for every free seat. It is for a buyer who knows the row already, and for
+  one who gets on better with a list than with a map. The seat card, the filters and
+  the cart are the ones of the map, and Back goes from the rows to the sections and on
+  to the map. Your own controls: `setBuyerView('list')`, `supportsSeatList`,
+  `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
 
 **Fixed**
 
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The test badge never runs into the Map | 3D control.** On a very narrow phone with
+  large text it goes under the control.
 - **No wheelchair on the map of a venue without accessible seats.** The button
   opens only how the map is drawn there, and has two sliders for a mark now.
 - **The form for a suite reaches the edges of the screen on Android.** A line of
@@ -22,6 +31,9 @@
   names `seat-over-card-3d-v1`. A seat low in the view was covered by its own card.
   For a card of your own there is `seatOverCard3D()` with `supportsSeatOverCard3D`.
   It is so again when the buyer comes back from the view of a seat.
+- **Android's Back leaves 3D before it closes the picker.** It goes back as the button
+  in 3D does. It closes the view from a seat first, with a map page that has
+  `picker.closeSeatView`; `closeSeatView()` does so for a button of your own.
 - **"Back to venue" takes one press while a seat card is up,** and the card stays.
   The first press closed the card and gave the seat back.
 - **A lost connection is told in 3D too.** The message stood over the flat map only.

@@ -413,7 +413,7 @@ export function SeatLayerVenue3DChrome(props: SeatLayerVenue3DChromeProps): Reac
       backVisible={targeted}
       cardAsking={props.cardAsking}
       showSceneControls={showSceneControls}
-      backLabel={scope.strings.translate('backToVenue')}
+      backLabel={scope.strings.translate(snapshot?.map.view3DReturnsTo === 'list' ? 'back' : 'backToVenue')}
       bottomInset={bottomInset}
       caption={seatLayerVenue3DCaption(seats.target, sectionId, scope.strings.translate, scope.strings.translate('viewFromYourSeat'))}
       captionView={scope.strings.translate('viewFromYourSeat')}

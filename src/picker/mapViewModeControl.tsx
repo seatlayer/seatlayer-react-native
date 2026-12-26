@@ -8,12 +8,13 @@ import { sanitizeSeatLayerPickerStyle } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerBold } from './boldText';
 import { seatLayerPickerJoinedLetters } from './drawnShape';
+import type { SeatLayerPickerView } from './buyerViews';
 
 const segmentPaintHeight = seatLayerPickerTokens.size.viewModeButtonHeight;
-/** Air between the two halves, so the bed reads between them and not only around. */
+/** Air between the parts, so the bed reads between them and not only around. */
 const segmentGap = 2;
 /**
- * The bed the two halves stand ON, all round (`picker_map_controls.dart`:
+ * The bed the parts stand ON, all round (`picker_map_controls.dart`:
  * `padding: EdgeInsets.all(3)`). Without it the lit half is butted against the
  * track's own hairline, which then prints dark over the accent, and the whole
  * control comes out six points narrow.
@@ -26,7 +27,7 @@ const segmentBed = 3;
  */
 const trackLine = seatLayerPickerMapPlateLine;
 /**
- * The air the Map/3D control carries above its own track so that its press
+ * The air the Map / 3D / List control carries above its own track so that its press
  * target clears the touch floor. The anchor takes it back, or the track lands
  * a bed's depth below the line the test chip opposite it stands on.
  */
@@ -50,6 +51,8 @@ export const seatLayerPickerViewModeTrackInset =
 
 export function SeatLayerPickerViewModeControlView({
   buyerView,
+  offers3D,
+  offersList,
   disabled,
   style,
   theme,
@@ -59,18 +62,21 @@ export function SeatLayerPickerViewModeControlView({
   onPress,
   onLayout,
 }: {
-  readonly buyerView: 'map' | 'venue3d' | undefined;
+  readonly buyerView: SeatLayerPickerView | undefined;
+  /** 3D is there where the venue has it, and the list where the page does. */
+  readonly offers3D: boolean;
+  readonly offersList: boolean;
   readonly disabled: boolean;
   readonly style?: StyleProp<ViewStyle>;
   readonly theme: ReturnType<typeof useSeatLayerPickerScope>['resolvedTheme'];
   readonly slots: SeatLayerMapControlsProps['slots'];
   readonly strings: ReturnType<typeof useSeatLayerPickerScope>['strings'];
   readonly target: number;
-  readonly onPress: (view: 'map' | 'venue3d') => void;
+  readonly onPress: (view: SeatLayerPickerView) => void;
   readonly onLayout?: (width: number) => void;
 }): React.ReactElement {
-  // A track with the two halves INSIDE it. The bed is what tells a buyer the
-  // pair is one control: painted edge to edge, the lit half reads as a block
+  // A track with the parts INSIDE it. The bed is what tells a buyer that they
+  // are one control: painted edge to edge, the lit one reads as a block
   // butted against a button rather than as the thumb of a switch.
   const trackInset = seatLayerPickerViewModeTrackInset;
   const paintInset = (target - segmentPaintHeight) / 2;
@@ -78,8 +84,8 @@ export function SeatLayerPickerViewModeControlView({
   const segment = (
     label: string,
     spoken: string,
-    selected: boolean,
-    view: 'map' | 'venue3d',
+    view: SeatLayerPickerView,
+    selected = buyerView === view,
   ) => (
     <Pressable
       key={view}
@@ -131,8 +137,6 @@ export function SeatLayerPickerViewModeControlView({
       </Text>
     </Pressable>
   );
-  const mapSelected = buyerView === 'map';
-  const venueSelected = buyerView === 'venue3d';
   return (
     <View onLayout={(event: LayoutChangeEvent) => {
       const width = event.nativeEvent.layout.width;
@@ -159,15 +163,13 @@ export function SeatLayerPickerViewModeControlView({
         accessibilityLabel={strings.translate('venueView')}
         style={{ columnGap: segmentGap, flexDirection: 'row', height: target }}
       >
-        {segment(
-          strings.translate('mapView'), strings.translate('flat2dMap'), mapSelected, 'map',
-        )}
-        {segment(
-          strings.translate('venue3D'),
-          strings.translate('interactive3dVenueView'),
-          venueSelected,
-          'venue3d',
-        )}
+        {segment(strings.translate('mapView'), strings.translate('flat2dMap'), 'map')}
+        {offers3D
+          ? segment(strings.translate('venue3D'), strings.translate('interactive3dVenueView'), 'venue3d')
+          : null}
+        {offersList
+          ? segment(strings.translate('listView'), strings.translate('chooseFromList'), 'list')
+          : null}
       </View>
     </View>
   );

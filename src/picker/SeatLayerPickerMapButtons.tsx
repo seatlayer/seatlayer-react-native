@@ -11,6 +11,11 @@ import {
   SeatLayerPickerPlusIcon,
   SeatLayerPickerViewModeControlView,
 } from './SeatLayerMapControls';
+import {
+  seatLayerPickerViewOf,
+  seatLayerPickerViewsBesideTheMap,
+  type SeatLayerPickerView,
+} from './buyerViews';
 import { seatLayerPickerMapPlateMark } from './mapPlate';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, type SeatLayerPickerStyles } from './styles';
@@ -179,7 +184,7 @@ function StandaloneButton({
   >{actionIcon(scope, action, active ? seatLayerPickerMapPlateMark(theme) : theme.colors.text)}</SeatLayerMapControlButtonView>;
 }
 
-/** Map / real venue-3D segmented control for custom compositions. */
+/** Map, real venue 3D and the list of seats in one segmented control, for custom compositions. */
 export function SeatLayerPickerViewModeControl(
   props: SeatLayerPickerViewModeControlProps,
 ): React.ReactElement | null {
@@ -187,24 +192,29 @@ export function SeatLayerPickerViewModeControl(
   const requested = useRef<Readonly<{
     controller: SeatLayerPickerScopeValue['controller'];
     sessionId: number;
-    view: 'map' | 'venue3d';
+    view: SeatLayerPickerView;
   }> | undefined>(undefined);
   const [busy, run] = usePickerSingleFlight(scope.sessionId, scope.reportError, async () => {
     const request = requested.current;
     if (!request || request.controller !== scope.controller || request.sessionId !== scope.sessionId) return;
     const controller = scope.controller;
     const live = controller.getSnapshot();
-    const current = { ...scope, snapshot: live } as SeatLayerPickerScopeValue;
-    if (!live || !actionAvailable(current, 'toggleView') || live.map.buyerView === request.view) return;
+    const offered = seatLayerPickerViewsBesideTheMap(controller, live);
+    if (!live || live.map.buyerView === request.view ||
+      !(request.view === 'map' ? offered.venue3D || offered.list : request.view === 'list' ? offered.list : offered.venue3D)) return;
     await controller.setBuyerView(request.view);
   });
   const styles = useMemo(
     () => resolveSeatLayerPickerStyles(scope.styles, props.slots),
     [props.slots, scope.styles],
   );
-  if (!actionAvailable(scope, 'toggleView')) return null;
+  const views = seatLayerPickerViewsBesideTheMap(scope.controller, scope.snapshot);
+  const buyerView = seatLayerPickerViewOf(scope.snapshot);
+  if (buyerView === undefined || !views.venue3D && !views.list) return null;
   return <SeatLayerPickerViewModeControlView
-    buyerView={scope.snapshot?.map.buyerView === 'venue3d' ? 'venue3d' : 'map'}
+    buyerView={buyerView}
+    offers3D={views.venue3D}
+    offersList={views.list}
     disabled={scope.isBusy || busy}
     onLayout={props.onLayout}
     onPress={(view) => {

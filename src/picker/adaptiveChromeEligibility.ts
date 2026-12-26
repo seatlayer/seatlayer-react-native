@@ -1,3 +1,4 @@
+import { seatLayerPickerViewOf, seatLayerPickerViewsBesideTheMap } from './buyerViews';
 import type { SeatLayerPickerController } from './controller';
 import {
   seatLayerPanoramaHasContent,
@@ -25,10 +26,9 @@ export function resolveSeatLayerPickerAdaptiveChromeEligibility(
   const { controller, snapshot } = input;
   const buyerView = snapshot?.map.buyerView;
   const mapView = buyerView === 'map';
-  const validView = mapView || buyerView === 'venue3d';
   const nativeChrome = supportsSeatLayerPickerSurface(controller, ['native-chrome-contract-v1'], []);
-  const canSwitchView = validView && input.enable3D && input.map3D && snapshot?.capabilities.includes('venue3d') === true &&
-    supportsSeatLayerPickerSurface(controller, ['native-chrome-contract-v1', 'venue-3d-v1'], ['picker.setBuyerView']);
+  const views = seatLayerPickerViewsBesideTheMap(controller, snapshot, input.enable3D && input.map3D);
+  const canSwitchView = seatLayerPickerViewOf(snapshot) !== undefined && (views.venue3D || views.list);
   const canFit = mapView && input.fit &&
     supportsSeatLayerPickerSurface(controller, ['native-chrome-contract-v1', 'zoom'], ['picker.zoomToFit']);
   const canOverview = mapView && input.overview && input.hasFocusedSection &&

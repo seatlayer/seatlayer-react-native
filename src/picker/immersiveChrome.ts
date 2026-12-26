@@ -7,7 +7,7 @@ import { seatLayerPickerTokens } from './tokens.g';
 export type SeatLayerVenue3DAction = 'back' | 'previous' | 'next' | 'reset' | 'recentre';
 
 export type SeatLayerVenue3DActionPlan = Readonly<{
-  view: 'map' | 'venue3d';
+  view: 'map' | 'venue3d' | 'list';
   options?: Readonly<{ flyToSeatId?: string; resetView?: boolean }>;
 }>;
 
@@ -160,6 +160,7 @@ export function planSeatLayerVenue3DAction(
   if (snapshot?.map.buyerView !== 'venue3d') return undefined;
   const seats = seatLayerVenue3DNeighbours(snapshot);
   if (action === 'back') {
+    if (snapshot.map.view3DReturnsTo === 'list') return Object.freeze({ view: 'list' });
     return seatLayerVenue3DHasFocusedView(snapshot)
       ? Object.freeze({ view: 'venue3d', options: Object.freeze({ resetView: true }) })
       : Object.freeze({ view: 'map' });

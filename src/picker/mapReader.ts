@@ -50,8 +50,12 @@ export function useSeatLayerPickerMapReader(scope: SeatLayerPickerScopeValue): v
   }, [controller, isReady, on, session]);
 }
 
-/** Whether a screen reader goes into the map now: 3D and the view from a seat have no places in them. */
+/**
+ * Whether a screen reader goes into the page now. The list of seats always has its
+ * buttons; 3D and the view from a seat have no places in them.
+ */
 export function useSeatLayerPickerMapReadable(scope: SeatLayerPickerScopeValue, onMap: boolean): boolean {
   const store = storeOf(scope.controller);
-  return useSyncExternalStore(store.subscribe, store.get, store.get) && onMap;
+  const up = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return onMap && (up || scope.snapshot?.map.buyerView === 'list');
 }

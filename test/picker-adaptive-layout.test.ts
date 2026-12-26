@@ -90,7 +90,7 @@ function scope(overrides: Record<string, unknown> = {}): any {
   const lease = { set: vi.fn(), remove: vi.fn() };
   return {
     controller: {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     },
@@ -403,7 +403,7 @@ describe('adaptive picker composition', () => {
     const tableScope = scope({
       pendingSeat: { id: 'table-1' }, snapshot: tableSnapshot,
       controller: {
-        mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+        mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
         setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => tableSnapshot,
       },
@@ -455,7 +455,7 @@ describe('adaptive picker composition', () => {
     let listener: (() => void) | undefined;
     let candidate: Readonly<{ areaId: string; clickEpoch: number }> | undefined;
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: (next: () => void) => { listener = next; return () => { listener = undefined; }; },
       getSnapshot: () => undefined,
@@ -497,7 +497,7 @@ describe('adaptive picker composition', () => {
     const adapter = { play: vi.fn() };
     state.width = 320;
     state.scope = scope({ controller: {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => gaCandidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     } });
@@ -653,7 +653,7 @@ describe('adaptive picker composition', () => {
   function pendingTableScope(overrides: Record<string, unknown> = {}): any {
     const snapshot = { sessionId: 'runtime', revision: 2, hold: { active: false }, capabilities: [], categories: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' }, selection: [{ id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 }] };
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true, supportsPickerEvent: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => snapshot,
     };
@@ -702,7 +702,7 @@ describe('adaptive picker composition', () => {
   it('retires a null variable-table builder without exposing an invisible prompt', async () => {
     const snapshot = { sessionId: 'runtime', revision: 1, hold: { active: false }, capabilities: [], categories: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' }, selection: [{ id: 'table-1', label: 'Table 1', objectType: 'table', bookingMode: 'variable' }] };
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true, supportsPickerEvent: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => snapshot,
     };
@@ -875,7 +875,7 @@ describe('adaptive picker composition', () => {
       controller: {
         mapController: {
           isReady: true,
-          supportsPickerCapability: () => true,
+          supportsPickerCapability: (name: string) => name !== 'seat-list-v1',
           supportsPickerCommand: () => true,
           supportsPickerEvent: (name: string) => name === 'seatView.changed',
         },
@@ -918,7 +918,7 @@ describe('adaptive picker composition', () => {
     let activeCandidate: typeof candidate | undefined = candidate;
     let notifyCandidate: (() => void) | undefined;
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
       subscribeGACandidate: (listener: () => void) => { notifyCandidate = listener; return () => { notifyCandidate = undefined; }; }, getSnapshot: () => undefined,
     };
@@ -990,7 +990,7 @@ describe('adaptive picker composition', () => {
   it('restores interaction when an active runtime unmounts without replacement', async () => {
     const candidate = Object.freeze({ areaId: 'ga', clickEpoch: 3 });
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
@@ -1005,7 +1005,7 @@ describe('adaptive picker composition', () => {
   it('transfers a blocked interaction lease across a scope-session replacement without an unlock flash', async () => {
     const candidate = Object.freeze({ areaId: 'ga', clickEpoch: 7 });
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
@@ -1042,7 +1042,7 @@ describe('adaptive picker composition', () => {
     const floorBuilder = vi.fn();
     state.scope = scope({
       controller: {
-        mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: (name: string) => name !== 'picker.setFloor' },
+        mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: (name: string) => name !== 'picker.setFloor' },
         setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
       },
@@ -1098,7 +1098,7 @@ describe('adaptive picker composition', () => {
   it('uses normalized parent-safe geometry for the breakpoint and all modal surfaces', async () => {
     const candidate = Object.freeze({ areaId: 'standing', clickEpoch: 1 });
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
@@ -1135,7 +1135,7 @@ describe('adaptive picker composition', () => {
     const candidate = Object.freeze({ areaId: 'standing', clickEpoch: 1 });
     let activeCandidate: typeof candidate | undefined;
     const controller = {
-      mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
+      mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
@@ -1343,7 +1343,7 @@ describe('a seat asked about inside the 3D venue', () => {
     });
     const controller = {
       mapController: {
-        isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true, supportsPickerEvent: () => true,
+        isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true,
       },
       setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => state.scope.snapshot,

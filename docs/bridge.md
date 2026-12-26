@@ -104,6 +104,20 @@ without it the map opens. The page draws the map first and then opens 3D, so
 `snapshot.map.buyerView` says `"map"` until it does. Where 3D cannot be shown the
 map stays, with no error.
 
+### The seats as a list: `seat-list-v1`
+
+`picker.setBuyerView` takes `{ view: "list" }`: the sections, the rows of the one that
+is open, and a button for every free seat. The page draws it over the map.
+
+- `snapshot.map.buyerView` is `"list"` while it is up. The map under it rests at the
+  whole venue, so no section is focused and there is no step out.
+- `snapshot.map.listSectionId` is the section whose rows are open, where the list has
+  two steps. `picker.overview` goes back to the sections; `picker.setBuyerView` with
+  `"map"` leaves the list.
+- `snapshot.map.view3dReturnsTo` is `"list"` in 3D that was opened from a seat of the
+  list. Go back there instead of to the map.
+- `picker.setViewportInsets` keeps the list clear of what the app draws over the page.
+
 ### A ticket offer: `ticket-offer-v1`
 
 An offer sets prices for a time or for a number of tickets. The page reads it,

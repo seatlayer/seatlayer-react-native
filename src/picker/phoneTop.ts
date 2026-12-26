@@ -79,17 +79,21 @@ export function planSeatLayerPickerPhoneTop(input: Readonly<{
   const topRailHeight = input.backPillDrawn
     ? backTop + Math.max(size.minimumHitTarget, backHeight)
     : Math.max(topControlsHeight, input.floorStripVisible ? chipsEnd : 0);
-  // The badge shares the map's top line with the Map/3D control. The level
-  // chips, or the scene's way back, push it one line down.
+  // The badge shares the map's top line with the Map/3D control, or goes under it
+  // where the two are wider than the map. The level chips, or the scene's way back,
+  // push it one line down.
+  const tooWide = input.testBadgeVisible && input.viewModeVisible && input.mapWidth > 0 &&
+    input.badgeWidth !== undefined && input.viewModeWidth !== undefined &&
+    edge + input.badgeWidth + size.mapAnchorGap + input.viewModeWidth + edge > input.mapWidth;
   const badgeTop = input.badgeCleared
     ? backTop + backHeight + size.mapAnchorGap
     : input.floorStripVisible && !oneLine
       ? chipsEnd + size.mapAnchorGap
-      : seatLayerPickerMapControlsRailTop;
+      : tooWide ? lineBelow : seatLayerPickerMapControlsRailTop;
   // The status shares the badge's line, short of the Map/3D control where that
   // line is the control's too. Sideways, with the levels on the top line, it
   // goes under that line, and in the 3D scene under the way back to the venue.
-  const controlLine = !input.badgeCleared && (!input.floorStripVisible || oneLine);
+  const controlLine = !input.badgeCleared && !tooWide && (!input.floorStripVisible || oneLine);
   // On the badge's own line it is centred on the badge.
   const lineTop = oneLine
     ? lineBelow

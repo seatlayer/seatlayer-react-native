@@ -367,6 +367,10 @@ The customization layers have distinct ownership:
   A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
   `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
   3D cannot be shown the map stays.
+  With a map page that names `seat-list-v1` the buyer can choose from a list too:
+  the sections, the rows of the one that is open, and a button for every free seat.
+  It is a third part of `Map | 3D`; `setBuyerView('list')` opens it from a button of
+  your own.
   `options.suiteRequests: false` does not let buyers ask for a
   [suite sold on request](#suites-sold-on-request).
 - `themeMode` and `themeOptions` map app colours, typography, radii, logos, and
@@ -622,6 +626,8 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `setBlockedRegions(regions \| null)` | Reports where native chrome lies over the map, in the map's own pixels, so the runtime swallows a touch that starts inside one. |
 | `frameSeat(seatId, options)` | Pans (never zooms) so a seat rests in the band the reported insets leave clear. Answers `dy: 0` for a seat already in place, an unknown seat, insets that leave no band, or a stale gesture count. |
 | `openSeatView(seatId)` | Opens the view from a seat: the venue's 360° photograph, or the drawn preview. |
+| `closeSeatView()` | Closes it, where `supportsSeatViewClose`. On an older map page only the page's own button does. |
+| `setBuyerView(view)` | Shows `'map'`, `'venue3d'` where `supportsVenue3D`, or `'list'` where `supportsSeatList`. `snapshot.map.buyerView` says which is up. |
 | `seatStill(seatId, width?)` | That view as a still picture: a JPEG in a `data:` URI for an `<Image>`, or `null`. `supportsSeatStill` says whether the page draws one in 3D, `supportsSeatStillOnMap` whether it does on the map too. Nothing on the screen moves. `width` is 160 to 960; 720 without it. |
 | `focusAccessibilityFilter()` | Flies to the matches of the filter already on, leaving the filter alone. |
 | `focusNextAccessibleSection(types?)` | Steps to the next section holding a free matching space, in chart order, wrapping. `null` (nothing matches) is an answer; `undefined` means the runtime does not offer the tour. |

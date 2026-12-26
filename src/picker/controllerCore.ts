@@ -7,6 +7,7 @@ import type { SeatLayerConfiguration } from '../types';
 import type { SeatLayerPickerMapTheme, SeatLayerThemeMode } from './theme';
 import { decodeSeatLayerPickerCheckoutHandoff, decodeSeatLayerPickerSnapshot, decodeSeatLayerSeatView } from './decode';
 import { seatLayerAllFloors } from './models';
+import { seatLayerPickerViewCapability } from './surfaces';
 import { rememberSeatLayerPickerFailure } from './failureLog';
 import { refusedGAHold } from './generalAdmissionAmounts';
 import { sameSeatView } from './seat-view';
@@ -382,7 +383,7 @@ export class SeatLayerPickerControllerCore {
     };
     return this.guard(
       error,
-      () => this.optionalSurface('venue-3d-v1', 'picker.setBuyerView', payload),
+      () => this.optionalSurface(seatLayerPickerViewCapability(view, this.supportsVenue3D), 'picker.setBuyerView', payload),
     );
   }
   openSeatView(seatId: string): Promise<SeatLayerPickerSnapshot | undefined> {

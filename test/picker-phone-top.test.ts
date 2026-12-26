@@ -44,6 +44,18 @@ describe('the top of a phone map with level chips', () => {
   });
 });
 
+describe('the test badge beside Map / 3D / List', () => {
+  const plan = (badgeWidth: number) => planSeatLayerPickerPhoneTop({
+    ...phone, badgeWidth, floorStripVisible: false, floorWidth: undefined, mapWidth: 320, sideways: false, viewModeWidth: 160,
+  });
+
+  it('shares the line where both fit, and takes the line under it where not', () => {
+    // 12 + 124 + 12 + 160 + 12 = 320.
+    expect(plan(124)).toMatchObject({ badgeTop: 8, connection: { top: 8 } });
+    expect(plan(125)).toMatchObject({ badgeTop: 56, connection: { top: 51, end: 12 }, topHeight: 82 });
+  });
+});
+
 describe('the way back of the 3D scene beside Map / 3D', () => {
   const scene = {
     ...phone, backPillDrawn: true, badgeCleared: true, floorStripVisible: false, floorWidth: undefined,
