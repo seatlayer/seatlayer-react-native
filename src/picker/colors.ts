@@ -42,6 +42,9 @@ function opacity(value: unknown): number {
     : 1;
 }
 
+/** Over the page behind a sheet or a form. Black in light and dark: the page steps back in both. */
+export const seatLayerPickerVeil = 'rgba(0, 0, 0, 0.45)';
+
 /**
  * `color` AT `value`, not `color` scaled BY it.
  *

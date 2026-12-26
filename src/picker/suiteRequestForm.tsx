@@ -7,7 +7,7 @@ import {
 import { seatLayerPickerFocusOn } from './a11y';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { SeatLayerPickerCardScroll, type SeatLayerPickerCardMeasures } from './cardScroll';
-import { seatLayerPickerColorAlpha } from './colors';
+import { seatLayerPickerColorAlpha, seatLayerPickerVeil } from './colors';
 import { seatLayerPickerMarkContrast, seatLayerPickerReadableAccent } from './confirmCardIdentity';
 import { seatLayerPickerLineStart, seatLayerPickerScreenSides } from './drawnShape';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -86,7 +86,7 @@ export function SeatLayerSuiteFormModal({ request, safeAreaInsets, slots, state,
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onPress={leave}
-        style={[StyleSheet.absoluteFill, { backgroundColor: seatLayerPickerColorAlpha(colors.text, .45) }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: seatLayerPickerVeil }]}
         testID="seatLayerSuiteFormBeside"
       />
       {/* It fills the modal's window, so it lifts the form over the keyboard
@@ -116,6 +116,14 @@ export function SeatLayerSuiteFormModal({ request, safeAreaInsets, slots, state,
               }]}
               testID={dialog ? 'seatLayerSuiteFormDialog' : 'seatLayerSuiteFormSheet'}
             >
+              {/* Android draws the ground of a view with a border and round corners a
+                  pixel short of every edge. The sheet has a border at its head only, so
+                  the page showed at its sides and its foot. */}
+              {dialog ? null : <View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { backgroundColor: colors.surface }]}
+                testID="seatLayerSuiteFormGround"
+              />}
               {dialog ? null : <Pressable
                 accessibilityLabel={state.answer.sent ? request.form.done : request.form.back}
                 accessibilityRole="button"

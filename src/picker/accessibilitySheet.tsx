@@ -6,7 +6,7 @@ import {
 
 import { SeatLayerPickerAccessIcon } from "./accessibilityIcon";
 import { SeatLayerPickerSeatIcon, seatLayerPickerHasSeatIcon } from "./seatIcons";
-import { seatLayerPickerColorAlpha } from "./colors";
+import { seatLayerPickerColorAlpha, seatLayerPickerVeil } from "./colors";
 import { seatLayerPickerTabletShortestSide } from "./options";
 import { SeatLayerPickerPromptModal } from "./promptModal";
 import { normalizeSeatLayerPickerSafeAreaInsets, type SeatLayerPickerSafeAreaInsets } from "./safeAreaInsets";
@@ -210,9 +210,7 @@ export function SeatLayerPickerAccessibilitySheet(
   return (
     <SeatLayerPickerPromptModal visible={props.visible}>
       <View
-        style={[styles.scrim, {
-          backgroundColor: seatLayerPickerColorAlpha(props.theme.colors.text, .45),
-        }]}
+        style={[styles.scrim, { backgroundColor: seatLayerPickerVeil }]}
       >
         <Pressable
           accessible={false}
