@@ -17,6 +17,11 @@
 - **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
   that names `first-view-list-v1`. An older page opens on the map.
 
+**Improved**
+
+- **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
+  event while it loads, not after it.
+
 **Fixed**
 
 - **A message on a phone's map stands over the level button.** It covered the
