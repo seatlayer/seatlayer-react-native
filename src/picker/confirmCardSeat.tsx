@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { SelectedSeat } from '../types';
+import { seatLayerPickerAnswerBegins } from './answersInFlight';
 import { invokeSeatLayerPickerCallback } from './callback';
 import { seatLayerPickerCategoryDot } from './chartColor';
 import { ConfidenceTeaser } from './confidenceTeaser';
@@ -128,8 +129,11 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
 
   const cardRef = React.useRef<View>(null);
   const primaryRef = React.useRef<View>(null);
+  // Pressed, and the place of the card is being measured: that is an answer already.
+  const pressed = React.useRef<(() => void) | undefined>(undefined);
+  React.useEffect(() => () => pressed.current?.(), []);
   const close = () => {
-    if (busy) return;
+    if (busy || pressed.current !== undefined) return;
     cue('cardCancelled');
     run('cancel');
   };
@@ -141,11 +145,15 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
     const card = cardRef.current;
     const flies = !remove && onConfirmOrigin !== undefined && seatLayerPickerConfirmMotionPlan(reducedMotion).flight;
     if (card === null || !flies) { run('confirm'); return; }
+    pressed.current?.();
+    pressed.current = seatLayerPickerAnswerBegins(scope.controller);
     card.measureInWindow((x, y, width, height) => {
       if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
         onConfirmOrigin(Object.freeze({ x: x + width / 2, y: y + height / 2 }));
       }
       run('confirm');
+      pressed.current?.();
+      pressed.current = undefined;
     });
   };
   useSeatLayerPickerOutsideAnswer(close);

@@ -1,3 +1,4 @@
+import { seatLayerPickerAnswerIsInFlight } from "./answersInFlight";
 import {
   cancelPending,
   completePendingCancel,
@@ -34,8 +35,9 @@ export class SeatLayerPickerPendingCancelCoordinator {
     private readonly state: SeatLayerPickerPendingCancelStateAccess,
   ) {}
 
+  /** Whether a seat is on its way out, or an answer about it on its way in. */
   get isInFlight(): boolean {
-    return this.inFlight;
+    return this.inFlight || seatLayerPickerAnswerIsInFlight(this.controller);
   }
 
   /** Retires late command completion when its scope starts a new session. */
@@ -44,7 +46,7 @@ export class SeatLayerPickerPendingCancelCoordinator {
   }
 
   async cancel(expected?: SeatLayerSelectedSeatLike): Promise<boolean> {
-    if (this.disposed || this.inFlight) return false;
+    if (this.disposed || this.isInFlight) return false;
     const result = cancelPending(this.state.getState(), expected);
     if (result.intent === null) return false;
 

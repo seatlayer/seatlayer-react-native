@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { SelectedSeat } from '../types';
+import { seatLayerPickerAnswerBegins } from './answersInFlight';
 import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
 import { seatLayerPickerConfirmMotionPlan } from './confirmCardMotion';
 import type { SeatLayerPickerController } from './controller';
@@ -168,6 +169,7 @@ function Session({ card, props, scope }: Readonly<{
   const [flightKey, setFlightKey] = useState<string | undefined>(undefined);
   const flightRef = useRef<Flight | undefined>(undefined);
   const waitForSeatViewRef = useRef<(() => void) | undefined>(undefined);
+  const answerIsBackRef = useRef<(() => void) | undefined>(undefined);
   const activeRef = useRef(false);
   const scopeRef = useRef(scope);
   const propsRef = useRef(props);
@@ -215,6 +217,7 @@ function Session({ card, props, scope }: Readonly<{
     return () => {
       activeRef.current = false;
       waitForSeatViewRef.current?.();
+      answerIsBackRef.current?.();
       // A buyer back from the seat finds the card as it was.
       if ((controller.getSeatView ?? noSeatView)() === undefined) coveredChoices.delete(controller);
       else coveredChoices.set(controller, choices.current);
@@ -236,6 +239,7 @@ function Session({ card, props, scope }: Readonly<{
     const flight = Object.freeze({ key: lease.key, token: Object.freeze({}) });
     flightRef.current = flight;
     setFlightKey(lease.key);
+    if (action === 'confirm') answerIsBackRef.current = seatLayerPickerAnswerBegins(controller);
     const task = (async () => {
       if (action === 'cancel') {
         if (await live.cancelPending() && mayComplete(activeRef, scopeRef.current, lease)) observe('cancel');
@@ -289,6 +293,7 @@ function Session({ card, props, scope }: Readonly<{
     })().catch((error) => reportCurrentError(activeRef, scopeRef.current, lease, error));
     void task.finally(() => {
       if (flightRef.current !== flight) return;
+      answerIsBackRef.current?.();
       flightRef.current = undefined;
       if (activeRef.current) setFlightKey((current) => current === lease.key ? undefined : current);
     });

@@ -101,8 +101,9 @@ function supports(
 function feature(snapshot: SeatLayerPickerSnapshot, name: string): boolean {
   return snapshot.capabilities.includes(name);
 }
+/** Whether the page takes a change now. A busy picker only waits with it, and a question stays up meanwhile. */
 function canMutate(scope: SeatLayerPickerDecisionScope, snapshot: SeatLayerPickerSnapshot): boolean {
-  return !scope.readOnly && !scope.isBusy && !(snapshot.hold.active && snapshot.hold.owner === 'host');
+  return !scope.readOnly && !(snapshot.hold.active && snapshot.hold.owner === 'host');
 }
 function current(scope: SeatLayerPickerDecisionScope, candidate: SeatLayerPickerDecisionCandidate): boolean {
   return scope.controller === candidate.controller && scope.sessionId === candidate.scopeSessionId &&
@@ -213,7 +214,7 @@ export function createSeatLayerPickerTableCandidate(
   epoch: number,
 ): SeatLayerPickerDecisionCandidate | undefined {
   const next = live(scope); const snapshot = next.snapshot; const seat = snapshot && selected(snapshot, seatId);
-  if (!snapshot || !positiveInteger(epoch) || !seatId || !canMutate(next, snapshot) ||
+  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot) ||
     !supports(next.controller, 'table-quantity-v1', 'picker.setTableQuantity') ||
     seat?.objectType !== 'table' || seat.bookingMode !== 'variable' || !seat.label) return undefined;
   return Object.freeze({ kind: 'table', id: seatId, epoch, controller: next.controller, scopeSessionId: next.sessionId, snapshotSessionId: snapshot.sessionId });
@@ -225,7 +226,7 @@ export function createSeatLayerPickerTierCandidate(
   epoch: number,
 ): SeatLayerPickerDecisionCandidate | undefined {
   const next = live(scope); const snapshot = next.snapshot; const seat = snapshot && selected(snapshot, seatId);
-  if (!snapshot || !positiveInteger(epoch) || !seatId || !canMutate(next, snapshot) ||
+  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot) ||
     !feature(snapshot, 'tiers') || !supports(next.controller, 'tiers', 'picker.setSeatTier') || !seat?.tiers?.length) return undefined;
   return Object.freeze({ kind: 'tier', id: seatId, epoch, controller: next.controller, scopeSessionId: next.sessionId, snapshotSessionId: snapshot.sessionId });
 }
