@@ -12,6 +12,9 @@
   the page showed beside it and under it.
 - **Dark colours: the page steps back behind the accessibility list and the form
   for a suite.** It got lighter.
+- **In 3D the pressed seat stays in view over its card,** with a map page that
+  names `seat-over-card-3d-v1`. A seat low in the view was covered by its own card.
+  For a card of your own there is `seatOverCard3D()` with `supportsSeatOverCard3D`.
 
 ## 0.10.0
 

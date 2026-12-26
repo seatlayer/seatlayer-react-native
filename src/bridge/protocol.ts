@@ -51,6 +51,8 @@ export const seatLayerSeatViewThumbnailCapability = 'seat-view-thumbnail-v1';
 export const seatLayerSetSelectionFocusCommand = 'picker.setSelectionFocus';
 export const seatLayerSetBlockedRegionsCommand = 'picker.setBlockedRegions';
 export const seatLayerFrameSeatCommand = 'picker.frameSeat';
+/** In 3D the same command takes `covered`: a seat pressed under the card comes out over it. */
+export const seatLayerSeatOverCard3DCapability = 'seat-over-card-3d-v1';
 
 /** Camera commands announced by `accessibility-focus-v1`. */
 export const seatLayerFocusAccessibilityFilterCommand = 'picker.focusAccessibilityFilter';

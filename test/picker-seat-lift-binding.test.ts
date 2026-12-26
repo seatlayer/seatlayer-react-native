@@ -3,7 +3,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { seatLayerPickerSheetLiftFraction } from '../src/picker/seatLift';
-import { useSeatLayerPickerSeatLiftBinding } from '../src/picker/seatLiftBinding';
+import { useSeatLayerPickerSeatLiftBinding, useSeatLayerPickerSeatOverCard3D } from '../src/picker/seatLiftBinding';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,5 +67,47 @@ describe('seat lift binding', () => {
 
     expect(renders - settled).toBeLessThanOrEqual(1);
     expect(frameSeat).not.toHaveBeenCalled();
+  });
+});
+
+describe('the seat over its card in 3D', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('tells the page what the card covers once it holds still, and again when it grows', async () => {
+    const seatOverCard3D = vi.fn(async () => undefined);
+    const page = { seatOverCard3D, supportsSeatOverCard3D: false };
+    const controller = page as never;
+    const gap = seatLayerPickerTokens.size.confirmCardSeatGap;
+    function Probe(props: { mapHeight: number; seatId: string | null; sheet: number }): null {
+      useSeatLayerPickerSeatOverCard3D({ controller, sessionId: 1, ...props });
+      return null;
+    }
+    let renderer!: ReactTestRenderer;
+    const show = async (seatId: string | null, sheet: number, mapHeight = 600) => {
+      await act(async () => {
+        const next = React.createElement(Probe, { mapHeight, seatId, sheet });
+        if (renderer) renderer.update(next); else renderer = create(next);
+      });
+    };
+    // An older page is asked nothing.
+    await show('A-1', 200);
+    await frames(5);
+    expect(seatOverCard3D).not.toHaveBeenCalled();
+    page.supportsSeatOverCard3D = true;
+    await show('A-1', 0);
+    await show('A-1', 200, 560);
+    await show('A-1', 240, 600);
+    await frames(5);
+    expect(seatOverCard3D.mock.calls).toEqual([['A-1', 240 + gap]]);
+    await show('A-1', 240);
+    await frames(5);
+    expect(seatOverCard3D).toHaveBeenCalledTimes(1);
+    await show('A-1', 380);
+    await frames(5);
+    expect(seatOverCard3D).toHaveBeenLastCalledWith('A-1', 380 + gap);
+    await show(null, 380);
+    await frames(5);
+    expect(seatOverCard3D).toHaveBeenCalledTimes(2);
   });
 });

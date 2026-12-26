@@ -27,7 +27,7 @@ import { SpotlightGlass } from './SpotlightGlass';
 import { seatLayerPickerSpotlightSpan } from './spotlightSpan';
 import { seatLayerPickerSeatsOfCard } from './seatConfirmationState';
 import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
-import { useSeatLayerPickerSeatLiftBinding } from './seatLiftBinding';
+import { useSeatLayerPickerSeatLiftBinding, useSeatLayerPickerSeatOverCard3D } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
 import { useSeatLayerPickerHoldLapseMessages } from './holdLapseMessages';
 import { SeatLayerHoldOwnershipNotice } from './SeatLayerHoldOwnershipNotice';
@@ -381,6 +381,10 @@ export function SeatLayerPickerAdaptiveLayout({
     sessionId: scope.sessionId,
     sheet: wide && suite === null ? 0 : cardBand,
     top: wide ? 0 : phoneBands.top,
+  });
+  useSeatLayerPickerSeatOverCard3D({
+    controller: scope.controller, mapHeight, sessionId: scope.sessionId, sheet: cardBand,
+    seatId: venueMode ? suite?.seatId ?? cardSeatId : null,
   });
   // Not before the snapshot, as for all that stands on the map. A host's own
   // controls stand where the host puts them.

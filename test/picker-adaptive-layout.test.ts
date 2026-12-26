@@ -1350,6 +1350,7 @@ describe('a seat asked about inside the 3D venue', () => {
       getSeatView: () => seatView, subscribeSeatView: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); },
       subscribeSeatRetap: (listener: (value: unknown) => void) => { retaps.add(listener); return () => retaps.delete(listener); },
       supportsFrameSeat: true, frameSeat: vi.fn((..._sent: unknown[]) => Promise.resolve({ dy: -80, gestures: 0 })),
+      seatOverCard3D: vi.fn((..._sent: unknown[]) => Promise.resolve()),
     };
     state.scope = scope({
       controller, pendingSeat: options.pending === false ? null : seat, snapshot: snapshotAt(options.view ?? 'venue3d'),
