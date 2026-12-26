@@ -15,6 +15,8 @@
 - **In 3D the pressed seat stays in view over its card,** with a map page that
   names `seat-over-card-3d-v1`. A seat low in the view was covered by its own card.
   For a card of your own there is `seatOverCard3D()` with `supportsSeatOverCard3D`.
+- **"Back to venue" takes one press while a seat card is up,** and the card stays.
+  The first press closed the card and gave the seat back.
 
 ## 0.10.0
 

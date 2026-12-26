@@ -90,7 +90,7 @@ export async function press(label: string): Promise<void> {
 
 export async function mount(layout: Layout, element: React.ReactElement): Promise<void> {
   wholePicker.window = layouts[layout];
-  await act(async () => { tree = create(element); });
+  await act(async () => { tree = create(element, { createNodeMock: () => wholePicker.node }); });
   await settle(1);
 }
 

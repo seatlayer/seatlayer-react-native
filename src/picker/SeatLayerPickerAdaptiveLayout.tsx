@@ -72,6 +72,7 @@ import { SeatLayerPickerEmptyView, SeatLayerPickerErrorView, SeatLayerPickerLoad
 import { planSeatLayerPickerPhoneTop } from './phoneTop';
 import { SeatLayerPickerSystemStatusBar } from './systemStatusBar';
 import { SeatLayerVenue3DChrome } from './SeatLayerVenue3DChrome';
+import { SeatLayerPickerPressedThroughCardProvider } from './pressedThroughCard';
 import { SeatLayerVenue3DBackSizeContext } from './venue3DBackSize';
 import { seatLayerPickerColorAlpha } from './mapChromeTheme';
 import { renderSeatLayerPickerAdaptivePart as part } from './adaptiveParts';
@@ -632,7 +633,7 @@ export function SeatLayerPickerAdaptiveLayout({
   ]);
 
   return (
-    <SeatLayerCartLandingProvider landing={addLanding}>
+    <SeatLayerCartLandingProvider landing={addLanding}><SeatLayerPickerPressedThroughCardProvider>
     <View
       ref={rootRef}
       onLayout={onLayout}
@@ -724,6 +725,6 @@ export function SeatLayerPickerAdaptiveLayout({
       {flight.layer}
       </SeatLayerPickerStillSize>
     </View>
-    </SeatLayerCartLandingProvider>
+    </SeatLayerPickerPressedThroughCardProvider></SeatLayerCartLandingProvider>
   );
 }
