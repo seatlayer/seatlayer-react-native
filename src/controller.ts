@@ -12,7 +12,7 @@ import {
   type BridgeProfile,
   type PickerBridgeProfileOptions,
 } from './bridge/profile';
-import { seatLayerEventInit, seatLayerPageInit } from './bridge/init';
+import { seatLayerEventInit, seatLayerEventPrepare, seatLayerPageInit } from './bridge/init';
 import {
   decodeProtocolRange,
   negotiateProtocol,
@@ -563,6 +563,12 @@ export class SeatLayerController {
   private handleEvent(name: string, payload: JsonValue | undefined): void {
     const object = asObject(payload);
     switch (name) {
+      case 'page.opening': {
+        // Its scripts are still coming. The chart can come beside them.
+        const prepare = seatLayerEventPrepare(this.configuration);
+        if (prepare) this.client?.sendPrepare(prepare);
+        return;
+      }
       case 'sys.ready': {
         const decodedReady = decodeReadyInfo(payload);
         const handshake = this.handshake;
