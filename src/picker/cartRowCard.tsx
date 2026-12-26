@@ -3,7 +3,8 @@ import { Pressable, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import {
-  SeatLayerCartAction, seatLayerCartCardBox, SeatLayerCartCardNotes, SeatLayerCartMark,
+  SeatLayerCartAction, seatLayerCartCardBox, SeatLayerCartCardNotes, seatLayerCartDashed, SeatLayerCartHairline,
+  SeatLayerCartMark,
   type SeatLayerCartCardSlots,
 } from './cartCardParts';
 import { SeatLayerCartAmount, SeatLayerCartText } from './cartFacts';
@@ -190,6 +191,7 @@ function SeatChip({ onPress, onRemove, removing, slots, theme, ticket }: SeatPar
         borderColor: theme.colors.divider,
         borderRadius: size.cartChipHeight / 2,
         borderWidth: seatLayerPickerLineWidth,
+        ...(ticket.unheld ? seatLayerCartDashed(theme) : {}),
         bottom: overhang,
         end: overhang,
         position: 'absolute',
@@ -241,7 +243,7 @@ function SeatLine({ locateLabel, onLocate, onPress, onRemove, removing, slots, t
       style={{ opacity: removing ? opacity.removing : 1 }}
       testID={removing ? 'seatlayer-cart-seat-removing' : 'seatlayer-cart-seat'}
     >
-      <View style={{ backgroundColor: theme.colors.divider, height: seatLayerPickerLineWidth, marginEnd: size.cartCardPadX }} />
+      <SeatLayerCartHairline dashed={ticket.unheld} theme={theme} />
       <View style={{ flexDirection: 'row' }}>
         <Pressable
           accessible

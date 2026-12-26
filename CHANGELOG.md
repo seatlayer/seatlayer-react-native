@@ -33,6 +33,10 @@
   line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
 - **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
   event while it loads, not after it.
+- **A ticket added after the seats were held looks like one.** Its outline is dashed, and
+  the button says "Secure 2 more & checkout". Where your app has the hold, only the seats
+  on it have the lock, and the new ones can be taken out of the cart again. It needs a map
+  page that names `cart-line-held-v1`. In your own cart: `held` on a cart line.
 
 **Fixed**
 

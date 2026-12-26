@@ -276,6 +276,7 @@ function decodeCartLine(value: unknown): SeatLayerPickerCartLine | undefined {
     ]),
     ...(suiteId === undefined ? {} : { suiteId }),
     ...(suite === undefined ? {} : { suite }),
+    ...(typeof item?.held === 'boolean' ? { held: item.held } : {}),
   });
 }
 

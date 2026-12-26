@@ -33,6 +33,19 @@ export function projectSeatLayerCartSheet(
 }
 
 /**
+ * How many of the cart's tickets the buyer chose after the hold that is running,
+ * which nobody keeps for them yet.
+ */
+export function seatLayerCartUnheldCount(
+  snapshot: SeatLayerPickerSnapshot | undefined,
+  items: readonly SeatLayerPickerCartLine[],
+): number {
+  return snapshot?.hold.active === true
+    ? projectCartTotals(items.filter((item) => item.held === false)).quantity
+    : 0;
+}
+
+/**
  * The cart's count and total. A suite costs what the page says; while it has
  * not said, there is no total to show, which is what no currency means.
  */

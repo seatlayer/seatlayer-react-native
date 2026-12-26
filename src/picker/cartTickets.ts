@@ -30,6 +30,8 @@ export interface SeatLayerCartTicket extends SeatLayerCartPlace {
   readonly seatId: string | undefined;
   /** Whether the seat has a view of its own to open. */
   readonly hasView: boolean;
+  /** Whether the buyer chose it after the hold that is running. */
+  readonly unheld: boolean;
 }
 
 const noNotes: readonly SeatLayerPickerSeatNote[] = Object.freeze([]);
@@ -68,6 +70,7 @@ export function describeSeatLayerCartTicket(
     facts,
     hasView: suite === undefined && Boolean(seat?.seatViewThumb),
     held: line.held,
+    unheld: line.unheld,
     line,
     name,
     notes,

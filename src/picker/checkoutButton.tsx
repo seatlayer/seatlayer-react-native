@@ -8,6 +8,7 @@ import {
   captureSeatLayerCartActionLease,
   isSeatLayerCartActionCurrent,
   projectSeatLayerCartSheet,
+  seatLayerCartUnheldCount,
 } from './cartSheetUi';
 import { seatLayerCheckoutCtaState, type SeatLayerCheckoutCtaState } from './checkoutCta';
 import { isSeatLayerPickerSoldOut } from './emptyState';
@@ -156,8 +157,6 @@ export function useSeatLayerCheckoutCta(
   const line = useSeatLayerWaitingLine();
   const joining = useSeatLayerWaitingLineJoining(scope.controller);
   const projection = projectSeatLayerCartSheet(scope.snapshot, scope.pendingSeat);
-  // No runtime field distinguishes a held line from a freshly picked one, so
-  // `Secure more` stays unreachable until one does — exactly as in Flutter.
   return seatLayerCheckoutCtaState({
     canCheckout: checkoutAllowed(scope),
     canJoinLine: scope.isReady && !scope.readOnly && !joining && scope.controller.supportsJoinLine,
@@ -166,7 +165,7 @@ export function useSeatLayerCheckoutCta(
     handoffInFlight,
     label: scope.strings.translate('holdAndCheckout'),
     line,
-    pendingCount: 0,
+    pendingCount: seatLayerCartUnheldCount(scope.snapshot, projection.confirmed.items),
     seatCardOpen: scope.pendingSeat !== null,
     snapshot: scope.snapshot,
     strings: scope.strings,

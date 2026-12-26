@@ -247,6 +247,30 @@ describe('§3.10.2 cart cards', () => {
     expect(card.props.accessible).toBe(false);
   });
 
+  it('draws a dashed outline round what the picker does not hold yet', async () => {
+    const runtime = setupScope();
+    runtime.snapshot.hold = { active: true, owner: 'picker' };
+    runtime.snapshot.cartLines = [
+      line({ held: true, label: 'A-1', lineKey: '1', seatNumber: '1' }),
+      line({ held: false, label: 'A-2', lineKey: '2', seatNumber: '2' }),
+      line({ held: false, label: 'B-5', lineKey: '5', rowLabel: 'B', seatNumber: '5' }),
+    ];
+    const outlines = async () => {
+      const renderer = await render(React.createElement(SeatLayerCartList));
+      const chips = renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat' });
+      const cards = renderer.root.findAllByProps({ testID: 'seatlayer-cart-card' });
+      return {
+        cards: cards.map((card) => (card.props.style as any[])[0].borderStyle),
+        chips: chips.map((chip) => (chip.children[0] as any).props.style.borderStyle),
+      };
+    };
+    expect(await outlines()).toEqual({ cards: ['dashed'], chips: [undefined, 'dashed'] });
+    // With a hold of the app the lock says which seats are on it: the new seat
+    // of their row has a card of its own.
+    runtime.snapshot.hold.owner = 'host';
+    expect(await outlines()).toEqual({ cards: [undefined, undefined, undefined], chips: [] });
+  });
+
   /** Seats 1, 2, … of row A, each with the seat behind it. */
   const row = (runtime: ReturnType<typeof setupScope>, seats: readonly Record<string, any>[]) => {
     runtime.snapshot.cartLines = seats.map(({ seat: _seat, ...over }, index) => line({
