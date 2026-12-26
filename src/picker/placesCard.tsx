@@ -17,6 +17,7 @@ import { useSeatLayerPickerOutsideAnswer } from './promptOutside';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { seatLayerPickerSeatNotes, type SeatLayerPickerSeatNote } from './seatNotes';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
+import { seatLayerPickerPartyRange, seatLayerPickerPartyVaries, seatLayerPickerPartyWords } from './tableParty';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
 import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -77,7 +78,7 @@ export function seatLayerPickerPlacesWords(
       ...(one === undefined ? {} : { each: translate('priceEach', { values: { price: money(one) } }), price: total, priceQuiet: false }),
       notes: seatLayerPickerSeatNotes(decision.seat as never, strings),
       ask: translate('guestsWord'),
-      detail: translate('atThisTable', { values: { min: decision.minimum, max: decision.maximum } }),
+      detail: seatLayerPickerPartyWords(seatLayerPickerPartyRange(snapshot, decision.seat as never), quantity, scope),
       answer: held
         ? translate(quantity === decision.seat.quantity ? 'keepGuests' : 'changeGuests', {
           values: { guests: translate('guestCount', { count: quantity, values: { count: quantity } }) },
@@ -170,6 +171,7 @@ export function SeatLayerPickerPlacesCard(props: Readonly<{
   useSeatLayerPickerOutsideAnswer(close);
   const primaryRef = React.useRef<View>(null);
   const table = decision.kind === 'table';
+  const party = decision.kind === 'table' ? seatLayerPickerPartyRange(scope.snapshot, decision.seat as never) : undefined;
   const guests = table || words.ask === translate('numberOfGuests');
   return <ConfirmCardShell
     answer={{
@@ -213,6 +215,7 @@ export function SeatLayerPickerPlacesCard(props: Readonly<{
         />)}
       </View>,
       <ConfirmSeatsTogether
+        chooses={party === undefined ? undefined : seatLayerPickerPartyVaries(party)}
         count={decision.quantity}
         detail={words.detail}
         labels={{

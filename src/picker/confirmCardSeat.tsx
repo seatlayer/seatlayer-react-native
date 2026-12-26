@@ -28,6 +28,7 @@ import { useSeatLayerPickerSeatEvidence, type SeatLayerPickerConfirmCardModel } 
 import { seatLayerPickerResaleNotes, seatLayerPickerSeatNotes } from './seatNotes';
 import type { SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
+import { seatLayerPickerPartyVaries, seatLayerPickerPartyWords } from './tableParty';
 import { seatLayerPickerTierGuidance } from './tierGuidance';
 import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -76,7 +77,7 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   const guests = party?.guests ?? seatLayerPickerGuestsOf(seat);
   const said = (count: number) => translate('guestCount', { count, values: { count } });
   /** The buyer says how many come. */
-  const chooses = party !== undefined && party.least < party.most;
+  const chooses = party !== undefined && seatLayerPickerPartyVaries(party);
   const { one, price } = shows.showPrice
     ? pricesOf(seats, table ? guests : undefined, model.tierId, suite, (amount, currency) => formatMoney(amount, currency ?? snapshot?.currency ?? 'USD'))
     : nothing;
@@ -206,10 +207,8 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
       />,
       party === undefined || !chooses ? null : <ConfirmSeatsTogether
         count={party.guests}
-        // What stops the buyer is the order's limit where that is less than the table's chairs.
-        detail={party.guests === party.most && party.most < party.chairs
-          ? translate('maxTicketsForOrder', { count: snapshot?.maxSelection, values: { count: snapshot?.maxSelection ?? party.most } })
-          : translate('atThisTable', { values: { min: party.least, max: party.chairs } })}
+        chooses
+        detail={seatLayerPickerPartyWords(party, party.guests, scope)}
         labels={{ fewer: translate('fewerGuests'), more: translate('moreGuests'), title: translate('guestsWord') }}
         least={party.least}
         most={party.most}

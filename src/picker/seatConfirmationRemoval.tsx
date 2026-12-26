@@ -17,7 +17,7 @@ import {
 } from './seatConfirmationState';
 import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
 import { seatLayerSoldTogether } from './seatsTogether';
-import { useSeatLayerPickerTableParty } from './tableParty';
+import { seatLayerPickerPartyVaries, useSeatLayerPickerTableParty } from './tableParty';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 /**
@@ -238,7 +238,7 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
   });
   // The page marks the seat the buyer is asked to give back as well.
   useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving, party?.guests);
-  const change = party === undefined || party.least === party.most ? undefined : () => {
+  const change = party === undefined || !seatLayerPickerPartyVaries(party) ? undefined : () => {
     if (leaving || removingRef.current) return;
     if (party.guests === party.had) { dismiss(); return; }
     removingRef.current = true;

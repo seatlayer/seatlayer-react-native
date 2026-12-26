@@ -4,6 +4,7 @@ import type { SeatLayerPickerController } from './controller';
 import { isRefusedGAHold, projectSeatLayerPickerGAAmounts } from './generalAdmissionAmounts';
 import type { SeatLayerPickerSnapshot } from './models';
 import { seatLayerPickerTicketsOfLimit } from './suites';
+import { seatLayerPickerPartyRange } from './tableParty';
 
 export type SeatLayerPickerDecisionKind = 'ga' | 'table' | 'tier';
 export type SeatLayerPickerDecisionTier = Readonly<CategoryTier>;
@@ -263,10 +264,7 @@ export function projectSeatLayerPickerDecision(
   if (candidate.kind === 'table') {
     if (!supports(next.controller, 'table-quantity-v1', 'picker.setTableQuantity') ||
       seat.objectType !== 'table' || seat.bookingMode !== 'variable' || !seat.label) return undefined;
-    const minimum = positiveInteger(seat.minOccupancy) ? seat.minOccupancy : 1;
-    const sourceMaximum = positiveInteger(seat.maxOccupancy) ? seat.maxOccupancy
-      : positiveInteger(seat.capacity) ? seat.capacity : minimum;
-    const maximum = Math.max(minimum, sourceMaximum);
+    const { least: minimum, most: maximum } = seatLayerPickerPartyRange(snapshot, seat);
     return Object.freeze({ kind: 'table', seat: copySeat(seat), minimum, maximum,
       quantity: clamp(quantity, minimum, maximum, positiveInteger(seat.quantity) ? seat.quantity : minimum) });
   }

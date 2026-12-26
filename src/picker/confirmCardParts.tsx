@@ -136,14 +136,16 @@ function Step({ glyph, name, onPress, nodeID, theme }: Readonly<{
 
 /** How many the card asks about: seats next to each other, standing tickets, or guests at a table. */
 export function ConfirmSeatsTogether({
-  count, detail, labels, least = 1, most, nodeID = 'seatLayerConfirm', onStep, theme,
+  count, labels, least = 1, most, chooses = least < most, detail, nodeID = 'seatLayerConfirm', onStep, theme,
 }: Readonly<{
   count: number;
+  /** Whether there is a number to choose, also where there is no room for another one now. Without it there are no buttons. */
+  chooses?: boolean;
   /** A small line under the title. */
   detail?: string;
   labels: Readonly<{ title: string; more: string; fewer: string }>;
   least?: number;
-  /** The most there can be. With `least` the same there is nothing to choose, and no buttons. */
+  /** The most there can be. */
   most: number;
   /** `Together`, `Count`, `Fewer` and `More` are added to it for the row's parts. */
   nodeID?: string;
@@ -160,7 +162,6 @@ export function ConfirmSeatsTogether({
     };
   };
   const ink = { color: theme.text, fontFamily: theme.fontFamily };
-  const chosen = least < most;
   return <View accessibilityLabel={labels.title} style={styles.together} testID={`${nodeID}Together`}>
     <View style={styles.words}>
       <Text maxFontSizeMultiplier={clamp} style={[styles.togetherTitle, ink]}>{labels.title}</Text>
@@ -170,13 +171,13 @@ export function ConfirmSeatsTogether({
         testID={`${nodeID}Detail`}
       >{detail}</Text>}
     </View>
-    {chosen ? <Step glyph="minus" name={labels.fewer} nodeID={`${nodeID}Fewer`} onPress={step(-1)} theme={theme} /> : null}
+    {chooses ? <Step glyph="minus" name={labels.fewer} nodeID={`${nodeID}Fewer`} onPress={step(-1)} theme={theme} /> : null}
     <Text
       maxFontSizeMultiplier={clamp}
       style={[styles.count, ink]}
       testID={`${nodeID}Count`}
     >{count}</Text>
-    {chosen ? <Step glyph="plus" name={labels.more} nodeID={`${nodeID}More`} onPress={step(1)} theme={theme} /> : null}
+    {chooses ? <Step glyph="plus" name={labels.more} nodeID={`${nodeID}More`} onPress={step(1)} theme={theme} /> : null}
   </View>;
 }
 

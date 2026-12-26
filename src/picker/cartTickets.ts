@@ -8,7 +8,7 @@ import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './mod
 import { seatLayerPickerCartNotes, type SeatLayerPickerSeatNote } from './seatNotes';
 import type { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSuiteOf } from './suites';
-import { seatLayerPickerAsksForParty, seatLayerPickerPartyRange } from './tableParty';
+import { seatLayerPickerAsksForParty, seatLayerPickerPartyRange, seatLayerPickerPartyVaries } from './tableParty';
 
 /** One ticket of the cart with everything its card says about it. */
 export interface SeatLayerCartTicket extends SeatLayerCartPlace {
@@ -71,7 +71,7 @@ export function describeSeatLayerCartTicket(
     ? seatLayerPickerPartyRange(scope.snapshot, seat) : undefined;
   return {
     amountText,
-    changeLabel: party === undefined || party.least >= party.chairs ? undefined
+    changeLabel: party === undefined || !seatLayerPickerPartyVaries(party) ? undefined
       : `${translate('changeWord')}: ${[name, ...facts.map(seatLayerCartFactText)].join(', ')}`,
     categoryColor: chartSeatLayerPickerColor(category?.color, scope.resolvedTheme.colors.accent),
     facts,
