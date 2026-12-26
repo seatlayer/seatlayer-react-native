@@ -489,6 +489,11 @@ await controller.markBooked({ holdId: handoff.holdId });
 
 It answers false, and changes nothing, for another hold or no hold.
 
+**Only some seats.** `selectableObjects: ['A-1', 'A-2']` in the configuration lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
+
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.
 

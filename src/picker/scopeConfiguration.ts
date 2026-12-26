@@ -129,6 +129,7 @@ export function freezeSeatLayerPickerConfiguration(configuration: SeatLayerConfi
   const selectableValue = ownValue(record, 'selectableObjects');
   const selectableObjects = selectableValue === undefined || selectableValue === null
     ? selectableValue : strings(selectableValue, 'SeatLayer configuration.selectableObjects');
+  const unselectableAsUnavailable = optionalBoolean(record, 'unselectableAsUnavailable');
   const tokenValue = ownValue(record, 'buyerAccessToken');
   const provider = ownValue(record, 'buyerAccessTokenProvider');
   if (provider !== undefined && typeof provider !== 'function') {
@@ -162,6 +163,7 @@ export function freezeSeatLayerPickerConfiguration(configuration: SeatLayerConfi
     ...(selectableObjects === undefined ? {} : {
       selectableObjects: selectableObjects === null ? null : Object.freeze(selectableObjects) as string[],
     }),
+    ...(unselectableAsUnavailable === undefined ? {} : { unselectableAsUnavailable }),
     ...(places === undefined ? {} : { numberOfPlacesToSelect: places }),
     ...(validation === undefined ? {} : {
       selectionValidators: Object.freeze(validators(validation)) as SelectionValidator[],
