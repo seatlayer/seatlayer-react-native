@@ -54,7 +54,7 @@ vi.mock('react-native', () => {
 
 import { SeatLayerCartPlaces } from '../src/picker/cartPlaces';
 import { SeatLayerCartPlaceView } from '../src/picker/cartPlace';
-import { SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
+import { SeatLayerCartSwipedAway, SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
 import { seatLayerCartCards } from '../src/picker/cartRows';
 
 interface Seat { readonly section: string; readonly row: string; readonly seat: string; readonly held: boolean }
@@ -163,9 +163,36 @@ describe('the place of a ticket', () => {
   });
 });
 
+describe('the card of a row that gets fewer lines of chips', () => {
+  const card = (holds: string) =>
+    React.createElement(SeatLayerCartPlaceView, { children: null, gone: false, holds, onClosed: () => {} });
+  const height = async (renderer: ReactTestRenderer, now: number) => act(async () => {
+    renderer.root.findByProps({ collapsable: false }).props.onLayout({ nativeEvent: { layout: { height: now, width: 300 } } });
+  });
+
+  it('goes to the lower height, also when it learns of it on the way', async () => {
+    const renderer = await show(card('1,2,3,4'));
+    await height(renderer, 124);
+    await show(card('1,2,4'), renderer);
+    // The place of the chip is still closing, so its line is there.
+    expect(styleOf(renderer).height!.now).toBe(124);
+    await height(renderer, 88);
+    expect(styleOf(renderer).height!.now).toBe(124);
+    await finish();
+    // Its own height again, which is the one it has come to.
+    expect(styleOf(renderer).height).toBeUndefined();
+    const last = film.length;
+    await show(card('1,2,4'), renderer);
+    expect(film).toHaveLength(last);
+  });
+});
+
 describe('a card swiped away', () => {
-  const card = (removing: boolean, onRemove = () => {}) =>
-    React.createElement(SeatLayerCartSwipeToRemove, { children: null, enabled: true, onRemove, removing });
+  const Ink = () => React.createElement('Ink' as never, { out: React.useContext(SeatLayerCartSwipedAway) });
+  const card = (removing: boolean, onRemove = () => {}) => React.createElement(
+    SeatLayerCartSwipeToRemove, { children: React.createElement(Ink), enabled: true, onRemove, removing },
+  );
+  const out = (renderer: ReactTestRenderer) => renderer.root.findByType('Ink' as never).props.out as boolean;
   const swipe = async (renderer: ReactTestRenderer) => act(async () => {
     renderer.root.findByProps({ testID: 'seatlayer-cart-swipe' }).props.onLayout({ nativeEvent: { layout: { width: 300 } } });
     gesture.onPanResponderMove!({}, { dx: -200, dy: 0 });
@@ -177,19 +204,26 @@ describe('a card swiped away', () => {
     const onRemove = vi.fn();
     const renderer = await show(card(false, onRemove));
     onRemove.mockImplementation(() => { void show(card(true, onRemove), renderer); });
+    expect(out(renderer)).toBe(false);
     await swipe(renderer);
     expect(onRemove).toHaveBeenCalledTimes(1);
+    // The card keeps its ink on the way: the red under it would show through.
+    expect(out(renderer)).toBe(true);
     await finish();
     expect(seen(renderer)).toBe(0);
   });
 
   it('comes back when its ticket stays in the cart', async () => {
-    const renderer = await show(card(false));
+    const onRemove = vi.fn();
+    const renderer = await show(card(false, onRemove));
+    onRemove.mockImplementation(() => { void show(card(true, onRemove), renderer); });
     await swipe(renderer);
-    await show(card(true), renderer);
     await finish();
     await show(card(false), renderer);
+    // Back the way it went, and not there again in one frame.
+    expect(seen(renderer)).toBe(0);
     await finish();
     expect(seen(renderer)).toBe(1);
+    expect(out(renderer)).toBe(false);
   });
 });

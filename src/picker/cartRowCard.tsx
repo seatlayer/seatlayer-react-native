@@ -77,7 +77,7 @@ export function SeatLayerCartRowCard({
 }>): React.ReactElement {
   const first = tickets[0]!;
   const isHere = (ticket: SeatLayerCartTicket) => !hasGone(ticket);
-  const listed = tickets.some((ticket) => isHere(ticket) && (ticket.notes.length > 0 || onLocate(ticket) !== undefined));
+  const listed = seatLayerCartRowIsListed(tickets.filter(isHere), onLocate);
   const sets = listed ? [] : seatLayerCartPriceSets(tickets, (ticket) =>
     JSON.stringify([ticket.amountText, ticket.type, ticket.line.offer?.name ?? null])).filter((set) => set.some(isHere));
   // "4 × €80" beside the row has counted its seats already.
@@ -134,6 +134,14 @@ export function SeatLayerCartRowCard({
       {listed ? null : <View style={{ height: size.cartRowPadY - overhang }} />}
     </View>
   );
+}
+
+/** Whether a row with these seats lists them, for one that has more to say. */
+export function seatLayerCartRowIsListed(
+  seats: readonly SeatLayerCartTicket[],
+  onLocate: (ticket: SeatLayerCartTicket) => (() => void) | undefined,
+): boolean {
+  return seats.some((ticket) => ticket.notes.length > 0 || onLocate(ticket) !== undefined);
 }
 
 /** "4 × €80", with the ticket type before it and the offer's mark behind. */

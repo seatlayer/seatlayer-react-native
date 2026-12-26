@@ -33,6 +33,8 @@ export function SeatLayerCartPlaceView({ across = false, children, gone, holds =
   moving.current = moves;
   const closed = useRef(onClosed);
   closed.current = onClosed;
+  // Takes the movement to another height, for contents that get one on the way.
+  const way = useRef<((size: number) => void) | undefined>(undefined);
 
   useEffect(() => {
     if (!moves) {
@@ -60,13 +62,14 @@ export function SeatLayerCartPlaceView({ across = false, children, gone, holds =
         else setSettled({ gone: false, holds });
       });
     };
+    way.current = gone || across ? undefined : go;
     if (gone) go(0);
     else if (inner.current?.measure) {
       inner.current.measure((_x, _y, width, height) => go(across ? width : height));
     } else go(natural.current);
     // It has been open or closing: until it is open again it is not at rest.
     if (gone) setSettled((last) => (last.gone ? last : { ...last, gone: true }));
-    return () => { live = false; animation?.stop(); };
+    return () => { live = false; way.current = undefined; animation?.stop(); };
   }, [across, gone, holds, ink, moves, room]);
 
   return (
@@ -84,8 +87,10 @@ export function SeatLayerCartPlaceView({ across = false, children, gone, holds =
       <View
         collapsable={false}
         onLayout={({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+          const before = natural.current;
           natural.current = across ? layout.width : layout.height;
           if (!moving.current) room.setValue(natural.current);
+          else if (before !== natural.current) way.current?.(natural.current);
         }}
         pointerEvents="box-none"
         ref={inner}

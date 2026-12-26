@@ -2432,9 +2432,10 @@ A swipe on a card settles from the finger, committing past
 `motion.physics.swipeCommitFraction` of its width or above
 `motion.physics.swipeFlingVelocity`; the red plate under it is clipped to the
 card's own corner. The ticket is asked for with the release. The card goes on
-out at the finger's speed and fades on the way, with the red under it. It stays
-out until its ticket has gone and its place closes, and it comes back when the
-ticket stays in the cart.
+out at the finger's speed and fades on the way as one picture with the red under
+it, which at `opacity.removing` would show through the card. It stays out until
+its ticket has gone and its place closes, and it comes back the same way when
+the ticket stays in the cart.
 
 **Haptics.** `haptics.ticketRemoved`.
 

@@ -8,7 +8,7 @@ import { SeatLayerCartPlaceView } from './cartPlace';
 import { SeatLayerCartRowArrival, SeatLayerCartSwipeToRemove } from './cartRowMotion';
 import { SeatLayerCartCard } from './cartCard';
 import type { SeatLayerCartCardSlots } from './cartCardParts';
-import { SeatLayerCartRowCard } from './cartRowCard';
+import { SeatLayerCartRowCard, seatLayerCartRowIsListed } from './cartRowCard';
 import { seatLayerCartCards } from './cartRows';
 import { describeSeatLayerCartTicket, seatLayerCartSoldWith, type SeatLayerCartTicket } from './cartTickets';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
@@ -271,10 +271,14 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
         const whole = isGone(card);
         const hasGone = ({ line }: SeatLayerCartTicket) => !whole && gone.has(arrivalKey(line));
         const count = whole ? tickets.length : tickets.length - gone.size;
+        const here = tickets.filter((ticket) => !hasGone(ticket));
+        // The card goes along with a line that closes. Chips may stand on fewer
+        // lines while one of them closes, and the card goes to that height.
+        const holds = seatLayerCartRowIsListed(here, onLocate) ? tickets : here;
         return (
           <SeatLayerCartPlaceView
             gone={whole}
-            holds={tickets.filter((ticket) => !hasGone(ticket)).map(({ line }) => arrivalKey(line)).join()}
+            holds={holds.map(({ line }) => arrivalKey(line)).join()}
             key={key}
             onClosed={() => closed(key)}
           >

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { SeatLayerPriceOffer } from '../types';
@@ -7,6 +7,7 @@ import {
   type SeatLayerCartCardSlots,
 } from './cartCardParts';
 import { SeatLayerCartAmount, SeatLayerCartText, type SeatLayerCartCardFact } from './cartFacts';
+import { SeatLayerCartSwipedAway } from './cartRowMotion';
 import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
@@ -61,6 +62,7 @@ export interface SeatLayerCartCardProps {
 
 export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactElement {
   const { theme } = props;
+  const swipedAway = useContext(SeatLayerCartSwipedAway);
   const slots = props.slots ?? {};
   const clamp = seatLayerPickerTypeScaleClamp('sheet');
   const facts = props.facts ?? (props.position ? [{ value: '', word: props.position }] : []);
@@ -82,8 +84,9 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
         // §4.10 — a card is `base × the sheet's clamped scale`.
         minHeight: seatLayerPickerScaledExtent(seatLayerPickerSheetLayout(theme).cartCardMinHeight, clamp),
         // The one beat that says the press landed. It is not a departure — the
-        // card is still there — so it fades to a state rather than out.
-        opacity: props.removing ? seatLayerPickerTokens.opacity.removing : 1,
+        // card is still there — so it fades to a state rather than out. A card
+        // swiped away keeps its ink: the red under it would show through.
+        opacity: props.removing && !swipedAway ? seatLayerPickerTokens.opacity.removing : 1,
       }, slots.cartCardContainer]}
     >
       <View style={{ alignItems: 'center', flexDirection: 'row' }}>

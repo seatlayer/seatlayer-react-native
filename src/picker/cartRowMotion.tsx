@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, I18nManager, PanResponder, View, type ViewStyle } from 'react-native';
 
 import { seatLayerCartSwipeCommits, seatLayerCartSwipeTravel } from './cartSwipe';
@@ -103,6 +103,9 @@ export function SeatLayerCartCellCrossFade(
   return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>;
 }
 
+/** Tells the card in a swipe that it has been thrown out. */
+export const SeatLayerCartSwipedAway = createContext(false);
+
 /**
  * A ticket the buyer can push out of the list.
  *
@@ -173,9 +176,7 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
           useNativeDriver: true,
           velocity: gesture.vx * 1_000,
         }),
-        Animated.timing(ink, {
-          duration: resolveSeatLayerPickerMotion('exit', false).durationMs, toValue: 0, useNativeDriver: true,
-        }),
+        fade(ink, 0),
       ]).start();
       remove.current();
       setOut(true);
@@ -189,8 +190,8 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
   useEffect(() => {
     if (!out || removing) return;
     setOut(false);
-    ink.stopAnimation();
-    ink.setValue(1);
+    if (reducedMotionRef.current) ink.setValue(1);
+    else fade(ink, 1).start();
     settle(offset, reducedMotionRef.current);
   }, [ink, offset, out, removing]);
   return (
@@ -229,9 +230,18 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
           </Animated.View>
         )
         : null}
-      <Animated.View style={{ transform: [{ translateX: offset }] }}>{children}</Animated.View>
+      <Animated.View style={{ transform: [{ translateX: offset }] }}>
+        <SeatLayerCartSwipedAway.Provider value={out}>{children}</SeatLayerCartSwipedAway.Provider>
+      </Animated.View>
     </Animated.View>
   );
+}
+
+/** The card and the red under it, out of sight or back in it. */
+function fade(ink: Animated.Value, toValue: number): Animated.CompositeAnimation {
+  return Animated.timing(ink, {
+    duration: resolveSeatLayerPickerMotion('exit', false).durationMs, toValue, useNativeDriver: true,
+  });
 }
 
 /** The row's return to rest: a spring, or no motion at all. */
@@ -240,5 +250,13 @@ function settle(offset: Animated.Value, reducedMotion: boolean): void {
     offset.setValue(0);
     return;
   }
-  Animated.spring(offset, { toValue: 0, useNativeDriver: true }).start();
+  Animated.spring(offset, {
+    damping: physics.sheetSpringDamping,
+    mass: physics.sheetSpringMass,
+    // Past its place the red would show on the other side.
+    overshootClamping: true,
+    stiffness: physics.sheetSpringStiffness,
+    toValue: 0,
+    useNativeDriver: true,
+  }).start();
 }
