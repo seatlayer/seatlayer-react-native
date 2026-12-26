@@ -64,7 +64,6 @@ import { invokeSeatLayerPickerCallback } from './callback';
 import type { SeatLayerPickerCallbacks } from './callbacks';
 import { SeatLayerPickerCardTransition } from './cardTransition';
 import { seatLayerPickerCardBand, seatLayerPickerCardRoom, seatLayerPickerToastLift } from './confirmCardRoom';
-import { SeatLayerPickerPromptTransition } from './SeatLayerPickerPromptTransition';
 import { useSeatLayerPickerRetirePendingSeat } from './retirePendingSeat';
 import { useSeatLayerPickerSelectionFlight } from './selectionFlight';
 import { SeatLayerPickerStatusCover } from './loadingGivesWay';
@@ -323,7 +322,7 @@ export function SeatLayerPickerAdaptiveLayout({
     onSeatConfidence: onSeatConfidence as SeatLayerConfirmCardProps['onSeatConfidence'],
     options: plan.options, panoramaUp, removalSeat, safeAreaInsets: safeLayout.insets, scope, suiteAsked, venueMode, wide,
   });
-  const { asks: promptVisible, cardActive, cardSeat, cardUp, suite } = asked;
+  const { asks: promptVisible, cardActive, cardSeat, cardUp, placesActive, suite } = asked;
   const cardSeatId = typeof cardSeat?.id === 'string' && cardActive ? cardSeat.id : null;
   // The light is over every seat the card asks about, the pressed one first.
   const lit = cardSeatId === null || cardSeat === null ? []
@@ -630,7 +629,6 @@ export function SeatLayerPickerAdaptiveLayout({
     { rung: 'mapChrome', mounted: plan.options.chrome.seatViewChrome && chromeEligibility.panorama, suffix: 'seat-view' },
     { rung: 'dock', mounted: dock !== null },
     { rung: 'prompt', mounted: mayPrompt, suffix: 'card' },
-    { rung: 'prompt', mounted: mayPrompt },
     { rung: 'notice', mounted: !wide, suffix: 'sold-out' },
     { rung: 'notice', mounted: toastLayer !== null, suffix: 'toast' },
     { rung: 'notice', mounted: status !== null, suffix: 'status' },
@@ -689,7 +687,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: levelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
-          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={cardSeat?.screenPoint} seatId={cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit)} visible={cardActive && !venueMode} />}
+          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={placesActive ? undefined : cardSeat?.screenPoint} seatId={placesActive ? undefined : cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit)} visible={(cardActive || placesActive) && !venueMode} />}
           {/* §4.10 — the dock is its own rung, so it is never read between two
               halves of the map's chrome. It is absolutely positioned either
               way, so lifting it out of the overlay stack paints identically. */}
@@ -702,12 +700,6 @@ export function SeatLayerPickerAdaptiveLayout({
           </View> : null}
           {ordered('mapChrome', venueVisible ? <SeatLayerVenue3DBackSizeContext.Provider value={setBack}>{part(builders, scope, 'venue3D', <SeatLayerVenue3DChrome cardAsking={cardUp} showSceneControls={!sceneControls} bottomInset={wide ? 10 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 10 : backTop} />)}</SeatLayerVenue3DBackSizeContext.Provider> : null, { hidden: decisionUp, overlay: true, suffix: 'venue3d' })}
           {ordered('mapChrome', plan.options.chrome.seatViewChrome && chromeEligibility.panorama ? part(builders, scope, 'seatViewChrome', <SeatLayerSeatPanoramaChrome bottomInset={wide ? 12 : seatLayerPickerMapControlsEdgeInset + bottomInset} reserveInset={!wide} topInset={wide ? 12 : immersiveTopInset} />) : null, { overlay: true, suffix: 'seat-view' })}
-          {ordered('prompt', mayPrompt ? <SeatLayerPickerPromptTransition
-            prompt={asked.prompt?.node ?? null}
-            promptKey={asked.prompt?.key ?? null}
-            scrimColor={venueMode ? 'transparent' : wash}
-            sessionId={promptSession}
-          /> : null, { overlay: true })}
           {wide ? card : ordered('notice', <SeatLayerPickerSoldOutOverlay />, { overlay: true, suffix: 'sold-out' })}
           {wide ? messages : null}
           {status === null ? null : <SeatLayerPickerStatusCover

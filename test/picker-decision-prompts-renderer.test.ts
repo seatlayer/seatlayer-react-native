@@ -5,12 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock('react-native', () => ({
-  I18nManager: { isRTL: false },
-  Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View',
-  StyleSheet: { create: <T,>(value: T) => value, flatten: (value: unknown) => Object.assign({}, ...[value].flat(9)), hairlineWidth: 1, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } },
-  useWindowDimensions: () => ({ width: 390, height: 844 }),
-}));
+vi.mock('react-native', async () => (await import('./fixtures/wholePicker')).nativeDouble());
 
 let scope: Record<string, any>;
 vi.mock('../src/picker/SeatLayerPickerScope', () => ({
@@ -64,7 +59,7 @@ function setup(value = snapshot()) {
     setSeatTier: async (...args: unknown[]) => { commands.push(args); },
   };
   scope = {
-    controller, snapshot: currentSnapshot, sessionId: 1, readOnly: false, isBusy: false,
+    controller, snapshot: currentSnapshot, sessionId: 1, isReady: true, readOnly: false, isBusy: false, emitHaptic: () => undefined,
     presentation: { prompt, sheet: 'collapsed', pendingConfirmation: null, focusedSection: null, isOverview: true },
     claimPrompt: (owner: string, kind: string, context: unknown) => {
       claims += 1;
@@ -74,7 +69,7 @@ function setup(value = snapshot()) {
     },
     back: async () => { activeLease = undefined; publishPrompt(null); return { type: 'dismissPrompt' }; },
     resolvedTheme: { colors: { onAccent: '#fff', text: '#111', accent: '#06f', divider: '#ccc', surface: '#fff', mutedText: '#555', error: '#b00' }, fontFamily: undefined },
-    styles: {}, formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`, strings: { translate: (key: string, options?: { values?: Record<string, unknown> }) => key === 'tierCompanionGuidance' ? 'Requires the adjacent wheelchair place.' : key === 'placesAvailable' ? `${options?.values?.count} places` : key },
+    styles: {}, formatMoney: (amount: number, currency: string) => `${currency === 'USD' ? '$' : `${currency} `}${amount}`, strings: { translate: (key: string, options?: { values?: Record<string, unknown> }) => key === 'tierCompanionGuidance' ? 'Requires the adjacent wheelchair place.' : key, accessNeed: (key: string) => key },
   };
   return {
     controller, commands, setSnapshot: (next: SeatLayerPickerSnapshot) => { currentSnapshot = next; scope = { ...scope, snapshot: next }; },
@@ -84,37 +79,20 @@ function setup(value = snapshot()) {
   };
 }
 
-describe('picker decision prompt renderer', () => {
-  it('stands its two answers one over the other where a word does not fit its half, and breaks none', async () => {
-    const runtime = setup(); let renderer!: ReactTestRenderer;
-    const translate = scope.strings.translate;
-    const words: Record<string, string> = { addTickets: 'Eintrittskarten hinzufügen', cancel: 'Abbrechen' };
-    scope.strings = { translate: (key: string, options?: never) => words[key] ?? translate(key, options) };
-    runtime.setGA({ areaId: 'ga', clickEpoch: 5 });
-    await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt, {})); });
-    const answers = () => renderer.root.findAll((node) => (node.type as unknown) === 'View' && node.props.testID === 'seatlayer-prompt-answers')[0]!;
-    const drawn = () => ({
-      direction: Object.assign({}, ...[answers().props.style].flat(3).filter(Boolean)).flexDirection,
-      names: answers().findAllByType('Pressable' as any).map((node) => node.props.accessibilityLabel),
-    });
-    const wide = (width: number) => act(async () => { answers().props.onLayout({ nativeEvent: { layout: { height: 44, width } } }); });
-    await wide(360);
-    expect(drawn()).toEqual({ direction: 'row', names: ['Abbrechen', 'Eintrittskarten hinzufügen'] });
-    await wide(260);
-    expect(drawn()).toEqual({ direction: 'column', names: ['Eintrittskarten hinzufügen', 'Abbrechen'] });
-    await wide(360);
-    expect(drawn().direction).toBe('row');
-  });
+const counted = (renderer: ReactTestRenderer) =>
+  Number(renderer.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.testID === 'seatLayerPlacesCount')[0]!.children.join(''));
+const step = (renderer: ReactTestRenderer, name: string) =>
+  act(async () => { renderer.root.findByProps({ accessibilityLabel: name }).props.onPress(); await Promise.resolve(); });
 
-  it('uses the typed GA store, claims one shared prompt lease, exposes adjustable quantity, and uses latest callbacks', async () => {
+describe('picker decision prompt renderer', () => {
+  it('uses the typed GA store, claims one shared prompt lease, counts the tickets, and uses latest callbacks', async () => {
     const runtime = setup(); const calls: string[] = []; let renderer!: ReactTestRenderer;
     runtime.setGA({ areaId: 'ga', clickEpoch: 77 });
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt, { onDismiss: () => calls.push('dismiss'), onConfirm: () => calls.push('old') })); });
     expect(renderer.root.findAllByType('Modal' as any)).toHaveLength(1);
-    expect(renderer.root.findAllByProps({ accessibilityRole: 'adjustable' })).toHaveLength(1);
-    const adjustable = renderer.root.findByProps({ accessibilityRole: 'adjustable' });
-    await act(async () => { adjustable.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }); });
-    expect(renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.accessibilityValue.now).toBe(2);
+    expect(counted(renderer)).toBe(1);
+    await step(renderer, 'moreTickets');
+    expect(counted(renderer)).toBe(2);
     await act(async () => { renderer.update(React.createElement(SeatLayerPickerGAPrompt, { onDismiss: () => calls.push('dismiss'), onConfirm: () => calls.push('latest') })); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'addTickets' }).props.onPress(); await Promise.resolve(); });
     expect(runtime.commands).toEqual([['ga', 2, {}]]);
@@ -125,13 +103,12 @@ describe('picker decision prompt renderer', () => {
     setup(snapshot({ generalAdmissionAreas: [{ id: 'ga', label: 'Box 1', available: 4, bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 4 }] }));
     let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt)); });
-    const value = () => renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.accessibilityValue;
-    expect(value()).toEqual({ min: 2, max: 4, now: 2 });
-    expect(renderer.root.findByProps({ accessibilityLabel: 'fewerTickets' }).props.disabled).toBe(true);
-    for (let press = 0; press < 3; press += 1) {
-      await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'moreTickets' }).props.onPress(); });
-    }
-    expect(value().now).toBe(4);
+    expect(counted(renderer)).toBe(2);
+    // At its smallest party there is nothing to press for fewer.
+    expect(renderer.root.findByProps({ accessibilityLabel: 'fewerGuests' }).props.accessibilityState).toMatchObject({ disabled: true });
+    for (let press = 0; press < 2; press += 1) await step(renderer, 'moreGuests');
+    expect(counted(renderer)).toBe(4);
+    expect(renderer.root.findByProps({ accessibilityLabel: 'moreGuests' }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   const refused = () => new SeatLayerError('hold_unavailable', 'refused');
@@ -196,10 +173,10 @@ describe('picker decision prompt renderer', () => {
       { id: 'adult', name: 'Adult', price: 20 }, { id: 'child', name: 'Child', price: 10 },
     ] }] })); let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt)); });
-    await act(async () => { renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }); });
-    expect(renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.accessibilityValue.now).toBe(2);
+    await step(renderer, 'moreTickets');
+    expect(counted(renderer)).toBe(2);
     await act(async () => { runtime.setGA({ areaId: 'ga', clickEpoch: 2 }); await Promise.resolve(); });
-    expect(renderer.root.findByProps({ accessibilityRole: 'adjustable' }).props.accessibilityValue.now).toBe(1);
+    expect(counted(renderer)).toBe(1);
   });
 
   it('reprojects a removed GA tier before confirmation can use the default tier', async () => {
@@ -211,8 +188,10 @@ describe('picker decision prompt renderer', () => {
     expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })[1]!.props.accessibilityState.checked).toBe(true);
     runtime.setSnapshot(snapshot({ revision: 2, generalAdmissionAreas: [{ id: 'ga', label: 'GA', available: 4, tiers: [{ id: 'adult', name: 'Adult', price: 20 }] }] }));
     await act(async () => { renderer.update(React.createElement(SeatLayerPickerGAPrompt)); await Promise.resolve(); });
-    expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })[0]!.props.accessibilityState.checked).toBe(true);
-    expect(renderer.root.findByProps({ accessibilityLabel: 'addTickets' }).props.accessibilityState.disabled).toBe(false);
+    // One type is no choice, and it is the one that is ordered.
+    expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })).toHaveLength(0);
+    await step(renderer, 'addTicketsFor');
+    expect(runtime.commands).toEqual([['ga', 1, { tierId: 'adult' }]]);
   });
 
   it('reports a successful command once even if its prompt lease is concurrently lost', async () => {
@@ -332,29 +311,25 @@ describe('picker decision prompt renderer', () => {
     expect(renderer.root.findAllByProps({ accessibilityRole: 'radio' })).toHaveLength(12);
   });
 
-  it('holds the whole prompt, name to buttons, in one scroll that opens at its foot', async () => {
-    setup(snapshot({ generalAdmissionAreas: [{ id: 'ga', label: 'GA', available: 3 }] })); let renderer!: ReactTestRenderer;
+  it('says what is asked in the order a buyer decides, and only the answer orders', async () => {
+    const runtime = setup(snapshot({
+      categories: [{ key: 'floor', label: 'Floor', color: '#5c6aff' }] as never,
+      generalAdmissionAreas: [{ id: 'ga', label: 'floor-1', displayLabel: 'Dance Floor', displayType: 'Standing', entrance: 'Door 4', categoryKey: 'floor', available: 40, price: 25 }],
+    }));
+    let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt)); });
-    const scroll = renderer.root.findByProps({ testID: 'seatlayer-prompt-scroll' });
-    const words = scroll.findAllByType('Text' as any).map((node) => node.children.join(''));
-    expect(words[0]).toBe('GA');
-    expect(scroll.findAllByProps({ accessibilityRole: 'button' }).length).toBeGreaterThanOrEqual(2);
-  });
-
-  it('grows each button with its words at a large text size, never under the action height', async () => {
-    setup(snapshot({ generalAdmissionAreas: [{ id: 'ga', label: 'GA', available: 3 }] })); let renderer!: ReactTestRenderer;
-    await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt)); });
-    const buttons = renderer.root.findAllByProps({ accessibilityRole: 'button' }).filter((node) => node.type === ('Pressable' as any));
-    expect(buttons.length).toBeGreaterThanOrEqual(4);
-    for (const button of buttons) {
-      const paint = button.findByType('View' as any);
-      const style = Object.assign({}, ...[paint.props.style].flat(Infinity).filter(Boolean));
-      expect(style.height).toBeUndefined();
-      expect(style.minHeight).toBe(44);
-      expect(style.flexGrow).toBe(1);
-      const label = paint.findByType('Text' as any);
-      expect(label.props.numberOfLines).toBeUndefined();
-    }
+    const said = renderer.root.findAllByType('Text' as any)
+      .filter((node) => node.props.accessibilityElementsHidden !== true).map((node) => node.children.join(''));
+    const order = ['Standing', 'entrance: Door 4', 'howManyTickets', 'seatsLeft', '1', 'addTicketsFor'].map((words) => said.indexOf(words));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order).not.toContain(-1);
+    const named = (testID: string) => renderer.root.findAll((node) => (node.type as unknown) === 'Text' && node.props.testID === testID)[0]!.children.join('');
+    expect([named('seatLayerConfirmTitle'), named('seatLayerConfirmPrice')]).toEqual(['Dance Floor', '$25']);
+    await step(renderer, 'cancel');
+    expect(runtime.commands).toEqual([]);
+    await act(async () => { renderer.update(React.createElement(SeatLayerPickerGAPrompt)); });
+    expect(renderer.toJSON()).toBeNull();
+    expect(runtime.commands).toEqual([]);
   });
 
   it('does not leave a blank tier scroll surface for a no-tier GA decision', async () => {
@@ -384,7 +359,7 @@ describe('picker decision prompt renderer', () => {
   });
 
   it('does not issue a table override when the live scope is no longer writable', async () => {
-    setup(); const candidate = createSeatLayerPickerTableCandidate(scope as never, 'table', 1)!; let removed = 0; let renderer!: ReactTestRenderer;
+    setup(snapshot({ selection: [{ id: 'table', label: 'Table A', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 4, quantity: 2, status: 'held' }], hold: { active: true } })); const candidate = createSeatLayerPickerTableCandidate(scope as never, 'table', 1)!; let removed = 0; let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerTablePrompt, { candidate, onRemoveTable: async () => { removed += 1; } })); });
     scope.readOnly = true;
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'removeWord' }).props.onPress(); await Promise.resolve(); });

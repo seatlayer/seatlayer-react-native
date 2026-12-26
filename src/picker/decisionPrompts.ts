@@ -175,6 +175,9 @@ function copyArea(area: Readonly<GAArea>): SeatLayerPickerDecisionArea {
   return Object.freeze({
     id: area.id,
     ...(area.label === undefined ? {} : { label: area.label }),
+    ...(area.displayLabel === undefined ? {} : { displayLabel: area.displayLabel }),
+    ...(area.displayType === undefined ? {} : { displayType: area.displayType }),
+    ...(area.entrance === undefined ? {} : { entrance: area.entrance }),
     ...(area.available === undefined ? {} : { available: area.available }),
     ...(area.capacity === undefined ? {} : { capacity: area.capacity }),
     ...(area.categoryKey === undefined ? {} : { categoryKey: area.categoryKey }),

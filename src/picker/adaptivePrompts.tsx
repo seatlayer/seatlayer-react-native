@@ -41,11 +41,11 @@ export interface SeatLayerPickerAdaptivePromptsInput {
 export interface SeatLayerPickerAdaptiveQuestion { readonly key: string; readonly node: React.ReactNode }
 
 export interface SeatLayerPickerAdaptivePrompts {
-  /** The card about a seat or a suite. */
+  /** The card about a seat, a suite, the tickets of a standing area or the guests at a table. */
   readonly card: SeatLayerPickerAdaptiveQuestion | undefined;
-  /** A card about a seat, or about a suite on request, asks. */
+  /** A card asks. */
   readonly cardUp: boolean;
-  /** The card asks about a seat: whether to add it, or whether to give it back. */
+  /** The card asks about one seat: whether to add it, or whether to give it back. */
   readonly cardActive: boolean;
   readonly cardSeat: SeatLayerPickerSelectedSeat | null;
   /** The card stands at the foot of its area. Beside the panel it stands at its seat. */
@@ -55,8 +55,8 @@ export interface SeatLayerPickerAdaptivePrompts {
   readonly onOutsidePress: (() => void) | undefined;
   /** A standing area has been pressed, whether or not anything is drawn for it. */
   readonly gaActive: boolean;
-  /** How many tickets of a standing area, or how large a table's party is. */
-  readonly prompt: SeatLayerPickerAdaptiveQuestion | undefined;
+  /** The card asks how many: tickets of a standing area, or guests at a table. */
+  readonly placesActive: boolean;
   /** Something asks: a card, or a prompt whose answer has not come yet. */
   readonly asks: boolean;
   /** A table prompt has been answered, and stays only for its own way out. */
@@ -134,17 +134,18 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
       onSeatConfidence={input.onSeatConfidence}
     />);
   };
-  const cardPart = suiteCard !== undefined ? suiteCard.part : cardActive ? seatCard() : null;
-  const cardKey = suiteCard !== undefined ? suiteCard.promptKey
-    : seatActive ? `seat:${pendingKey ?? ''}` : `remove:${removalSeat?.label ?? ''}`;
-  const promptPart = gaActive
+  const placesPart = gaActive
     ? part(builders, scope, 'generalAdmissionPrompt', <SeatLayerPickerGAPrompt safeAreaInsets={safeAreaInsets} />)
     : tableActive
       ? part(builders, scope, 'tablePrompt', <SeatLayerPickerTablePrompt candidate={tableCandidate} safeAreaInsets={safeAreaInsets} onConfirm={() => scope.confirmPending()} onRemoved={cancelTable} onDismiss={cancelTable} />)
       : null;
-  const promptKey = gaActive ? `ga:${area?.areaId ?? ''}:${area?.clickEpoch ?? ''}` : tableKey ?? '';
+  const placesActive = placesPart !== null && !tableEnded;
+  const cardPart = suiteCard !== undefined ? suiteCard.part : placesPart ?? (cardActive ? seatCard() : null);
+  const cardKey = suiteCard !== undefined ? suiteCard.promptKey
+    : gaActive ? `ga:${area?.areaId ?? ''}:${area?.clickEpoch ?? ''}`
+      : tableKey ?? (seatActive ? `seat:${pendingKey ?? ''}` : `remove:${removalSeat?.label ?? ''}`);
   return {
-    asks: (cardPart !== null || promptPart !== null) && !tableEnded,
+    asks: cardPart !== null && !tableEnded,
     card: cardPart === null ? undefined : {
       key: cardKey,
       node: besideSeat === undefined ? cardPart
@@ -153,13 +154,14 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
     cardActive,
     cardAtFoot,
     cardSeat,
-    cardUp: cardActive || suite !== null,
-    cardWashes: wide && cardActive && !venueMode && besideSeat === undefined,
+    cardUp: cardActive || placesActive || suite !== null,
+    cardWashes: wide && (cardActive || placesActive) && !venueMode && besideSeat === undefined,
     // A press beside the card: an added seat goes back, a carted one stays (§3.8.5).
-    onOutsidePress: seatActive ? () => { if (!scope.isBusy) void scope.cancelPending(); } : removeActive ? dismissRemoval : undefined,
+    onOutsidePress: seatActive ? () => { if (!scope.isBusy) void scope.cancelPending(); } : removeActive ? dismissRemoval
+      : placesActive ? () => { if (!scope.isBusy) void scope.back(); } : undefined,
     gaActive,
     pendingKey,
-    prompt: promptPart === null ? undefined : { key: promptKey, node: promptPart },
+    placesActive,
     suite,
     tableEnded,
     touches: suiteCard?.touches,

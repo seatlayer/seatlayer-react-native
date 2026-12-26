@@ -28,10 +28,6 @@ vi.mock('../src/picker/accessibility', () => ({
 }));
 vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'confirm' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
-vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
-  SeatLayerPickerPromptTransition: (props: Record<string, unknown>) =>
-    React.createElement('prompt-transition', props, props.prompt as React.ReactNode),
-}));
 vi.mock('../src/picker/cardTransition', () => ({
   SeatLayerPickerCardTransition: (props: Record<string, unknown>) =>
     React.createElement('card-transition', props, props.card as React.ReactNode),
@@ -133,8 +129,6 @@ describe('integrated picker composition', () => {
     expect(transition.props.foot).toBe(true);
     // The spotlight glass is the veil; the flat scrim would double it.
     expect(transition.props.scrimColor).toBeUndefined();
-    // The questions about an amount wait elsewhere, with nothing to ask.
-    expect(tree.root.findByType('prompt-transition' as any).props.prompt).toBeNull();
     expect(tree.root.findByType('spotlight' as any).props.visible).toBe(true);
     await act(async () => { tree.unmount(); });
   });

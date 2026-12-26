@@ -74,7 +74,6 @@ vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPicke
 vi.mock('../src/picker/SeatLayerSuiteRequestCard', () => ({ SeatLayerSuiteRequestCard: 'suite-request' }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerDecisionPrompts', () => ({ SeatLayerPickerGAPrompt: 'ga-prompt', SeatLayerPickerTablePrompt: 'table-prompt' }));
-vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({ SeatLayerPickerPromptTransition: 'prompt-transition' }));
 vi.mock('../src/picker/header', () => ({ SeatLayerPickerHeader: 'header' }));
 vi.mock('../src/picker/SeatLayerPriceLegend', () => ({ SeatLayerPriceLegend: 'legend' }));
 vi.mock('../src/picker/SeatLayerPickerWidePanel', () => ({ SeatLayerPickerWidePanel: 'wide-panel' }));

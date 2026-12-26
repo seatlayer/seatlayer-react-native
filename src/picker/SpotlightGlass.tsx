@@ -242,6 +242,9 @@ export function seatLayerPickerSpotlightVeil(flat: boolean): number {
     : seatLayerPickerTokens.opacity.confirmScrim;
 }
 
+/** The veil without a hole, over whatever a card stands on that asks about no seat. */
+export const seatLayerPickerCardVeil = seatLayerPickerColorAlpha('#000000', seatLayerPickerSpotlightVeil(true));
+
 /** Where the hole is actually cut: the reported point plus the standing pan. */
 export function seatLayerPickerSpotlightAnchor(
   point: SeatLayerPickerSpotlightPoint | undefined,

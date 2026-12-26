@@ -134,33 +134,49 @@ function Step({ glyph, name, onPress, nodeID, theme }: Readonly<{
   </Pressable>;
 }
 
-/** "Seats together": how many seats next to each other the card asks about. */
-export function ConfirmSeatsTogether({ count, labels, most, onStep, theme }: Readonly<{
+/** How many the card asks about: seats next to each other, standing tickets, or guests at a table. */
+export function ConfirmSeatsTogether({
+  count, detail, labels, least = 1, most, nodeID = 'seatLayerConfirm', onStep, theme,
+}: Readonly<{
   count: number;
+  /** A small line under the title. */
+  detail?: string;
   labels: Readonly<{ title: string; more: string; fewer: string }>;
+  least?: number;
+  /** The most there can be. With `least` the same there is nothing to choose, and no buttons. */
   most: number;
+  /** `Together`, `Count`, `Fewer` and `More` are added to it for the row's parts. */
+  nodeID?: string;
   /** Asks for one more or one fewer, and returns the new number if there is one; undefined while the picker is busy. */
   onStep: ((by: 1 | -1) => number | undefined) | undefined;
   theme: ConfirmCardTheme;
 }>): React.ReactElement {
   const step = (by: 1 | -1) => {
     const drawn = count + by;
-    return onStep === undefined || drawn < 1 || drawn > most ? undefined : () => {
+    return onStep === undefined || drawn < least || drawn > most ? undefined : () => {
       const next = onStep(by);
       // iOS has no live region, so the new number is said on both platforms.
       if (next !== undefined) seatLayerPickerAnnounce(String(next));
     };
   };
   const ink = { color: theme.text, fontFamily: theme.fontFamily };
-  return <View accessibilityLabel={labels.title} style={styles.together} testID="seatLayerConfirmTogether">
-    <Text maxFontSizeMultiplier={clamp} style={[styles.togetherTitle, styles.words, ink]}>{labels.title}</Text>
-    <Step glyph="minus" name={labels.fewer} nodeID="seatLayerConfirmFewer" onPress={step(-1)} theme={theme} />
+  const chosen = least < most;
+  return <View accessibilityLabel={labels.title} style={styles.together} testID={`${nodeID}Together`}>
+    <View style={styles.words}>
+      <Text maxFontSizeMultiplier={clamp} style={[styles.togetherTitle, ink]}>{labels.title}</Text>
+      {detail === undefined ? null : <Text
+        maxFontSizeMultiplier={clamp}
+        style={[styles.togetherDetail, { color: theme.mutedText, fontFamily: theme.fontFamily }]}
+        testID={`${nodeID}Detail`}
+      >{detail}</Text>}
+    </View>
+    {chosen ? <Step glyph="minus" name={labels.fewer} nodeID={`${nodeID}Fewer`} onPress={step(-1)} theme={theme} /> : null}
     <Text
       maxFontSizeMultiplier={clamp}
       style={[styles.count, ink]}
-      testID="seatLayerConfirmCount"
+      testID={`${nodeID}Count`}
     >{count}</Text>
-    <Step glyph="plus" name={labels.more} nodeID="seatLayerConfirmMore" onPress={step(1)} theme={theme} />
+    {chosen ? <Step glyph="plus" name={labels.more} nodeID={`${nodeID}More`} onPress={step(1)} theme={theme} /> : null}
   </View>;
 }
 
@@ -188,6 +204,10 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   togetherTitle: {
     ...seatLayerPickerLineStart,
     fontSize: size.confirmTogetherFontSize, fontWeight: '500', lineHeight: size.confirmTogetherFontSize * 1.2,
+  },
+  togetherDetail: {
+    ...seatLayerPickerLineStart,
+    fontSize: size.confirmMetaFontSize, fontWeight: '400', lineHeight: size.confirmMetaFontSize * 1.3, marginTop: 2,
   },
   count: {
     fontSize: size.confirmTogetherCountFontSize,

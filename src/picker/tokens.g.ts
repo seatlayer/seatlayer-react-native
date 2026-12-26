@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: baddbb76971017b2df0fbd0761554f81838a8dabf368808a0f8e3cce81407d09
+// Canonical token input SHA-256: 7348b141c978bb1cac4db6ea0ecb5eafca988922ba7c99cf927ebdacae221bf1
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'baddbb76971017b2df0fbd0761554f81838a8dabf368808a0f8e3cce81407d09' as const;
+export const seatLayerPickerTokenSourceSha256 = '7348b141c978bb1cac4db6ea0ecb5eafca988922ba7c99cf927ebdacae221bf1' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -451,6 +451,8 @@ export const seatLayerPickerTokens = {
     "addSeatsOne": "Add {count} seat",
     "addSeatsOther": "Add {count} seats",
     "addTickets": "Add tickets",
+    "addTicketsForOne": "Add {count} ticket · {price}",
+    "addTicketsForOther": "Add {count} tickets · {price}",
     "addTime": "Add time",
     "added": "Added",
     "addingEllipsis": "Adding…",
@@ -467,6 +469,8 @@ export const seatLayerPickerTokens = {
     "backToMap": "Back to map",
     "backToVenue": "Back to venue",
     "bestSeats": "Best seats",
+    "bookWholeArea": "Book the whole area",
+    "bookWord": "Book",
     "cancel": "Cancel",
     "checkConnection": "Check your connection and try again.",
     "chooseFromList": "Choose seats from a list",
@@ -543,6 +547,7 @@ export const seatLayerPickerTokens = {
     "holdMinutesLeftOther": "{count} minutes left",
     "holdSecondsLeftOne": "{count} second left",
     "holdSecondsLeftOther": "{count} seconds left",
+    "howManyTickets": "How many tickets?",
     "interactive3dVenueView": "Interactive 3D venue view",
     "labelNoLongerAvailable": "{labels} is no longer available. Choose another seat.",
     "labelsNoLongerAvailable": "{labels} are no longer available. Choose another group.",
@@ -585,14 +590,13 @@ export const seatLayerPickerTokens = {
     "panMode": "Move venue",
     "passport": "Passport",
     "peekSecured": "✓ {count} secured · {total}. You won’t be charged yet",
+    "perGuestPrice": "{price} per guest",
     "pickYourSeats": "Pick your seats",
     "placeNumberIdentity": "Place {place}",
     "placeSeat": "{place}, seat {seat}",
     "placeSeats": "{place}, seats {seats}",
     "placeWord": "Place",
     "placesAvailable": "{count} places currently available",
-    "placesAvailableOne": "{count} place currently available",
-    "placesAvailableOther": "{count} places currently available",
     "poweredBy": "Powered by SeatLayer",
     "premiumSeat": "Premium seat",
     "previousSeat": "Previous seat",

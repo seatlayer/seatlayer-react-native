@@ -40,9 +40,9 @@ const quietCloseInset = 4;
 /** A measured width may come back rounded down, and a word a hair too wide for its box takes a second line. */
 const wordSpare = 1;
 
-/** A way to look at the seat before answering. */
+/** The card's other button: a way to look at the seat before answering, or to give a table back. */
 export interface ConfirmCardLook {
-  readonly icon: Extract<SeatLayerPickerUiGlyphName, 'cube' | 'eye'>;
+  readonly icon?: Extract<SeatLayerPickerUiGlyphName, 'cube' | 'eye'>;
   /** The words on the button. */
   readonly label: string;
   /** What a screen reader calls the button. */
@@ -114,7 +114,7 @@ export function ConfirmLookButton({ busy, look, onPicture, resting, theme, width
     ]}
     testID={look.nodeID}
   >
-    <SeatLayerPickerUiGlyph color={ink} name={look.icon} size={size.confirmLookIconSize} />
+    {look.icon === undefined ? null : <SeatLayerPickerUiGlyph color={ink} name={look.icon} size={size.confirmLookIconSize} />}
     <Text
       maxFontSizeMultiplier={clamp}
       style={[onPicture ? styles.plateWord : styles.quietWord, styles.wraps, { color: ink, fontFamily: theme.fontFamily }]}

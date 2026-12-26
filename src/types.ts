@@ -310,6 +310,11 @@ export interface BestAvailableResult extends HoldResult {
 export interface GAArea {
   id: string;
   label?: string;
+  /** What the buyer reads: the area's own name and kind, where the organizer gave them. */
+  displayLabel?: string;
+  displayType?: string;
+  /** The way in to the area ("Door 4"), or to its section. */
+  entrance?: string;
   capacity?: number;
   available?: number;
   categoryKey?: string;

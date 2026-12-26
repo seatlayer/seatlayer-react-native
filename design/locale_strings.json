@@ -368,7 +368,17 @@
       "accessibilityFiltersActive.other": "{count} عامل تصفية مفعّل لإمكانية الوصول",
       "seatRemoved": "تمت إزالة التذكرة",
       "reloadSeatMap": "إعادة تحميل خريطة المقاعد",
-      "testModeLong": "وضع الاختبار · لا يُحجز أي شيء"
+      "testModeLong": "وضع الاختبار · لا يُحجز أي شيء",
+      "howManyTickets": "كم تذكرة؟",
+      "addTicketsFor.zero": "أضف {count} تذكرة · {price}",
+      "addTicketsFor.one": "أضف {count} تذكرة · {price}",
+      "addTicketsFor.two": "أضف {count} تذكرتين · {price}",
+      "addTicketsFor.few": "أضف {count} تذاكر · {price}",
+      "addTicketsFor.many": "أضف {count} تذكرة · {price}",
+      "addTicketsFor.other": "أضف {count} تذكرة · {price}",
+      "bookWholeArea": "احجز المنطقة بأكملها",
+      "bookWord": "احجز",
+      "perGuestPrice": "{price} لكل ضيف"
     },
     "be": {
       "close": "Закрыць",
@@ -693,7 +703,15 @@
       "accessibilityFiltersActive.other": "Уключана {count} фільтра даступнасці",
       "seatRemoved": "Білет прыбраны",
       "reloadSeatMap": "Абнавіць схему месцаў",
-      "testModeLong": "Тэставы рэжым · нічога не браніруецца"
+      "testModeLong": "Тэставы рэжым · нічога не браніруецца",
+      "howManyTickets": "Колькі білетаў?",
+      "addTicketsFor.one": "Дадаць {count} білет · {price}",
+      "addTicketsFor.few": "Дадаць {count} білеты · {price}",
+      "addTicketsFor.many": "Дадаць {count} білетаў · {price}",
+      "addTicketsFor.other": "Дадаць {count} білета · {price}",
+      "bookWholeArea": "Забраніраваць усю зону",
+      "bookWord": "Забраніраваць",
+      "perGuestPrice": "{price} за госця"
     },
     "bg": {
       "close": "Затвори",
@@ -974,7 +992,13 @@
       "accessibilityFiltersActive.other": "{count} филтъра за достъпност са активни",
       "seatRemoved": "Билетът е премахнат",
       "reloadSeatMap": "Презареди плана на местата",
-      "testModeLong": "Тестов режим · нищо не се резервира"
+      "testModeLong": "Тестов режим · нищо не се резервира",
+      "howManyTickets": "Колко билета?",
+      "addTicketsFor.one": "Добави {count} билет · {price}",
+      "addTicketsFor.other": "Добави {count} билета · {price}",
+      "bookWholeArea": "Резервирай цялата зона",
+      "bookWord": "Резервирай",
+      "perGuestPrice": "{price} на гост"
     },
     "ca": {
       "close": "Tanca",
@@ -1277,7 +1301,14 @@
       "accessibilityFiltersActive.other": "{count} filtres d’accessibilitat actius",
       "seatRemoved": "S’ha tret l’entrada",
       "reloadSeatMap": "Torna a carregar el mapa de seients",
-      "testModeLong": "Mode de prova · no reserva res"
+      "testModeLong": "Mode de prova · no reserva res",
+      "howManyTickets": "Quantes entrades?",
+      "addTicketsFor.one": "Afegeix {count} entrada · {price}",
+      "addTicketsFor.many": "Afegeix {count} entrades · {price}",
+      "addTicketsFor.other": "Afegeix {count} entrades · {price}",
+      "bookWholeArea": "Reserva tota la zona",
+      "bookWord": "Reserva",
+      "perGuestPrice": "{price} per convidat"
     },
     "cs": {
       "close": "Zavřít",
@@ -1602,7 +1633,15 @@
       "accessibilityFiltersActive.other": "{count} aktivních filtrů přístupnosti",
       "seatRemoved": "Vstupenka odebrána",
       "reloadSeatMap": "Znovu načíst plán sedadel",
-      "testModeLong": "Testovací režim · nic se nerezervuje"
+      "testModeLong": "Testovací režim · nic se nerezervuje",
+      "howManyTickets": "Kolik vstupenek?",
+      "addTicketsFor.one": "Přidat {count} vstupenku · {price}",
+      "addTicketsFor.few": "Přidat {count} vstupenky · {price}",
+      "addTicketsFor.many": "Přidat {count} vstupenky · {price}",
+      "addTicketsFor.other": "Přidat {count} vstupenek · {price}",
+      "bookWholeArea": "Rezervovat celou zónu",
+      "bookWord": "Rezervovat",
+      "perGuestPrice": "{price} za hosta"
     },
     "cy": {
       "close": "Cau",
@@ -1971,7 +2010,17 @@
       "accessibilityFiltersActive.other": "{count} o hidlyddion hygyrchedd ar waith",
       "seatRemoved": "Tynnwyd y tocyn",
       "reloadSeatMap": "Ail-lwytho’r map seddi",
-      "testModeLong": "Modd profi · dim byd yn cael ei archebu"
+      "testModeLong": "Modd profi · dim byd yn cael ei archebu",
+      "howManyTickets": "Faint o docynnau?",
+      "addTicketsFor.zero": "Ychwanegu {count} tocyn · {price}",
+      "addTicketsFor.one": "Ychwanegu {count} tocyn · {price}",
+      "addTicketsFor.two": "Ychwanegu {count} docyn · {price}",
+      "addTicketsFor.few": "Ychwanegu {count} tocyn · {price}",
+      "addTicketsFor.many": "Ychwanegu {count} thocyn · {price}",
+      "addTicketsFor.other": "Ychwanegu {count} o docynnau · {price}",
+      "bookWholeArea": "Archebu’r ardal gyfan",
+      "bookWord": "Archebu",
+      "perGuestPrice": "{price} y gwestai"
     },
     "da": {
       "close": "Luk",
@@ -2252,7 +2301,13 @@
       "accessibilityFiltersActive.other": "{count} tilgængelighedsfiltre er aktive",
       "seatRemoved": "Billet fjernet",
       "reloadSeatMap": "Genindlæs pladsoversigten",
-      "testModeLong": "Testtilstand · intet bookes"
+      "testModeLong": "Testtilstand · intet bookes",
+      "howManyTickets": "Hvor mange billetter?",
+      "addTicketsFor.one": "Tilføj {count} billet · {price}",
+      "addTicketsFor.other": "Tilføj {count} billetter · {price}",
+      "bookWholeArea": "Book hele området",
+      "bookWord": "Book",
+      "perGuestPrice": "{price} pr. gæst"
     },
     "de": {
       "close": "Schließen",
@@ -2533,7 +2588,13 @@
       "accessibilityFiltersActive.other": "{count} Barrierefreiheitsfilter aktiv",
       "seatRemoved": "Ticket entfernt",
       "reloadSeatMap": "Sitzplan neu laden",
-      "testModeLong": "Testmodus · keine Buchung"
+      "testModeLong": "Testmodus · keine Buchung",
+      "howManyTickets": "Wie viele Tickets?",
+      "addTicketsFor.one": "{count} Ticket hinzufügen · {price}",
+      "addTicketsFor.other": "{count} Tickets hinzufügen · {price}",
+      "bookWholeArea": "Ganzen Bereich buchen",
+      "bookWord": "Buchen",
+      "perGuestPrice": "{price} pro Gast"
     },
     "el": {
       "close": "Κλείσιμο",
@@ -2814,7 +2875,13 @@
       "accessibilityFiltersActive.other": "{count} ενεργά φίλτρα προσβασιμότητας",
       "seatRemoved": "Το εισιτήριο αφαιρέθηκε",
       "reloadSeatMap": "Επαναφόρτωση χάρτη θέσεων",
-      "testModeLong": "Δοκιμαστική λειτουργία · καμία πραγματική κράτηση"
+      "testModeLong": "Δοκιμαστική λειτουργία · καμία πραγματική κράτηση",
+      "howManyTickets": "Πόσα εισιτήρια;",
+      "addTicketsFor.one": "Προσθήκη {count} εισιτηρίου · {price}",
+      "addTicketsFor.other": "Προσθήκη {count} εισιτηρίων · {price}",
+      "bookWholeArea": "Κράτηση όλου του χώρου",
+      "bookWord": "Κράτηση",
+      "perGuestPrice": "{price} ανά καλεσμένο"
     },
     "en": {
       "close": "Close",
@@ -3095,7 +3162,13 @@
       "accessibilityFiltersActive.other": "{count} accessibility filters active",
       "seatRemoved": "Ticket removed",
       "reloadSeatMap": "Reload seat map",
-      "testModeLong": "Test mode · books nothing"
+      "testModeLong": "Test mode · books nothing",
+      "howManyTickets": "How many tickets?",
+      "addTicketsFor.one": "Add {count} ticket · {price}",
+      "addTicketsFor.other": "Add {count} tickets · {price}",
+      "bookWholeArea": "Book the whole area",
+      "bookWord": "Book",
+      "perGuestPrice": "{price} per guest"
     },
     "es": {
       "close": "Cerrar",
@@ -3398,7 +3471,14 @@
       "accessibilityFiltersActive.other": "{count} filtros de accesibilidad activos",
       "seatRemoved": "Entrada eliminada",
       "reloadSeatMap": "Recargar el mapa de asientos",
-      "testModeLong": "Modo de prueba · no reserva nada"
+      "testModeLong": "Modo de prueba · no reserva nada",
+      "howManyTickets": "¿Cuántas entradas?",
+      "addTicketsFor.one": "Añadir {count} entrada · {price}",
+      "addTicketsFor.many": "Añadir {count} entradas · {price}",
+      "addTicketsFor.other": "Añadir {count} entradas · {price}",
+      "bookWholeArea": "Reservar toda la zona",
+      "bookWord": "Reservar",
+      "perGuestPrice": "{price} por invitado"
     },
     "et": {
       "close": "Sulge",
@@ -3679,7 +3759,13 @@
       "accessibilityFiltersActive.other": "{count} ligipääsetavusfiltrit on sees",
       "seatRemoved": "Pilet eemaldatud",
       "reloadSeatMap": "Laadi istekohtade plaan uuesti",
-      "testModeLong": "Testrežiim · midagi ei broneerita"
+      "testModeLong": "Testrežiim · midagi ei broneerita",
+      "howManyTickets": "Mitu piletit?",
+      "addTicketsFor.one": "Lisa {count} pilet · {price}",
+      "addTicketsFor.other": "Lisa {count} piletit · {price}",
+      "bookWholeArea": "Broneeri kogu ala",
+      "bookWord": "Broneeri",
+      "perGuestPrice": "{price} külalise kohta"
     },
     "fa": {
       "close": "بستن",
@@ -3960,7 +4046,13 @@
       "accessibilityFiltersActive.other": "{count} فیلتر دسترس‌پذیری فعال است",
       "seatRemoved": "بلیت حذف شد",
       "reloadSeatMap": "بارگذاری دوبارهٔ نقشهٔ صندلی‌ها",
-      "testModeLong": "حالت آزمایشی · چیزی رزرو نمی‌شود"
+      "testModeLong": "حالت آزمایشی · چیزی رزرو نمی‌شود",
+      "howManyTickets": "چند بلیت؟",
+      "addTicketsFor.one": "افزودن {count} بلیت · {price}",
+      "addTicketsFor.other": "افزودن {count} بلیت · {price}",
+      "bookWholeArea": "رزرو کل محوطه",
+      "bookWord": "رزرو",
+      "perGuestPrice": "{price} برای هر مهمان"
     },
     "fi": {
       "close": "Sulje",
@@ -4241,7 +4333,13 @@
       "accessibilityFiltersActive.other": "{count} esteettömyyssuodatinta käytössä",
       "seatRemoved": "Lippu poistettu",
       "reloadSeatMap": "Lataa paikkakartta uudelleen",
-      "testModeLong": "Testitila · mitään ei varata"
+      "testModeLong": "Testitila · mitään ei varata",
+      "howManyTickets": "Montako lippua?",
+      "addTicketsFor.one": "Lisää {count} lippu · {price}",
+      "addTicketsFor.other": "Lisää {count} lippua · {price}",
+      "bookWholeArea": "Varaa koko alue",
+      "bookWord": "Varaa",
+      "perGuestPrice": "{price} / vieras"
     },
     "fr": {
       "close": "Fermer",
@@ -4544,7 +4642,14 @@
       "accessibilityFiltersActive.other": "{count} filtres d’accessibilité actifs",
       "seatRemoved": "Billet retiré",
       "reloadSeatMap": "Recharger le plan de salle",
-      "testModeLong": "Mode test · rien n’est réservé"
+      "testModeLong": "Mode test · rien n’est réservé",
+      "howManyTickets": "Combien de billets ?",
+      "addTicketsFor.one": "Ajouter {count} billet · {price}",
+      "addTicketsFor.many": "Ajouter {count} billets · {price}",
+      "addTicketsFor.other": "Ajouter {count} billets · {price}",
+      "bookWholeArea": "Réserver toute la zone",
+      "bookWord": "Réserver",
+      "perGuestPrice": "{price} par invité"
     },
     "he": {
       "close": "סגירה",
@@ -4847,7 +4952,14 @@
       "accessibilityFiltersActive.other": "{count} מסנני נגישות פעילים",
       "seatRemoved": "הכרטיס הוסר",
       "reloadSeatMap": "טעינה מחדש של מפת המושבים",
-      "testModeLong": "מצב בדיקה · שום דבר לא מוזמן"
+      "testModeLong": "מצב בדיקה · שום דבר לא מוזמן",
+      "howManyTickets": "כמה כרטיסים?",
+      "addTicketsFor.one": "הוספת {count} כרטיס · {price}",
+      "addTicketsFor.two": "הוספת {count} כרטיסים · {price}",
+      "addTicketsFor.other": "הוספת {count} כרטיסים · {price}",
+      "bookWholeArea": "הזמנת האזור כולו",
+      "bookWord": "הזמנה",
+      "perGuestPrice": "{price} לאורח"
     },
     "hi": {
       "close": "बंद करें",
@@ -5128,7 +5240,13 @@
       "accessibilityFiltersActive.other": "{count} सुलभता फ़िल्टर चालू हैं",
       "seatRemoved": "टिकट हटाया गया",
       "reloadSeatMap": "सीट मैप दोबारा लोड करें",
-      "testModeLong": "टेस्ट मोड · कुछ भी बुक नहीं होगा"
+      "testModeLong": "टेस्ट मोड · कुछ भी बुक नहीं होगा",
+      "howManyTickets": "कितने टिकट चाहिए?",
+      "addTicketsFor.one": "{count} टिकट जोड़ें · {price}",
+      "addTicketsFor.other": "{count} टिकट जोड़ें · {price}",
+      "bookWholeArea": "पूरा एरिया बुक करें",
+      "bookWord": "बुक करें",
+      "perGuestPrice": "{price} प्रति मेहमान"
     },
     "hr": {
       "close": "Zatvori",
@@ -5431,7 +5549,14 @@
       "accessibilityFiltersActive.other": "{count} aktivnih filtara pristupačnosti",
       "seatRemoved": "Ulaznica uklonjena",
       "reloadSeatMap": "Ponovno učitaj plan mjesta",
-      "testModeLong": "Testni način · ništa se ne rezervira"
+      "testModeLong": "Testni način · ništa se ne rezervira",
+      "howManyTickets": "Koliko ulaznica?",
+      "addTicketsFor.one": "Dodaj {count} ulaznicu · {price}",
+      "addTicketsFor.few": "Dodaj {count} ulaznice · {price}",
+      "addTicketsFor.other": "Dodaj {count} ulaznica · {price}",
+      "bookWholeArea": "Rezerviraj cijelu zonu",
+      "bookWord": "Rezerviraj",
+      "perGuestPrice": "{price} po gostu"
     },
     "hu": {
       "close": "Bezárás",
@@ -5712,7 +5837,13 @@
       "accessibilityFiltersActive.other": "{count} akadálymentesítési szűrő aktív",
       "seatRemoved": "Jegy eltávolítva",
       "reloadSeatMap": "Ülésterv újratöltése",
-      "testModeLong": "Tesztüzemmód · nem foglal semmit"
+      "testModeLong": "Tesztüzemmód · nem foglal semmit",
+      "howManyTickets": "Hány jegy?",
+      "addTicketsFor.one": "{count} jegy hozzáadása · {price}",
+      "addTicketsFor.other": "{count} jegy hozzáadása · {price}",
+      "bookWholeArea": "A teljes terület foglalása",
+      "bookWord": "Foglalás",
+      "perGuestPrice": "{price} vendégenként"
     },
     "id": {
       "close": "Tutup",
@@ -5971,7 +6102,12 @@
       "accessibilityFiltersActive.other": "{count} filter aksesibilitas aktif",
       "seatRemoved": "Tiket dihapus",
       "reloadSeatMap": "Muat ulang denah kursi",
-      "testModeLong": "Mode uji · tidak memesan apa pun"
+      "testModeLong": "Mode uji · tidak memesan apa pun",
+      "howManyTickets": "Berapa tiket?",
+      "addTicketsFor.other": "Tambah {count} tiket · {price}",
+      "bookWholeArea": "Pesan seluruh area",
+      "bookWord": "Pesan",
+      "perGuestPrice": "{price} per tamu"
     },
     "it": {
       "close": "Chiudi",
@@ -6274,7 +6410,14 @@
       "accessibilityFiltersActive.other": "{count} filtri di accessibilità attivi",
       "seatRemoved": "Biglietto rimosso",
       "reloadSeatMap": "Ricarica la mappa dei posti",
-      "testModeLong": "Modalità test · nessuna prenotazione reale"
+      "testModeLong": "Modalità test · nessuna prenotazione reale",
+      "howManyTickets": "Quanti biglietti?",
+      "addTicketsFor.one": "Aggiungi {count} biglietto · {price}",
+      "addTicketsFor.many": "Aggiungi {count} biglietti · {price}",
+      "addTicketsFor.other": "Aggiungi {count} biglietti · {price}",
+      "bookWholeArea": "Prenota l’intera area",
+      "bookWord": "Prenota",
+      "perGuestPrice": "{price} a ospite"
     },
     "ja": {
       "close": "閉じる",
@@ -6533,7 +6676,12 @@
       "accessibilityFiltersActive.other": "バリアフリーの絞り込みを{count}件適用中",
       "seatRemoved": "チケットを外しました",
       "reloadSeatMap": "座席図を再読み込み",
-      "testModeLong": "テストモード · 予約は発生しません"
+      "testModeLong": "テストモード · 予約は発生しません",
+      "howManyTickets": "チケットは何枚？",
+      "addTicketsFor.other": "{count}枚追加 · {price}",
+      "bookWholeArea": "エリア全体を予約",
+      "bookWord": "予約",
+      "perGuestPrice": "1名あたり{price}"
     },
     "ko": {
       "close": "닫기",
@@ -6792,7 +6940,12 @@
       "accessibilityFiltersActive.other": "접근성 필터 {count}개 사용 중",
       "seatRemoved": "티켓 삭제됨",
       "reloadSeatMap": "좌석 배치도 새로고침",
-      "testModeLong": "테스트 모드 · 실제 예매 없음"
+      "testModeLong": "테스트 모드 · 실제 예매 없음",
+      "howManyTickets": "몇 매 예매할까요?",
+      "addTicketsFor.other": "티켓 {count}매 추가 · {price}",
+      "bookWholeArea": "구역 전체 예약",
+      "bookWord": "예약",
+      "perGuestPrice": "1인 {price}"
     },
     "ku": {
       "close": "Bigire",
@@ -7073,7 +7226,13 @@
       "accessibilityFiltersActive.other": "{count} fîltreyên gihîştbariyê çalak in",
       "seatRemoved": "Bilêt hat rakirin",
       "reloadSeatMap": "Nexşeya cihan ji nû ve bar bike",
-      "testModeLong": "Moda ceribandinê · tiştek nayê rezervekirin"
+      "testModeLong": "Moda ceribandinê · tiştek nayê rezervekirin",
+      "howManyTickets": "Çend bilêt?",
+      "addTicketsFor.one": "{count} bilêtê zêde bike · {price}",
+      "addTicketsFor.other": "{count} bilêtan zêde bike · {price}",
+      "bookWholeArea": "Tevahiya herêmê rezerv bike",
+      "bookWord": "Rezerv bike",
+      "perGuestPrice": "{price} ji bo her mêvanekî"
     },
     "lt": {
       "close": "Uždaryti",
@@ -7398,7 +7557,15 @@
       "accessibilityFiltersActive.other": "{count} prieinamumo filtrų įjungta",
       "seatRemoved": "Bilietas pašalintas",
       "reloadSeatMap": "Iš naujo įkelti vietų planą",
-      "testModeLong": "Bandymo režimas · nieko nerezervuojama"
+      "testModeLong": "Bandymo režimas · nieko nerezervuojama",
+      "howManyTickets": "Kiek bilietų?",
+      "addTicketsFor.one": "Pridėti {count} bilietą · {price}",
+      "addTicketsFor.few": "Pridėti {count} bilietus · {price}",
+      "addTicketsFor.many": "Pridėti {count} bilieto · {price}",
+      "addTicketsFor.other": "Pridėti {count} bilietų · {price}",
+      "bookWholeArea": "Rezervuoti visą zoną",
+      "bookWord": "Rezervuoti",
+      "perGuestPrice": "{price} vienam svečiui"
     },
     "lv": {
       "close": "Aizvērt",
@@ -7701,7 +7868,14 @@
       "accessibilityFiltersActive.other": "{count} pieejamības filtri ir ieslēgti",
       "seatRemoved": "Biļete noņemta",
       "reloadSeatMap": "Pārlādēt vietu plānu",
-      "testModeLong": "Testa režīms · nekas netiek rezervēts"
+      "testModeLong": "Testa režīms · nekas netiek rezervēts",
+      "howManyTickets": "Cik biļešu?",
+      "addTicketsFor.zero": "Pievienot {count} biļešu · {price}",
+      "addTicketsFor.one": "Pievienot {count} biļeti · {price}",
+      "addTicketsFor.other": "Pievienot {count} biļetes · {price}",
+      "bookWholeArea": "Rezervēt visu zonu",
+      "bookWord": "Rezervēt",
+      "perGuestPrice": "{price} par viesi"
     },
     "ms": {
       "close": "Tutup",
@@ -7960,7 +8134,12 @@
       "accessibilityFiltersActive.other": "{count} penapis kebolehcapaian aktif",
       "seatRemoved": "Tiket dibuang",
       "reloadSeatMap": "Muat semula pelan tempat duduk",
-      "testModeLong": "Mod ujian · tiada tempahan dibuat"
+      "testModeLong": "Mod ujian · tiada tempahan dibuat",
+      "howManyTickets": "Berapa tiket?",
+      "addTicketsFor.other": "Tambah {count} tiket · {price}",
+      "bookWholeArea": "Tempah seluruh kawasan",
+      "bookWord": "Tempah",
+      "perGuestPrice": "{price} seorang"
     },
     "nl": {
       "close": "Sluiten",
@@ -8241,7 +8420,13 @@
       "accessibilityFiltersActive.other": "{count} toegankelijkheidsfilters actief",
       "seatRemoved": "Ticket verwijderd",
       "reloadSeatMap": "Zaalplattegrond opnieuw laden",
-      "testModeLong": "Testmodus · boekt niets"
+      "testModeLong": "Testmodus · boekt niets",
+      "howManyTickets": "Hoeveel tickets?",
+      "addTicketsFor.one": "{count} ticket toevoegen · {price}",
+      "addTicketsFor.other": "{count} tickets toevoegen · {price}",
+      "bookWholeArea": "Hele gebied boeken",
+      "bookWord": "Boeken",
+      "perGuestPrice": "{price} per gast"
     },
     "no": {
       "close": "Lukk",
@@ -8522,7 +8707,13 @@
       "accessibilityFiltersActive.other": "{count} tilgjengelighetsfiltre er aktive",
       "seatRemoved": "Billett fjernet",
       "reloadSeatMap": "Last inn setekartet på nytt",
-      "testModeLong": "Testmodus · ingenting bestilles"
+      "testModeLong": "Testmodus · ingenting bestilles",
+      "howManyTickets": "Hvor mange billetter?",
+      "addTicketsFor.one": "Legg til {count} billett · {price}",
+      "addTicketsFor.other": "Legg til {count} billetter · {price}",
+      "bookWholeArea": "Book hele området",
+      "bookWord": "Book",
+      "perGuestPrice": "{price} per gjest"
     },
     "pl": {
       "close": "Zamknij",
@@ -8847,7 +9038,15 @@
       "accessibilityFiltersActive.other": "{count} aktywnego filtra dostępności",
       "seatRemoved": "Usunięto bilet",
       "reloadSeatMap": "Odśwież plan miejsc",
-      "testModeLong": "Tryb testowy · nic nie zostanie zarezerwowane"
+      "testModeLong": "Tryb testowy · nic nie zostanie zarezerwowane",
+      "howManyTickets": "Ile biletów?",
+      "addTicketsFor.one": "Dodaj {count} bilet · {price}",
+      "addTicketsFor.few": "Dodaj {count} bilety · {price}",
+      "addTicketsFor.many": "Dodaj {count} biletów · {price}",
+      "addTicketsFor.other": "Dodaj {count} biletu · {price}",
+      "bookWholeArea": "Zarezerwuj całą strefę",
+      "bookWord": "Zarezerwuj",
+      "perGuestPrice": "{price} za gościa"
     },
     "pt": {
       "close": "Fechar",
@@ -9150,7 +9349,14 @@
       "accessibilityFiltersActive.other": "{count} filtros de acessibilidade ativos",
       "seatRemoved": "Bilhete removido",
       "reloadSeatMap": "Recarregar o mapa de lugares",
-      "testModeLong": "Modo de teste · não reserva nada"
+      "testModeLong": "Modo de teste · não reserva nada",
+      "howManyTickets": "Quantos bilhetes?",
+      "addTicketsFor.one": "Adicionar {count} bilhete · {price}",
+      "addTicketsFor.many": "Adicionar {count} bilhetes · {price}",
+      "addTicketsFor.other": "Adicionar {count} bilhetes · {price}",
+      "bookWholeArea": "Reservar toda a área",
+      "bookWord": "Reservar",
+      "perGuestPrice": "{price} por convidado"
     },
     "ro": {
       "close": "Închide",
@@ -9453,7 +9659,14 @@
       "accessibilityFiltersActive.other": "{count} de filtre de accesibilitate active",
       "seatRemoved": "Bilet eliminat",
       "reloadSeatMap": "Reîncarcă harta locurilor",
-      "testModeLong": "Mod de testare · nu se rezervă nimic"
+      "testModeLong": "Mod de testare · nu se rezervă nimic",
+      "howManyTickets": "Câte bilete?",
+      "addTicketsFor.one": "Adaugă {count} bilet · {price}",
+      "addTicketsFor.few": "Adaugă {count} bilete · {price}",
+      "addTicketsFor.other": "Adaugă {count} de bilete · {price}",
+      "bookWholeArea": "Rezervă toată zona",
+      "bookWord": "Rezervă",
+      "perGuestPrice": "{price} de invitat"
     },
     "ru": {
       "close": "Закрыть",
@@ -9778,7 +9991,15 @@
       "accessibilityFiltersActive.other": "Включено {count} фильтра доступности",
       "seatRemoved": "Билет убран",
       "reloadSeatMap": "Обновить схему мест",
-      "testModeLong": "Тестовый режим · ничего не бронируется"
+      "testModeLong": "Тестовый режим · ничего не бронируется",
+      "howManyTickets": "Сколько билетов?",
+      "addTicketsFor.one": "Добавить {count} билет · {price}",
+      "addTicketsFor.few": "Добавить {count} билета · {price}",
+      "addTicketsFor.many": "Добавить {count} билетов · {price}",
+      "addTicketsFor.other": "Добавить {count} билета · {price}",
+      "bookWholeArea": "Забронировать всю зону",
+      "bookWord": "Забронировать",
+      "perGuestPrice": "{price} за гостя"
     },
     "sk": {
       "close": "Zavrieť",
@@ -10103,7 +10324,15 @@
       "accessibilityFiltersActive.other": "{count} aktívnych filtrov prístupnosti",
       "seatRemoved": "Vstupenka odobraná",
       "reloadSeatMap": "Znova načítať plán sedadiel",
-      "testModeLong": "Testovací režim · nič sa nerezervuje"
+      "testModeLong": "Testovací režim · nič sa nerezervuje",
+      "howManyTickets": "Koľko vstupeniek?",
+      "addTicketsFor.one": "Pridať {count} vstupenku · {price}",
+      "addTicketsFor.few": "Pridať {count} vstupenky · {price}",
+      "addTicketsFor.many": "Pridať {count} vstupenky · {price}",
+      "addTicketsFor.other": "Pridať {count} vstupeniek · {price}",
+      "bookWholeArea": "Rezervovať celú zónu",
+      "bookWord": "Rezervovať",
+      "perGuestPrice": "{price} za hosťa"
     },
     "sl": {
       "close": "Zapri",
@@ -10428,7 +10657,15 @@
       "accessibilityFiltersActive.other": "{count} aktivnih filtrov dostopnosti",
       "seatRemoved": "Vstopnica odstranjena",
       "reloadSeatMap": "Znova naloži načrt sedežev",
-      "testModeLong": "Testni način · nič se ne rezervira"
+      "testModeLong": "Testni način · nič se ne rezervira",
+      "howManyTickets": "Koliko vstopnic?",
+      "addTicketsFor.one": "Dodaj {count} vstopnico · {price}",
+      "addTicketsFor.two": "Dodaj {count} vstopnici · {price}",
+      "addTicketsFor.few": "Dodaj {count} vstopnice · {price}",
+      "addTicketsFor.other": "Dodaj {count} vstopnic · {price}",
+      "bookWholeArea": "Rezerviraj celotno območje",
+      "bookWord": "Rezerviraj",
+      "perGuestPrice": "{price} na gosta"
     },
     "sr": {
       "close": "Затвори",
@@ -10731,7 +10968,14 @@
       "accessibilityFiltersActive.other": "{count} активних филтера приступачности",
       "seatRemoved": "Улазница уклоњена",
       "reloadSeatMap": "Поново учитај план места",
-      "testModeLong": "Тест режим · ништа се не резервише"
+      "testModeLong": "Тест режим · ништа се не резервише",
+      "howManyTickets": "Колико улазница?",
+      "addTicketsFor.one": "Додај {count} улазницу · {price}",
+      "addTicketsFor.few": "Додај {count} улазнице · {price}",
+      "addTicketsFor.other": "Додај {count} улазница · {price}",
+      "bookWholeArea": "Резервиши целу зону",
+      "bookWord": "Резервиши",
+      "perGuestPrice": "{price} по госту"
     },
     "sv": {
       "close": "Stäng",
@@ -11012,7 +11256,13 @@
       "accessibilityFiltersActive.other": "{count} tillgänglighetsfilter är aktiva",
       "seatRemoved": "Biljett borttagen",
       "reloadSeatMap": "Ladda om platskartan",
-      "testModeLong": "Testläge · inget bokas"
+      "testModeLong": "Testläge · inget bokas",
+      "howManyTickets": "Hur många biljetter?",
+      "addTicketsFor.one": "Lägg till {count} biljett · {price}",
+      "addTicketsFor.other": "Lägg till {count} biljetter · {price}",
+      "bookWholeArea": "Boka hela området",
+      "bookWord": "Boka",
+      "perGuestPrice": "{price} per gäst"
     },
     "th": {
       "close": "ปิด",
@@ -11271,7 +11521,12 @@
       "accessibilityFiltersActive.other": "ใช้ตัวกรองการเข้าถึงอยู่ {count} รายการ",
       "seatRemoved": "นำบัตรออกแล้ว",
       "reloadSeatMap": "โหลดผังที่นั่งใหม่",
-      "testModeLong": "โหมดทดสอบ · ไม่มีการจองจริง"
+      "testModeLong": "โหมดทดสอบ · ไม่มีการจองจริง",
+      "howManyTickets": "ต้องการกี่ใบ",
+      "addTicketsFor.other": "เพิ่ม {count} ใบ · {price}",
+      "bookWholeArea": "จองทั้งพื้นที่",
+      "bookWord": "จอง",
+      "perGuestPrice": "{price} ต่อคน"
     },
     "tr": {
       "close": "Kapat",
@@ -11552,7 +11807,13 @@
       "accessibilityFiltersActive.other": "{count} erişilebilirlik filtresi etkin",
       "seatRemoved": "Bilet kaldırıldı",
       "reloadSeatMap": "Koltuk planını yeniden yükle",
-      "testModeLong": "Test modu · hiçbir şey rezerve edilmez"
+      "testModeLong": "Test modu · hiçbir şey rezerve edilmez",
+      "howManyTickets": "Kaç bilet?",
+      "addTicketsFor.one": "{count} bilet ekle · {price}",
+      "addTicketsFor.other": "{count} bilet ekle · {price}",
+      "bookWholeArea": "Tüm alanı rezerve et",
+      "bookWord": "Rezerve et",
+      "perGuestPrice": "Misafir başına {price}"
     },
     "uk": {
       "close": "Закрити",
@@ -11877,7 +12138,15 @@
       "accessibilityFiltersActive.other": "Увімкнено {count} фільтра доступності",
       "seatRemoved": "Квиток прибрано",
       "reloadSeatMap": "Оновити схему місць",
-      "testModeLong": "Тестовий режим · нічого не бронюється"
+      "testModeLong": "Тестовий режим · нічого не бронюється",
+      "howManyTickets": "Скільки квитків?",
+      "addTicketsFor.one": "Додати {count} квиток · {price}",
+      "addTicketsFor.few": "Додати {count} квитки · {price}",
+      "addTicketsFor.many": "Додати {count} квитків · {price}",
+      "addTicketsFor.other": "Додати {count} квитка · {price}",
+      "bookWholeArea": "Забронювати всю зону",
+      "bookWord": "Забронювати",
+      "perGuestPrice": "{price} за гостя"
     },
     "vi": {
       "close": "Đóng",
@@ -12136,7 +12405,12 @@
       "accessibilityFiltersActive.other": "Đang bật {count} bộ lọc hỗ trợ tiếp cận",
       "seatRemoved": "Đã bỏ vé",
       "reloadSeatMap": "Tải lại sơ đồ ghế",
-      "testModeLong": "Chế độ thử · không đặt vé thật"
+      "testModeLong": "Chế độ thử · không đặt vé thật",
+      "howManyTickets": "Bạn cần bao nhiêu vé?",
+      "addTicketsFor.other": "Thêm {count} vé · {price}",
+      "bookWholeArea": "Đặt cả khu vực",
+      "bookWord": "Đặt",
+      "perGuestPrice": "{price} mỗi khách"
     },
     "zh-Hans": {
       "close": "关闭",
@@ -12395,7 +12669,12 @@
       "accessibilityFiltersActive.other": "已启用 {count} 项无障碍筛选",
       "seatRemoved": "已移除一张票",
       "reloadSeatMap": "刷新座位图",
-      "testModeLong": "测试模式 · 不会产生预订"
+      "testModeLong": "测试模式 · 不会产生预订",
+      "howManyTickets": "需要几张票？",
+      "addTicketsFor.other": "添加 {count} 张 · {price}",
+      "bookWholeArea": "预订整个区域",
+      "bookWord": "预订",
+      "perGuestPrice": "每位 {price}"
     },
     "zh-Hant": {
       "close": "關閉",
@@ -12654,7 +12933,12 @@
       "accessibilityFiltersActive.other": "已啟用 {count} 項無障礙篩選",
       "seatRemoved": "已移除一張票",
       "reloadSeatMap": "重新整理座位圖",
-      "testModeLong": "測試模式 · 不會產生預訂"
+      "testModeLong": "測試模式 · 不會產生預訂",
+      "howManyTickets": "需要幾張票？",
+      "addTicketsFor.other": "新增 {count} 張 · {price}",
+      "bookWholeArea": "預訂整個區域",
+      "bookWord": "預訂",
+      "perGuestPrice": "每位 {price}"
     }
   }
 }

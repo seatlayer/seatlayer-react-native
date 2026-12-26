@@ -1,4 +1,5 @@
 import React, {
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -8,19 +9,20 @@ import React, {
 } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  type AccessibilityActionEvent,
+  useWindowDimensions,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
 import type { SeatLayerPickerPromptLease } from './promptOwnership';
-import { SeatLayerPickerPromptFootScroll } from './promptFootScroll';
-import { SeatLayerPickerPromptAnswers, SeatLayerPickerPromptButton, type SeatLayerPickerPromptAnswerStyles } from './promptAnswers';
+import { useSeatLayerPickerHeldCard, type SeatLayerPickerHeldCard } from './cardPresence';
+import { SeatLayerPickerCardPlaceContext } from './confirmCardRoom';
+import { SeatLayerPickerPlacesCard } from './placesCard';
+import { seatLayerPickerCardVeil } from './SpotlightGlass';
 import { SeatLayerPickerPromptModal } from './promptModal';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 import {
@@ -48,14 +50,13 @@ import { seatLayerPickerTierGuidance } from './tierGuidance';
 import { SeatLayerPickerTierRow } from './tierRow';
 import { seatLayerPickerTokens } from './tokens.g';
 import { seatLayerPickerBoldStyles } from './boldText';
-import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerLineStart, seatLayerPickerScreenSides } from './drawnShape';
 
 type PromptKind = Extract<SeatLayerPickerDecisionKind, 'ga' | 'table'>;
 type PromptSlots = Pick<SeatLayerPickerStyles,
   'confirmCardContainer' | 'confirmCardIdentityText' | 'confirmCardPrimaryButton' |
   'confirmCardPrimaryButtonText' | 'confirmCardSecondaryButton' | 'confirmCardSecondaryButtonText'>;
-type DecisionPromptStyles = SeatLayerPickerPromptAnswerStyles & Readonly<{
+type DecisionPromptStyles = Readonly<{
   card: StyleProp<ViewStyle> | undefined;
   title: StyleProp<TextStyle> | undefined;
 }>;
@@ -122,10 +123,6 @@ function decisionStyles(scope: SeatLayerPickerScopeValue, slots: unknown): Decis
   return Object.freeze({
     card: styles.confirmCardContainer,
     title: styles.confirmCardIdentityText,
-    primary: styles.confirmCardPrimaryButton,
-    primaryText: styles.confirmCardPrimaryButtonText,
-    secondary: styles.confirmCardSecondaryButton,
-    secondaryText: styles.confirmCardSecondaryButtonText,
   });
 }
 
@@ -239,143 +236,118 @@ function usePromptLease(
   return active?.sourceKey === sourceKey ? active : undefined;
 }
 
-function Quantity({
-  value, minimum, maximum, onChange, disabled, guests, label, scope, styles,
-}: Readonly<{
-  value: number; minimum: number; maximum: number; onChange: (value: number) => void; disabled: boolean;
-  guests: boolean; label: string; scope: SeatLayerPickerScopeValue; styles: DecisionPromptStyles;
-}>): React.ReactElement {
-  const decrement = () => onChange(Math.max(minimum, value - 1));
-  const increment = () => onChange(Math.min(maximum, value + 1));
-  const action = (event: AccessibilityActionEvent) => {
-    if (disabled) return;
-    if (event.nativeEvent.actionName === 'increment' && value < maximum) increment();
-    if (event.nativeEvent.actionName === 'decrement' && value > minimum) decrement();
-  };
-  return <View style={stylesNative.quantity}>
-    <SeatLayerPickerPromptButton label="−" accessibilityLabel={scope.strings.translate(guests ? 'fewerGuests' : 'fewerTickets')} disabled={disabled || value <= minimum} busy={disabled} primary={false} onPress={decrement} scope={scope} styles={styles} />
-    <View accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={action} accessibilityState={{ disabled }} accessibilityValue={{ min: minimum, max: maximum, now: value }} style={stylesNative.quantityValue}>
-      <Text style={[stylesNative.quantityText, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }]}>{value}</Text>
-    </View>
-    <SeatLayerPickerPromptButton label="+" accessibilityLabel={scope.strings.translate(guests ? 'moreGuests' : 'moreTickets')} disabled={disabled || value >= maximum} busy={disabled} primary={false} onPress={increment} scope={scope} styles={styles} />
-  </View>;
-}
-
 function TierChoices({
-  decision, value, onChange, disabled, inCard = false, scope, styles,
+  decision, value, onChange, disabled, scope, styles,
 }: Readonly<{
-  /** Whether the rows stand on the seat card rather than in a sheet. */
-  inCard?: boolean;
-  decision: Extract<SeatLayerPickerDecision, { kind: 'ga' | 'tier' }>;
+  decision: Extract<SeatLayerPickerDecision, { kind: 'tier' }>;
   value: string | null | undefined; onChange: (value: string) => void; disabled: boolean;
   scope: SeatLayerPickerScopeValue; styles: DecisionPromptStyles;
 }>): React.ReactElement | null {
-  const tiers = decision.kind === 'ga' ? decision.area.tiers ?? [] : decision.tiers;
+  const { seat, tiers } = decision;
   if (tiers.length === 0) return null;
-  const currency = decision.kind === 'ga' ? decision.area.currency ?? scope.snapshot?.currency ?? 'USD' : decision.seat.currency ?? scope.snapshot?.currency ?? 'USD';
-  return <View accessibilityRole="radiogroup" style={inCard ? stylesNative.cardTiers : stylesNative.tiers}>{tiers.map((tier) => <SeatLayerPickerTierRow
+  const currency = seat.currency ?? scope.snapshot?.currency ?? 'USD';
+  return <View accessibilityRole="radiogroup" style={stylesNative.cardTiers}>{tiers.map((tier) => <SeatLayerPickerTierRow
     key={tier.id} disabled={disabled} guidance={seatLayerPickerTierGuidance(scope, tier)} name={tier.name}
-    offer={decision.kind === 'tier' ? seatLayerPriceOfferOf(scope.snapshot, decision.seat.categoryKey, tier.id) : null}
+    offer={seatLayerPriceOfferOf(scope.snapshot, seat.categoryKey, tier.id)}
     onPress={() => onChange(tier.id)} paintStyle={styles.card} price={scope.formatMoney(tier.price, tier.currency ?? currency)}
     selected={tier.id === value} textStyle={styles.title} theme={scope.resolvedTheme}
   />)}</View>;
 }
 
-function ModalPrompt({
-  kind, active, coordinator, scope, slots, style, safeAreaInsets, callbacks, removeOperation,
+/** The question on the screen, or the one that was just answered, for as long as its card is seen. */
+function usePlacesCard(active: ActivePrompt | undefined, scope: SeatLayerPickerScopeValue): SeatLayerPickerHeldCard<ActivePrompt> | undefined {
+  return useSeatLayerPickerHeldCard<ActivePrompt>({
+    cut: !scope.isReady || scope.readOnly, id: active === undefined ? undefined : candidateKey(active.candidate), live: active,
+    session: `${scope.sessionId}:${scope.snapshot?.sessionId ?? ''}`,
+  });
+}
+
+function PlacesPrompt({
+  kind, card, coordinator, scope, slots, style, safeAreaInsets, callbacks, removeOperation,
 }: Readonly<{
-  kind: PromptKind; active: ActivePrompt; coordinator: SeatLayerPickerDecisionCoordinator; scope: SeatLayerPickerScopeValue;
-  slots: unknown; style: StyleProp<ViewStyle> | undefined; safeAreaInsets: SeatLayerPickerDecisionPromptInsetInput | undefined;
+  kind: PromptKind; card: SeatLayerPickerHeldCard<ActivePrompt>; coordinator: SeatLayerPickerDecisionCoordinator; scope: SeatLayerPickerScopeValue;
+  slots: PromptSlots | undefined; style: StyleProp<ViewStyle> | undefined; safeAreaInsets: SeatLayerPickerDecisionPromptInsetInput | undefined;
   callbacks: React.MutableRefObject<DecisionCallbacks>;
   removeOperation?: SeatLayerPickerTableRemovalOperation;
 }>): React.ReactElement | null {
+  const active = card.value;
+  const { candidate } = active;
   const state = useSyncExternalStore(coordinator.subscribe, coordinator.getState, coordinator.getState);
   const mounted = useRef(false);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const candidate = active.candidate;
-  const first = projectSeatLayerPickerDecision(decisionScope(scope), candidate);
-  const [quantity, setQuantity] = useState(first?.kind === 'ga' || first?.kind === 'table' ? first.quantity : 1);
-  const [tierId, setTierId] = useState<string | undefined>(first?.kind === 'ga' ? first.tierId : undefined);
-  const key = candidateKey(candidate);
-  const promptKey = useRef(key);
-  const decision = projectSeatLayerPickerDecision(decisionScope(scope), candidate, quantity, tierId);
-  useEffect(() => {
-    if (promptKey.current === key) return;
-    promptKey.current = key;
-    if (first?.kind === 'ga' || first?.kind === 'table') setQuantity(first.quantity);
-    setTierId(first?.kind === 'ga' ? first.tierId : undefined);
-  }, [first, key]);
-  useEffect(() => {
-    if (decision?.kind === 'ga' || decision?.kind === 'table') setQuantity((current) => Math.max(decision.minimum, Math.min(decision.maximum, current)));
-  }, [decision?.kind, decision?.kind === 'ga' || decision?.kind === 'table' ? decision.minimum : undefined, decision?.kind === 'ga' || decision?.kind === 'table' ? decision.maximum : undefined]);
-  useEffect(() => {
-    if (decision?.kind !== 'ga') return;
-    const tiers = decision.area.tiers ?? [];
-    setTierId((current) => tiers.length === 0 ? undefined : tiers.some((tier) => tier.id === current) ? current : decision.tierId);
-  }, [key, decision?.kind === 'ga' ? decision.area.tiers : undefined, decision?.kind === 'ga' ? decision.tierId : undefined]);
-  if (!decision || decision.kind === 'tier' || !promptMatches(scope, active, kind)) return null;
+  const place = useContext(SeatLayerPickerCardPlaceContext);
+  const [asked, setAsked] = useState<Readonly<{ quantity?: number; tierId?: string }>>({});
+  // A count or a ticket type that the page no longer offers falls back to one that it does.
+  const decision = projectSeatLayerPickerDecision(decisionScope(scope), candidate, asked.quantity, asked.tierId);
+  const shown = useRef<React.ReactElement | null>(null);
+  const asks = !card.leaving && decision !== undefined && decision.kind !== 'tier' && promptMatches(scope, active, kind);
   const inFlight = state.inFlight || scope.isBusy;
-  const tierIsReady = decision.kind !== 'ga' ||
-    ((decision.area.tiers?.length ?? 0) === 0 ? tierId === undefined :
-      tierId !== undefined && decision.area.tiers!.some((tier) => tier.id === tierId));
-  // A replacement click or removed choice must project its new selection before
-  // the command is enabled; strict coordinator validation remains the backstop.
-  const canConfirm = !inFlight && promptKey.current === key && tierIsReady;
-  const styles = decisionStyles(scope, slots); const insets = normalizeSeatLayerPickerDecisionPromptInsets(safeAreaInsets);
-  const localCard = sanitizeSeatLayerPickerStyle(style);
-  const dismiss = () => { if (!inFlight) void scope.back(); };
-  const confirm = async () => {
-    if (!canConfirm || !active.isCurrent() || !promptMatches(scope, active, kind) || coordinator.getState().candidate !== candidate) return;
-    const result = await coordinator.commit(quantity, tierId);
+  const live = () => active.isCurrent() && promptMatches(scope, active, kind) && coordinator.getState().candidate === candidate;
+  const finish = (result: SeatLayerPickerDecision | false | undefined, observer: keyof DecisionCallbacks) => {
     if (!result || !mounted.current) return;
     active.completed.current = true;
     active.close();
     active.handle.dismiss();
     if (candidate.clickEpoch !== undefined) candidate.controller.clearGACandidate(candidate.clickEpoch);
-    observe(callbacks.current.confirm, result);
+    observe(callbacks.current[observer], result);
   };
-  const remove = async () => {
-    if (!active.isCurrent() || !promptMatches(scope, active, kind) || coordinator.getState().candidate !== candidate) return;
-    const result = await coordinator.removeTable(removeOperation);
-    if (!result || !mounted.current) return;
-    active.completed.current = true;
-    active.close();
-    active.handle.dismiss();
-    observe(callbacks.current.removed, result);
-  };
-  // The page puts a tapped table in the selection, and so in the cart, before
-  // this asks; only a table the buyer already holds is updated.
-  const held = decision.kind === 'table' &&
-    scope.snapshot?.selection.some((seat) => seat.label === decision.seat.label && seat.status === 'held') === true;
-  const title = decision.kind === 'ga' ? decision.area.label ?? scope.strings.translate('generalAdmission') : decision.seat.displayLabel ?? decision.seat.label;
-  const subtitle = decision.kind === 'ga'
-    ? scope.strings.translate('placesAvailable', { values: { count: decision.available }, count: decision.available })
-    : scope.strings.translate('chooseGuestsCopy');
-  const refused = state.error ? seatLayerPickerBuyerError(state.error, scope.strings) : undefined;
+  if (asks && (decision.kind === 'ga' || decision.kind === 'table')) {
+    const quantity = decision.quantity;
+    const tierId = decision.kind === 'ga' ? decision.tierId : undefined;
+    // The page puts a tapped table in the selection, and so in the cart, before
+    // this asks; only a table the buyer already holds is updated.
+    const held = decision.kind === 'table' &&
+      scope.snapshot?.selection.some((seat) => seat.label === decision.seat.label && seat.status === 'held') === true;
+    const refused = state.error ? seatLayerPickerBuyerError(state.error, scope.strings) : undefined;
+    shown.current = <SeatLayerPickerPlacesCard
+      busy={inFlight}
+      decision={decision}
+      held={held}
+      onClose={() => { if (!inFlight) void scope.back(); }}
+      onConfirm={() => {
+        if (inFlight || !live()) return;
+        void coordinator.commit(quantity, tierId).then((result) => finish(result, 'confirm'));
+      }}
+      onQuantity={(next) => setAsked((current) => ({ ...current, quantity: next }))}
+      onRemove={kind === 'table' && held ? () => {
+        if (inFlight || !live()) return;
+        void coordinator.removeTable(removeOperation).then((result) => finish(result, 'removed'));
+      } : undefined}
+      onTier={(next) => setAsked((current) => ({ ...current, tierId: next }))}
+      presence={card}
+      refused={refused === undefined ? undefined : [refused.message, refused.detail].filter(Boolean).join(' ')}
+      scope={scope}
+      slots={slots}
+      style={style}
+      wide={place !== undefined && !place.docked}
+    />;
+  } else if (!card.leaving || shown.current === null) return null;
+  const drawn = card.leaving ? React.cloneElement(shown.current, { busy: true, presence: card } as never) : shown.current;
+  // The ready-made layout has a place for it, over the map and the cart. In a
+  // layout of the host's own it opens over the whole screen.
+  return place === undefined
+    ? <PlacesModal insets={safeAreaInsets} onOutside={() => { if (!inFlight && !card.leaving) void scope.back(); }}>{drawn}</PlacesModal>
+    : drawn;
+}
+
+function PlacesModal({ children, insets: given, onOutside }: Readonly<{
+  children: React.ReactNode; insets: SeatLayerPickerDecisionPromptInsetInput | undefined; onOutside: () => void;
+}>): React.ReactElement {
+  const insets = normalizeSeatLayerPickerDecisionPromptInsets(given);
+  const { width } = useWindowDimensions();
+  const docked = width < seatLayerPickerTokens.size.confirmSheetMaxWidth;
   return <SeatLayerPickerPromptModal visible>
-    <Pressable accessible={false} onPress={dismiss} style={[stylesNative.scrim, { backgroundColor: scope.resolvedTheme.colors.text, opacity: .42, paddingTop: insets.top, paddingBottom: insets.bottom, ...seatLayerPickerScreenSides(insets) }]} />
-    <View accessibilityViewIsModal style={[stylesNative.modalLayer, { paddingTop: insets.top, paddingBottom: insets.bottom, ...seatLayerPickerScreenSides(insets) }]} pointerEvents="box-none">
-      <View style={[stylesNative.card, { backgroundColor: scope.resolvedTheme.colors.surface, borderColor: scope.resolvedTheme.colors.divider, borderRadius: seatLayerPickerTokens.radius.card, padding: seatLayerPickerTokens.size.confirmCardGutter }, styles.card, localCard]}>
-        <SeatLayerPickerPromptFootScroll>
-        <Text accessibilityRole="header" style={[stylesNative.title, { color: scope.resolvedTheme.colors.text, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{title}</Text>
-        <Text style={[stylesNative.subtitle, { color: scope.resolvedTheme.colors.mutedText, fontFamily: scope.resolvedTheme.fontFamily }]}>{subtitle}</Text>
-        <Quantity value={decision.quantity} minimum={decision.minimum} maximum={decision.maximum} onChange={setQuantity} disabled={inFlight} guests={decision.kind === 'table'} label={scope.strings.translate(decision.kind === 'table' ? 'numberOfGuests' : 'chooseTickets')} scope={scope} styles={styles} />
-        {decision.kind === 'ga' && (decision.area.tiers?.length ?? 0) > 0 ? <ScrollView nestedScrollEnabled style={stylesNative.tierScroll} contentContainerStyle={stylesNative.tierScrollContent} testID="seatlayer-prompt-tiers"><TierChoices decision={decision} value={tierId ?? decision.tierId} onChange={setTierId} disabled={inFlight} scope={scope} styles={styles} /></ScrollView> : null}
-        {refused ? <Text accessibilityLiveRegion="assertive" style={[stylesNative.error, { color: scope.resolvedTheme.colors.error, fontFamily: scope.resolvedTheme.fontFamily }]}>{[refused.message, refused.detail].filter(Boolean).join(' ')}</Text> : null}
-        <SeatLayerPickerPromptAnswers
-          primary={{
-            busy: inFlight, disabled: !canConfirm, onPress: () => { void confirm(); },
-            label: scope.strings.translate(kind === 'ga' ? 'addTickets' : held ? 'updateTable' : 'selectTable'),
-          }}
-          scope={scope}
-          secondary={{
-            busy: inFlight, disabled: inFlight, onPress: kind === 'ga' ? dismiss : () => { void remove(); },
-            label: scope.strings.translate(kind === 'ga' ? 'cancel' : 'removeWord'),
-          }}
-          styles={styles}
-        />
-        </SeatLayerPickerPromptFootScroll>
-      </View>
+    <Pressable
+      accessible={false} onPress={onOutside} style={[StyleSheet.absoluteFill, { backgroundColor: seatLayerPickerCardVeil }]}
+      testID="seatlayer-prompt-outside"
+    />
+    <View
+      pointerEvents="box-none"
+      style={[stylesNative.modalLayer, { paddingTop: insets.top }, docked ? null : { paddingBottom: insets.bottom, ...seatLayerPickerScreenSides(insets) }]}
+    >
+      <SeatLayerPickerCardPlaceContext.Provider value={docked ? { bottom: insets.bottom, docked } : { docked }}>
+        {children}
+      </SeatLayerPickerCardPlaceContext.Provider>
     </View>
   </SeatLayerPickerPromptModal>;
 }
@@ -394,7 +366,8 @@ export function SeatLayerPickerGAPrompt(props: SeatLayerPickerGAPromptProps): Re
   const resolve = useMemo(() => (value: SeatLayerPickerScopeValue) => click ? createSeatLayerPickerGACandidate(decisionScope(value), click.clickEpoch, click.areaId) : undefined, [click]);
   const clear = useMemo(() => (candidate: SeatLayerPickerDecisionCandidate) => { if (candidate.clickEpoch !== undefined) candidate.controller.clearGACandidate(candidate.clickEpoch); }, []);
   const active = usePromptLease('ga', click ? `${click.clickEpoch}:${click.areaId}` : '', resolve, clear, callbacks, coordinator, scope);
-  return active ? <ModalPrompt kind="ga" active={active} coordinator={coordinator} scope={scope} slots={props.slots} style={props.style} safeAreaInsets={props.safeAreaInsets} callbacks={callbacks} /> : null;
+  const card = usePlacesCard(active, scope);
+  return card ? <PlacesPrompt key={candidateKey(card.value.candidate)} kind="ga" card={card} coordinator={coordinator} scope={scope} slots={props.slots} style={props.style} safeAreaInsets={props.safeAreaInsets} callbacks={callbacks} /> : null;
 }
 
 /** Scoped variable-table prompt. onRemoveTable is the only host-controlled mutation seam. */
@@ -404,7 +377,8 @@ export function SeatLayerPickerTablePrompt(props: SeatLayerPickerTablePromptProp
   const resolve = useMemo(() => () => props.candidate, [props.candidate]);
   const clear = useMemo(() => () => undefined, []);
   const active = usePromptLease('table', candidateKey(props.candidate), resolve, clear, callbacks, coordinator, scope);
-  return active ? <ModalPrompt kind="table" active={active} coordinator={coordinator} scope={scope} slots={props.slots} style={props.style} safeAreaInsets={props.safeAreaInsets} callbacks={callbacks} removeOperation={props.onRemoveTable} /> : null;
+  const card = usePlacesCard(active, scope);
+  return card ? <PlacesPrompt key={candidateKey(card.value.candidate)} kind="table" card={card} coordinator={coordinator} scope={scope} slots={props.slots} style={props.style} safeAreaInsets={props.safeAreaInsets} callbacks={callbacks} removeOperation={props.onRemoveTable} /> : null;
 }
 
 /** Inline seat-tier selector for the confirmation card; it deliberately has no Select action. */
@@ -435,17 +409,12 @@ export function SeatLayerPickerSeatTierSelector(props: SeatLayerPickerSeatTierSe
   const singleGuidance = tiers.length === 1 ? seatLayerPickerTierGuidance(scope, tiers[0]!) : undefined;
   if (tiers.length < 2) return singleGuidance ? <Text style={[stylesNative.guidance, { color: scope.resolvedTheme.colors.mutedText, fontFamily: scope.resolvedTheme.fontFamily }, styles.title]}>{singleGuidance}</Text> : null;
   return <View style={[stylesNative.inline, styles.card, localStyle]}>
-    <TierChoices decision={decision} value={value} onChange={change} disabled={scope.isBusy} inCard scope={scope} styles={styles} />
+    <TierChoices decision={decision} value={value} onChange={change} disabled={scope.isBusy} scope={scope} styles={styles} />
   </View>;
 }
 
 const stylesNative = seatLayerPickerBoldStyles(StyleSheet.create({
-  scrim: { ...StyleSheet.absoluteFill },
   modalLayer: { flex: 1, justifyContent: 'flex-end' },
-  card: { width: '100%', maxWidth: 520, alignSelf: 'center', borderWidth: seatLayerPickerLineWidth, flexShrink: 1 },
-  title: { ...seatLayerPickerLineStart, fontSize: 17, fontWeight: '900' }, subtitle: { ...seatLayerPickerLineStart, marginTop: 3, fontSize: 14 },
-  quantity: { minHeight: seatLayerPickerTokens.size.minimumHitTarget, marginTop: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
-  quantityValue: { minWidth: 70, minHeight: seatLayerPickerTokens.size.minimumHitTarget, justifyContent: 'center', alignItems: 'center' }, quantityText: { fontSize: 24, fontWeight: '700' },
-  tierScroll: { maxHeight: seatLayerPickerTokens.size.minimumHitTarget * 5 }, tierScrollContent: { paddingBottom: seatLayerPickerTokens.size.confirmCardGutter }, tiers: { marginTop: 14, gap: 8 }, cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
-  error: { ...seatLayerPickerLineStart, marginTop: 10, fontSize: 13 }, inline: { gap: 8 },
+  cardTiers: { gap: seatLayerPickerTokens.size.confirmTierGap }, guidance: { ...seatLayerPickerLineStart, marginTop: 2, fontSize: 11 },
+  inline: { gap: 8 },
 }));
