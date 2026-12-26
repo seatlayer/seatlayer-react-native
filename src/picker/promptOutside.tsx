@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { Pressable, StyleSheet, type GestureResponderEvent } from 'react-native';
 
+import type { SeatLayerPickerPressPoint } from './pressedThroughCard';
 import { seatLayerPickerTokens } from './tokens.g';
 
 /**
@@ -35,11 +36,12 @@ const tapSlop = 10;
 
 /** The ground behind a card: everything beside it, as one place to tap. */
 export function SeatLayerPickerPromptOutside({ onPress, promptKey }: Readonly<{
-  onPress: OutsideAnswer;
+  /** Told where the finger was, when that is known. */
+  onPress: (at: SeatLayerPickerPressPoint | undefined) => void;
   /** Which question is up; a new one starts its own arrival. */
   promptKey: string | number | null;
 }>): React.ReactElement {
-  const start = useRef<Readonly<{ x: number; y: number }> | undefined>(undefined);
+  const start = useRef<SeatLayerPickerPressPoint | undefined>(undefined);
   // The second tap of a double tap lands while the card is still arriving. It
   // was meant for the map, so it does not answer a card nobody has read.
   const arrived = useRef({ at: Date.now(), promptKey });
@@ -54,7 +56,7 @@ export function SeatLayerPickerPromptOutside({ onPress, promptKey }: Readonly<{
       start.current = undefined;
       if (Date.now() - arrived.current.at < seatLayerPickerTokens.motion.duration.cardEnter) return;
       if (from !== undefined && to !== undefined && Math.hypot(to.x - from.x, to.y - from.y) > tapSlop) return;
-      onPress();
+      onPress(to);
     }}
     onPressIn={(event) => { start.current = point(event); }}
     style={StyleSheet.absoluteFill}
@@ -62,7 +64,7 @@ export function SeatLayerPickerPromptOutside({ onPress, promptKey }: Readonly<{
   />;
 }
 
-function point(event: GestureResponderEvent | undefined): Readonly<{ x: number; y: number }> | undefined {
+function point(event: GestureResponderEvent | undefined): SeatLayerPickerPressPoint | undefined {
   const x = event?.nativeEvent?.pageX;
   const y = event?.nativeEvent?.pageY;
   return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined;

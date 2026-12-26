@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { useSeatLayerPickerBlockedRegion } from './blockedRegionsContext';
 import { SeatLayerPickerCardPresenceContext, useSeatLayerPickerCardMotion } from './cardPresence';
 import { SeatLayerPickerCardPlaceContext, type SeatLayerPickerCardPlace } from './confirmCardRoom';
+import { SeatLayerPickerPressedThroughCardContext } from './pressedThroughCard';
 import { SeatLayerPickerOutsideAnswerContext, SeatLayerPickerPromptOutside } from './promptOutside';
 
 export interface SeatLayerPickerCardTransitionProps {
@@ -60,6 +61,7 @@ export function SeatLayerPickerCardTransition({
   } else stack.up = undefined;
   const outsideAnswer = React.useRef<(() => void) | undefined>(undefined);
   const outside = asks && !mapStaysLive ? onOutsidePress : undefined;
+  const under = React.useContext(SeatLayerPickerPressedThroughCardContext);
   return <SeatLayerPickerOutsideAnswerContext.Provider value={outsideAnswer}>
     <View
       collapsable={false}
@@ -70,7 +72,12 @@ export function SeatLayerPickerCardTransition({
       testID="seatlayer-card-layer"
     >
       {outside === undefined ? null : <SeatLayerPickerPromptOutside
-        onPress={() => (outsideAnswer.current ?? outside)()} promptKey={cardKey}
+        onPress={(at) => {
+          const beside = () => (outsideAnswer.current ?? outside)();
+          if (at === undefined || under?.current === undefined) beside();
+          else under.current(at, beside);
+        }}
+        promptKey={cardKey}
       />}
       <SeatLayerPickerCardPlaceContext.Provider value={place}>
         {stack.entries.map((entry) => <CardSlot

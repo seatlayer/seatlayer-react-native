@@ -98,6 +98,14 @@ describe('where the connection status stands on a phone', () => {
     });
   });
 
+  it('in the 3D scene: under the way back to the venue, on the badge line there', () => {
+    const { badgeTop, connection } = planSeatLayerPickerPhoneTop({
+      ...phone, back: { height: 44, width: 170 }, backPillDrawn: true, badgeCleared: true, floorStripVisible: false, sideways: false,
+    });
+    expect(connection).toMatchObject({ top: badgeTop - 5, end: 12, inset: 12 });
+    expect(connection.top).toBeGreaterThanOrEqual(12 + 44);
+  });
+
   it('waits for the badge and the control to be measured before it stands beside them', () => {
     const place = planSeatLayerPickerPhoneTop({
       ...phone, sideways: false, floorStripVisible: false, badgeWidth: undefined, viewModeWidth: undefined,

@@ -88,8 +88,8 @@ export function planSeatLayerPickerPhoneTop(input: Readonly<{
       : seatLayerPickerMapControlsRailTop;
   // The status shares the badge's line, short of the Map/3D control where that
   // line is the control's too. Sideways, with the levels on the top line, it
-  // goes under that line.
-  const controlLine = !input.floorStripVisible || oneLine;
+  // goes under that line, and in the 3D scene under the way back to the venue.
+  const controlLine = !input.badgeCleared && (!input.floorStripVisible || oneLine);
   // On the badge's own line it is centred on the badge.
   const lineTop = oneLine
     ? lineBelow

@@ -15,6 +15,8 @@ export const wholePicker = {
   appState: new Set<(state: string) => void>(),
   /** What the pages can do beside what every one of them can: capabilities, and commands. */
   speaks: { capabilities: [] as string[], commands: [] as string[] },
+  /** What a ref to a view holds: nothing is laid out here, so a test says what is measured. */
+  node: null as unknown,
   /** Every sentence that a screen reader was given. */
   said: [] as string[],
   /** Who hears the Back button of the phone, the last one first. */
