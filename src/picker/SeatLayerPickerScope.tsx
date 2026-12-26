@@ -66,7 +66,7 @@ import type { SeatLayerPickerViewportInsetInput } from './viewportInsets';
 import { SeatLayerPickerInsetOwnership, type SeatLayerPickerInsetLease } from './insetOwnership';
 import { SeatLayerPickerPromptOwnership } from './promptOwnership';
 import type { SeatLayerPickerPromptKind } from './presentationState';
-import { resolveSeatLayerPickerBackState } from './scopeBackState';
+import { resolveSeatLayerPickerBackState, seatLayerPickerStepBack } from './scopeBackState';
 import { safeSeatLayerPickerPresentationInput } from './scopePresentationInput';
 import type { SeatLayerChartLoadListener } from './chartLoadSubscription';
 import {
@@ -629,7 +629,7 @@ export function SeatLayerPickerScope(props: SeatLayerPickerScopeProps): React.Re
   }, [activeBridgeConfig, activeController, activeReadOnly, busyState, ready, reportError, sessionId]);
   const effectiveBackState = useCallback((): SeatLayerPickerPresentationState => {
     return resolveSeatLayerPickerBackState(
-      presentationRef.current, activeController.getSnapshot(), pendingRef.current.pending,
+      presentationRef.current, activeController, pendingRef.current.pending,
     );
   }, [activeController]);
   const canHandleBack = useCallback(() => {
@@ -666,9 +666,9 @@ export function SeatLayerPickerScope(props: SeatLayerPickerScopeProps): React.Re
         await cancelPending();
       } else {
         // Match the web rung ladder: one Back press walks exactly one camera
-        // level (seat -> section -> venue). The next snapshot remains the
-        // authority for whether another local rung is still available.
-        await activeController.zoomOut();
+        // level (seat -> section -> venue), after any view that stands over the
+        // map. The next snapshot says whether another local rung is available.
+        await seatLayerPickerStepBack(activeController);
       }
     } catch (nextError) {
       reportError(nextError);

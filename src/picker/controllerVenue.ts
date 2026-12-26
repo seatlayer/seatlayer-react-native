@@ -1,4 +1,5 @@
-import { seatLayerVenueShownEvent } from '../bridge/protocol';
+import { seatLayerCloseSeatViewCommand, seatLayerVenueShownEvent } from '../bridge/protocol';
+import { SeatLayerError } from '../errors';
 import type { JsonObject } from '../json';
 import type { SeatLayerConfiguration } from '../types';
 import { SeatLayerPickerSuiteRequestController } from './controllerSuiteRequest';
@@ -11,6 +12,18 @@ export class SeatLayerPickerVenueController extends SeatLayerPickerSuiteRequestC
   private readonly unsubscribeVenueShown = this.mapController.on('unknownEvent', ({ name }) => {
     if (name === seatLayerVenueShownEvent) this.setVenueShown(true);
   });
+
+  /** Whether the page lets the app take the view from a seat down; see {@link closeSeatView}. */
+  get supportsSeatViewClose(): boolean {
+    return this.supportsNativeSeatViewChrome &&
+      this.mapController.supportsPickerCommand(seatLayerCloseSeatViewCommand);
+  }
+
+  /** Takes the view from a seat down. Nothing happens on a page that keeps this to its own button. */
+  closeSeatView(): Promise<void> {
+    if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
+    return this.supportsSeatViewClose ? this.presentation(seatLayerCloseSeatViewCommand) : Promise.resolve();
+  }
 
   /**
    * Whether the venue's own blocks stand on the page while it builds the map.
