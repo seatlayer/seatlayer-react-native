@@ -17,8 +17,18 @@
 - **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
   that names `first-view-list-v1`. An older page opens on the map.
 
+**Improved**
+
+- **The cart takes much less room.** The seats of one row share a card: "215 · Row 28"
+  and "4 × €80" once, and each seat as its number with a × of its own. Seats with
+  different prices stand beside theirs, and seats with a note or a view to open are
+  listed one under the other. A ticket alone in its row is one line instead of two. The
+  line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
+
 **Fixed**
 
+- **A cart card says the seat's number in a section of the same name.** Seat 6 in section
+  6 stood there with its row only.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with
@@ -43,6 +53,11 @@
   0.82 on. It is one layer over the map now, where it was twelve.
 - **The cart's number never stays half grown.** It could when two seats were added
   right after each other.
+- **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
+  swiped card came back for a moment before it was gone. The red under a swiped card has
+  a bin.
+- **A number that changes in the cart leaves no empty place.** The old words were gone
+  before the new ones came. Now one fades into the other.
 
 ## 0.10.0
 

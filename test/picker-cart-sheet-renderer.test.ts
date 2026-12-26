@@ -490,7 +490,7 @@ describe('cart checkout renderer', () => {
       .toContain('$40');
   });
 
-  it('draws one card per seat and does not repeat the category on the line', async () => {
+  it('draws the seats of one row on one card and does not repeat the category on a seat', async () => {
     const runtime = setup();
     runtime.snapshot.categories = [{ key: 'guest', label: 'Guest tables', color: '#D45C87' }];
     runtime.snapshot.cartLines = [1, 2, 3].map((number) => ({
@@ -500,7 +500,9 @@ describe('cart checkout renderer', () => {
       sectionLabel: 'Guest Tables', unitPrice: 20,
     }));
     const renderer = await render(React.createElement(SeatLayerCartList));
-    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-card' })).toHaveLength(3);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-row' })).toHaveLength(1);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat' })).toHaveLength(3);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-card' })).toHaveLength(0);
     // The type is not repeated where it is already the name of the card: on a
     // chart whose section and category read the same, hearing both is a
     // spoken stutter.

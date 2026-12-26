@@ -71,8 +71,14 @@ describe('the phone cart row', () => {
 
   it('names the seats as the hosted map does', () => {
     const seat = (sectionLabel: string, rowLabel: string, seatNumber: string) => ({ sectionLabel, rowLabel, seatNumber });
-    expect(seatLayerCartSeatsLine([seat('Dress Circle', 'C', '6'), seat('Dress Circle', 'C', '7')]))
-      .toBe('Dress Circle \u00b7 C-6, C-7');
+    expect(seatLayerCartSeatsLine([seat('Dress Circle', 'C', '6'), seat('Dress Circle', 'D', '7')]))
+      .toBe('Dress Circle \u00b7 C-6, D-7');
+    // Seats of one row say it once, in the order of their numbers.
+    expect(seatLayerCartSeatsLine([seat('215', '28', '10'), seat('215', '28', '5'), seat('215', '28', '6')], 'Row'))
+      .toBe('215 \u00b7 Row 28 \u00b7 5, 6, 10');
+    expect(seatLayerCartSeatsLine([seat('', 'A', '1'), seat('', 'A', '2')], 'Row')).toBe('Row A \u00b7 1, 2');
+    expect(seatLayerCartSeatsLine([{ ...seat('Hall', '5', '1'), rowWord: 'Table' }, { ...seat('Hall', '5', '2'), rowWord: 'Table' }], 'Row'))
+      .toBe('Hall \u00b7 Table 5 \u00b7 1, 2');
     expect(seatLayerCartSeatsLine([seat('Stalls', 'A', '1'), seat('Dress Circle', 'C', '7')]))
       .toBe('Stalls A-1, Dress Circle C-7');
     expect(seatLayerCartSeatsLine([{ label: 'A-12' }, { label: 'A-13' }])).toBe('A-12, A-13');

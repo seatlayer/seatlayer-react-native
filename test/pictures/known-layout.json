@@ -20,14 +20,18 @@
     "844x390": 62,
     "915x412": 62
   },
-  "Dress Circle · C-6, C-7, C-8, C-9, C-10,: text ends in …": {
-    "320": 7,
+  "Dress Circle · Row C · 6, 7, 8, 9, 10, 1: text ends in …": {
+    "320": 2,
     "360": 2,
     "375": 2,
-    "390": 6,
+    "390": 3,
     "393": 3,
     "412": 4,
     "430": 4
+  },
+  "Dress Circle · الصف C · 6, 7, 8, 9, 10, : text ends in …": {
+    "320": 5,
+    "390": 3
   },
   "Flat 2D map: touch area under 44": {
     "320": 8,
@@ -53,11 +57,11 @@
     "844x390": 2,
     "915x412": 2
   },
-  "Guest Tables · T22-1, T22-2, T22-3: text ends in …": {
-    "320": 4,
+  "Guest Tables · Row T22 · 1, 2, 3: text ends in …": {
+    "320": 2,
     "360": 2,
     "375": 2,
-    "390": 6,
+    "390": 3,
     "393": 3,
     "412": 3,
     "430": 2
@@ -70,6 +74,10 @@
     "393": 4,
     "412": 4,
     "430": 4
+  },
+  "Guest Tables · الصف T22 · 1, 2, 3: text ends in …": {
+    "320": 2,
+    "390": 3
   },
   "Interactive 3D venue view: touch area under 44": {
     "320": 81,
