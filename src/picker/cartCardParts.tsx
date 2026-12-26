@@ -73,7 +73,7 @@ export function SeatLayerCartHairline({ dashed, theme }: Readonly<{ dashed: bool
 
 /**
  * What the organizer said about the seat, said ONCE and in WORDS, under a
- * hairline of the divider at 72 per cent inside the card.
+ * hairline of the divider inside the card.
  *
  * No plate, no ground and no icon: the card is already a bordered ticket, and
  * the column is narrow enough that a plate's padding wrapped "Restricted view"
@@ -94,7 +94,7 @@ export function SeatLayerCartCardNotes({ divided = true, notes, theme }: Readonl
         // a hairline spanning the whole column read as a divider cutting the
         // ticket in two rather than as a footnote's own rule.
         alignSelf: 'flex-start',
-        borderTopColor: seatLayerPickerColorAlpha(theme.colors.divider, .72),
+        borderTopColor: theme.colors.divider,
         borderTopWidth: seatLayerPickerLineWidth,
         paddingTop: size.cartNotePadTop,
       } : undefined}

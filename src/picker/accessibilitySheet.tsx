@@ -327,8 +327,6 @@ const accessRowNoteAction = "seatlayer-access-note";
 const accessRowJumpAction = "seatlayer-access-jump";
 /** A row that cannot be turned on is dimmed rather than removed. */
 const disabledRowOpacity = .58;
-/** How faint the hairline under a row is drawn. */
-const rowHairlineAlpha = .35;
 
 function AccessRow(props: Readonly<{
   row: SeatLayerPickerAccessSheetRow;
@@ -425,7 +423,7 @@ function AccessRow(props: Readonly<{
           row.hairline
             ? {
               borderBottomWidth: seatLayerPickerLineWidth,
-              borderBottomColor: seatLayerPickerColorAlpha(theme.colors.divider, rowHairlineAlpha),
+              borderBottomColor: theme.colors.divider,
             }
             : null,
           props.slots.accessibilityNeedButton,

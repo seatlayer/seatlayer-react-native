@@ -144,6 +144,14 @@ function relativeLuminance(color: string): number | undefined {
   return 0.2126 * channel(parsed.red) + 0.7152 * channel(parsed.green) + 0.0722 * channel(parsed.blue);
 }
 
+/** How many guests `seat` is paid for: a table booked as one has its price for each of them. */
+export function seatLayerPickerGuestsOf(seat: SelectedSeat): number {
+  const mode = clean(seat.bookingMode);
+  if (seat.objectType !== "table" || !mode) return 1;
+  const known = [seat.quantity, mode === "variable" ? seat.minOccupancy : seat.capacity].find(count);
+  return known ?? 1;
+}
+
 function count(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
 }

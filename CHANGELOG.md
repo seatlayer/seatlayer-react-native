@@ -4,18 +4,6 @@
 
 **Added**
 
-- **`<SeatLayerPickerPrewarm />` prepares the picker on the screen before it.** It
-  starts the web engine and loads the map's files where the picker finds them.
-  `SeatLayerRuntimePrewarm` stays, and warms only the connection.
-- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
-  control has a third part, List: the sections, the rows of the one that is open, and
-  a button for every free seat. It is for a buyer who knows the row already, and for
-  one who gets on better with a list than with a map. The seat card, the filters and
-  the cart are the ones of the map, and Back goes from the rows to the sections and on
-  to the map. Your own controls: `setBuyerView('list')`, `supportsSeatList`,
-  `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
-- **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
-  that names `first-view-list-v1`. An older page opens on the map.
 - **`options.open3DFromSeats: 500` opens a large hall in 3D,** where the chart's author
   left "Opens in" on Automatic, with a map page that names `first-view-by-size-v1`. A
   smaller hall opens in the map, as every such chart did.
@@ -52,6 +40,42 @@
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
+- **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
+  swiped card came back for a moment before it was gone. The red under a swiped card has
+  a bin.
+- **A number that changes in the cart leaves no empty place.** The old words were gone
+  before the new ones came. Now one fades into the other.
+
+## 0.11.0
+
+**The map: 1.7.16 to 1.7.18**
+
+**Added**
+
+- **`<SeatLayerPickerPrewarm />` prepares the picker on the screen before it.** It
+  starts the web engine and loads the map's files where the picker finds them.
+  `SeatLayerRuntimePrewarm` stays, and warms only the connection.
+- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
+  control has a third part, List: the sections, the rows of the one that is open, and
+  a button for every free seat. It is for a buyer who knows the row already, and for
+  one who gets on better with a list than with a map. The seat card, the filters and
+  the cart are the ones of the map, and Back goes from the rows to the sections and on
+  to the map. Your own controls: `setBuyerView('list')`, `supportsSeatList`,
+  `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
+- **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
+  that names `first-view-list-v1`. An older page opens on the map.
+- **3D opens at once from the map.** The venue is drawn behind the map while the buyer
+  looks at it, and again when they come back to the app.
+- **A Season or a run opens with the seat card of any event:** the view from the seat, the
+  price for the dates chosen, the ticket types and seats together. The dates open in the
+  card, and a press on one leaves it out.
+- **A very large hall opens sooner in a Season or a run.**
+
+**Fixed**
+
+- **The card of a table that is sold whole says what all of its guests cost.** It gave
+  the price of one guest, and the cart then the whole amount. The price of one stands
+  under it.
 - **The venue keeps its size when the cart opens.** The map ends where the cart starts,
   and was also told that the cart covers it: it stood too high, and with the cart open
   it was drawn at half its size.
@@ -79,11 +103,14 @@
   0.82 on. It is one layer over the map now, where it was twelve.
 - **The cart's number never stays half grown.** It could when two seats were added
   right after each other.
-- **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
-  swiped card came back for a moment before it was gone. The red under a swiped card has
-  a bin.
-- **A number that changes in the cart leaves no empty place.** The old words were gone
-  before the new ones came. Now one fades into the other.
+- **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
+  and its picture stays until 3D stands.
+- **A Season lists only the ticket types it sells.** The others stood there without a use.
+- **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
+  had when other seats are taken instead.
+- **A curved block carries its name in its middle.**
+- **The thin lines over a ticket's notes and between the filters are as light as every
+  other line.** They were drawn almost black.
 
 ## 0.10.0
 
