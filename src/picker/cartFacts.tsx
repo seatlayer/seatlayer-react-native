@@ -91,9 +91,10 @@ export function seatLayerCartFacts(
     if (row) {
       facts.push({ value: row, word: clean(seat?.displayType) || clean(seat?.rowType) || inSentence('rowWord') });
     }
-    if (line.seatLabel && line.seatLabel !== line.section) {
-      // A label that is not a seat number stands without the word for a seat.
-      const numbered = clean(item.seatNumber) !== '' || clean(seat?.seatNumber) !== '';
+    // A label that is not a seat number stands without the word for a seat, and
+    // not at all where the card is named after it.
+    const numbered = clean(item.seatNumber) !== '' || clean(seat?.seatNumber) !== '';
+    if (line.seatLabel && (numbered || line.seatLabel !== line.section)) {
       facts.push({
         value: line.seatLabel,
         word: numbered ? inSentence(item.objectType === 'booth' ? 'placeWord' : 'seatWord') : '',

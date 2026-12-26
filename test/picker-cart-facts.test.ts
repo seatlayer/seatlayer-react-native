@@ -58,6 +58,10 @@ describe('what a cart card says', () => {
     expect(said({ displayLabel: 'Corner sofa', sectionLabel: 'Lounge' })).toEqual(['Lounge', ['Corner sofa']]);
   });
 
+  it('says a seat number like the name of its section', () => {
+    expect(said({ rowLabel: 'D', seatNumber: '6', sectionLabel: '6' })).toEqual(['6', ['Row D', 'Seat 6']]);
+  });
+
   it('ends with the chosen ticket type, and only where there was a choice', () => {
     expect(said({ ...place, tierId: 'child' }, { tiers })[1]).toEqual(['Row D', 'Seat 6', 'Child']);
     expect(said({ ...place, tierId: 'adult' }, { tiers: tiers.slice(0, 1) })[1]).toEqual(['Row D', 'Seat 6']);
