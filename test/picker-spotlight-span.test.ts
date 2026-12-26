@@ -22,13 +22,16 @@ vi.mock('react-native', () => {
       return { start: () => { motion.runs.push(run); }, stop: () => { run.stopped = true; } };
     } },
     Easing: { bezier: () => (value: number) => value },
+    Platform: { OS: 'ios' },
     StyleSheet: { absoluteFill: { position: 'absolute' } },
     View: 'View',
   };
 });
 vi.mock('../src/picker/reducedMotion', () => ({ useSeatLayerPickerReducedMotion: () => motion.reduced }));
 
-import { SpotlightGlass, seatLayerPickerSpotlightLayers, type SpotlightGlassProps } from '../src/picker/SpotlightGlass';
+import {
+  SpotlightGlass, seatLayerPickerSpotlightGradient, seatLayerPickerSpotlightLayers, type SpotlightGlassProps,
+} from '../src/picker/SpotlightGlass';
 import { seatLayerPickerSpotlightSpan } from '../src/picker/spotlightSpan';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
@@ -64,6 +67,11 @@ describe('the layers of a wider light', () => {
     const inner = seatLayerPickerSpotlightLayers({ x: 100, y: 100 }, .4, { width: 390, height: 500 }, 30)
       .map(({ ring }) => ring!.radius - ring!.border);
     expect([inner[0], inner[inner.length - 1]]).toEqual([56 + 30, 88 + 30]);
+  });
+
+  it('is the same where the light is one gradient', () => {
+    expect(seatLayerPickerSpotlightGradient({ x: 100, y: 100 }, .4, 30))
+      .toBe('radial-gradient(circle 118px at 100px 100px, rgba(0, 0, 0, 0) 86px, rgba(0, 0, 0, 0.4) 118px)');
   });
 });
 

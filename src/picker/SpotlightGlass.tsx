@@ -1,6 +1,6 @@
 import React, { useSyncExternalStore } from 'react';
 import {
-  AccessibilityInfo, StyleSheet, View,
+  AccessibilityInfo, Platform, StyleSheet, View,
   type LayoutChangeEvent, type StyleProp, type ViewStyle,
 } from 'react-native';
 
@@ -30,8 +30,8 @@ import { useSeatLayerPickerSpotlightSpan, type SeatLayerPickerSpotlightSpan } fr
  */
 
 /**
- * How many steps the feather takes from clear to the whole veil. One layer more
- * than this covers most of the map, so each step costs a fill of it.
+ * How many steps the feather takes from clear to the whole veil where it is drawn in
+ * steps. One layer more than this covers most of the map, so each costs a fill of it.
  */
 const featherSteps = 11;
 
@@ -130,10 +130,54 @@ export interface SeatLayerPickerSpotlightLayer {
   readonly ring?: Readonly<{ size: number; radius: number; border: number; top: number; left: number }>;
 }
 
+/** The two radii of the hole, each `spread` wider than for one seat. */
+function holeRadii(spread: number): Readonly<{ clear: number; feather: number }> {
+  return {
+    clear: seatLayerPickerTokens.size.confirmScrimClearRadius + spread,
+    feather: seatLayerPickerTokens.size.confirmScrimFeatherRadius + spread,
+  };
+}
+
+function isPlaced(point: SeatLayerPickerSpotlightPoint | undefined): point is SeatLayerPickerSpotlightPoint {
+  return point !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
+/**
+ * Whether this React Native draws a round gradient itself. It does from 0.82,
+ * where the renderer that can is the only one left; the web always does.
+ */
+export function seatLayerPickerDrawsRoundGradient(
+  platform: Readonly<{ OS: string; constants?: unknown }> = Platform,
+): boolean {
+  if (platform.OS === 'web') return true;
+  const { reactNativeVersion } = (platform.constants ?? {}) as Readonly<{
+    reactNativeVersion?: Readonly<{ major: number; minor: number }>;
+  }>;
+  if (reactNativeVersion === undefined) return false;
+  return reactNativeVersion.major > 0 || reactNativeVersion.minor >= 82;
+}
+
+/**
+ * The veil as one round gradient: clear over the seat, and at its full strength
+ * from the feather to the edges of the map. It is one layer, and has no steps.
+ */
+export function seatLayerPickerSpotlightGradient(
+  point: SeatLayerPickerSpotlightPoint | undefined,
+  veil: number,
+  spread = 0,
+): string | undefined {
+  const { clear, feather } = holeRadii(spread);
+  if (!isPlaced(point) || !(feather > clear)) return undefined;
+  const px = (value: number) => `${Math.round(value * 100) / 100}px`;
+  const black = (strength: number) => seatLayerPickerColorAlpha('#000000', strength);
+  return `radial-gradient(circle ${px(feather)} at ${px(point.x)} ${px(point.y)}, ` +
+    `${black(0)} ${px(clear)}, ${black(veil)} ${px(feather)})`;
+}
+
 /**
  * The veil, as layers that lie over each other.
  *
- * React Native has no radial gradient, so the ramp is drawn in steps. Every
+ * For a React Native without a round gradient the ramp is drawn in steps. Every
  * layer is a ring (a view with a border and a full corner radius IS a ring)
  * that reaches from its own inner radius out past the farthest corner of the
  * map, and is only as strong as its own step. Where layers lie over each other
@@ -152,9 +196,8 @@ export function seatLayerPickerSpotlightLayers(
   size?: SeatLayerPickerSpotlightSize,
   spread = 0,
 ): readonly SeatLayerPickerSpotlightLayer[] {
-  const clear = seatLayerPickerTokens.size.confirmScrimClearRadius + spread;
-  const feather = seatLayerPickerTokens.size.confirmScrimFeatherRadius + spread;
-  if (point === undefined || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !(feather > clear)) {
+  const { clear, feather } = holeRadii(spread);
+  if (!isPlaced(point) || !(feather > clear)) {
     return Object.freeze([Object.freeze({ key: 'flat', opacity: veil, rect: Object.freeze({ top: 0, bottom: 0, left: 0, right: 0 }) })]);
   }
   const measured = size !== undefined && Number.isFinite(size.width) && Number.isFinite(size.height) &&
@@ -249,6 +292,14 @@ function SpotlightLight({ centre, size, span, veil }: Readonly<{
 }>): React.ReactElement {
   const { dx, dy, spread } = useSeatLayerPickerSpotlightSpan(span);
   const middle = centre === undefined ? undefined : { x: centre.x + dx, y: centre.y + dy };
+  const gradient = seatLayerPickerDrawsRoundGradient()
+    ? seatLayerPickerSpotlightGradient(middle, veil, spread)
+    : undefined;
+  if (gradient !== undefined) {
+    // Under the name it has now and the one it is to have.
+    const light = { backgroundImage: gradient, experimental_backgroundImage: gradient } as ViewStyle;
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, light]} />;
+  }
   return <>
     {seatLayerPickerSpotlightLayers(middle, veil, size, spread).map((layer) => layer.ring
       ? <View
