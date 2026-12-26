@@ -10,6 +10,7 @@ import {
   seatLayerFocusNextAccessibleSectionCommand,
   seatLayerFrameSeatCommand,
   seatLayerSeatRetapEvent,
+  seatLayerSeatOverCard3DCapability,
   seatLayerSeatScreenPointCapability,
   seatLayerSeatViewThumbnailCapability,
   seatLayerSectionAccessCountsCapability,
@@ -234,6 +235,7 @@ describe('0.80.3 command gating', () => {
   it('sends each contract command when the hello table lists it', async () => {
     const { picker, transport } = await readyPicker([
       seatLayerAccessibilityFocusCapability,
+      seatLayerSeatOverCard3DCapability,
     ]);
     expect(picker.supportsSelectionFocus).toBe(true);
     expect(picker.supportsBlockedRegions).toBe(true);
@@ -280,6 +282,12 @@ describe('0.80.3 command gating', () => {
     reply(picker, transport, { dy: -212, gestures: 3 });
     expect(await framed).toEqual({ dy: -212, gestures: 3 });
 
+    const over = picker.seatOverCard3D('s1', 370);
+    await flush();
+    expect(lastFrame(transport)).toMatchObject({ type: seatLayerFrameSeatCommand, payload: { seatId: 's1', covered: 370 } });
+    reply(picker, transport, { dy: 0, gestures: 3 });
+    await over;
+
     const tour = picker.focusNextAccessibleSection(['wheelchair']);
     await flush();
     expect(lastFrame(transport)).toMatchObject({
@@ -305,6 +313,7 @@ describe('0.80.3 command gating', () => {
     await expect(picker.setSelectionFocus('s1')).resolves.toBeUndefined();
     await expect(picker.setBlockedRegions([])).resolves.toBeUndefined();
     await expect(picker.frameSeat('s1')).resolves.toBeUndefined();
+    await expect(picker.seatOverCard3D('s1', 370)).resolves.toBeUndefined();
     await expect(picker.focusAccessibilityFilter()).resolves.toBeUndefined();
     await expect(picker.focusNextAccessibleSection()).resolves.toBeUndefined();
     expect(transport.frames).toHaveLength(before);
@@ -331,6 +340,7 @@ describe('0.80.3 command gating', () => {
     await expect(picker.frameSeat('s1', { fraction: 1.5 })).rejects.toMatchObject({ code: 'bad_payload' });
     await expect(picker.frameSeat('s1', { gestures: -1 })).rejects.toMatchObject({ code: 'bad_payload' });
     await expect(picker.frameSeat('')).rejects.toMatchObject({ code: 'bad_payload' });
+    await expect(picker.seatOverCard3D('s1', -1)).rejects.toMatchObject({ code: 'bad_payload' });
     expect(transport.frames).toHaveLength(before);
     picker.dispose();
   });

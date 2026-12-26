@@ -49,6 +49,7 @@ import {
   seatLayerFocusAccessibilityFilterCommand,
   seatLayerFocusNextAccessibleSectionCommand,
   seatLayerFrameSeatCommand,
+  seatLayerSeatOverCard3DCapability,
   seatLayerSeatRetapEvent,
   seatLayerSetBlockedRegionsCommand,
 } from '../bridge/protocol';
@@ -661,6 +662,26 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
         ...(options.gestures === undefined ? {} : { gestures: options.gestures }),
       }),
     ));
+  }
+
+  /** Whether the 3D view brings a seat out over a card; see {@link seatOverCard3D}. */
+  get supportsSeatOverCard3D(): boolean {
+    return this.available(seatLayerSeatOverCard3DCapability, seatLayerFrameSeatCommand);
+  }
+
+  /**
+   * Tells the 3D view that a card about this seat covers its lowest `covered`
+   * points; for a card of your own. A seat the buyer pressed there comes out
+   * over the card, a seat in sight stays. Call it once the card has its height
+   * and when that changes: the view goes to a seat once for its press.
+   */
+  seatOverCard3D(seatId: string, covered: number): Promise<void> {
+    if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
+    const error = validateNonEmpty('seatId', seatId) ?? (Number.isFinite(covered) && covered >= 0 ? undefined
+      : badPayload('SeatLayer seatOverCard3D covered must be a height of 0 or more.'));
+    if (error) return Promise.reject(error);
+    if (!this.supportsSeatOverCard3D) return Promise.resolve();
+    return this.serial(async () => { await this.command(seatLayerFrameSeatCommand, { seatId, covered }); });
   }
 
   /** Flies to the matches of the filter already on, leaving the filter alone. */

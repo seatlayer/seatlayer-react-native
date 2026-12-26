@@ -87,6 +87,28 @@ export function useSeatLayerPickerSeatLiftBinding(
   });
 }
 
+/** The map and the card hold still this long before the 3D view hears of them. */
+const settledMs = 50;
+
+/**
+ * In 3D the page brings a seat out over its card by itself: it hears what the
+ * card covers, and again when the card's height changes. `seatId` is null
+ * without a card and on the flat map.
+ */
+export function useSeatLayerPickerSeatOverCard3D(input: Pick<
+  SeatLayerPickerSeatLiftBindingInput, 'controller' | 'mapHeight' | 'seatId' | 'sessionId' | 'sheet'
+>): void {
+  const { controller, mapHeight, seatId, sessionId, sheet } = input;
+  useEffect(() => {
+    if (seatId === null || !(sheet > 0)) return;
+    const timer = setTimeout(() => {
+      // A view that stays where it is takes nothing from the buyer.
+      controller.seatOverCard3D(seatId, sheet + seatLayerPickerTokens.size.confirmCardSeatGap).catch(() => undefined);
+    }, settledMs);
+    return () => { clearTimeout(timer); };
+  }, [controller, mapHeight, seatId, sessionId, sheet]);
+}
+
 function nextFrame(callback: () => void): { cancel(): void } {
   const host = globalThis as typeof globalThis & {
     requestAnimationFrame?: (callback: () => void) => number;
