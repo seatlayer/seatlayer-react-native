@@ -149,7 +149,7 @@ describe('the card of a standing area', () => {
     await act(async () => { all('seatLayerPlacesMore')[0]!.props.onPress(); });
     const hold = waits('picker.holdGA');
     await press('Add 2 tickets · €50');
-    await shows({ ...having(0), hold: { active: true, owner: 'picker' } });
+    await shows({ ...having(0), hold: { active: true, ownership: 'picker' } });
     await settle(400);
     expect(all('seatLayerAreaCard')).toHaveLength(1);
     expect([says('seatLayerPlacesCount'), says('seatLayerConfirmTitle')]).toEqual(['2', 'Lawn']);

@@ -102,8 +102,11 @@ function feature(snapshot: SeatLayerPickerSnapshot, name: string): boolean {
   return snapshot.capabilities.includes(name);
 }
 /** Whether the page takes a change now. A busy picker only waits with it, and a question stays up meanwhile. */
-function canMutate(scope: SeatLayerPickerDecisionScope, snapshot: SeatLayerPickerSnapshot): boolean {
-  return !scope.readOnly && !(snapshot.hold.active && snapshot.hold.owner === 'host');
+function canMutate(scope: SeatLayerPickerDecisionScope, snapshot: SeatLayerPickerSnapshot, seat?: Readonly<SelectedSeat>): boolean {
+  if (scope.readOnly) return false;
+  if (!snapshot.hold.active || snapshot.hold.owner !== 'host') return true;
+  // The app has the hold, and what is on it. A seat chosen since then is still the buyer's to change.
+  return seat !== undefined && snapshot.cartLines?.find((line) => line.label === seat.label)?.held === false;
 }
 function current(scope: SeatLayerPickerDecisionScope, candidate: SeatLayerPickerDecisionCandidate): boolean {
   return scope.controller === candidate.controller && scope.sessionId === candidate.scopeSessionId &&
@@ -214,7 +217,7 @@ export function createSeatLayerPickerTableCandidate(
   epoch: number,
 ): SeatLayerPickerDecisionCandidate | undefined {
   const next = live(scope); const snapshot = next.snapshot; const seat = snapshot && selected(snapshot, seatId);
-  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot) ||
+  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot, seat) ||
     !supports(next.controller, 'table-quantity-v1', 'picker.setTableQuantity') ||
     seat?.objectType !== 'table' || seat.bookingMode !== 'variable' || !seat.label) return undefined;
   return Object.freeze({ kind: 'table', id: seatId, epoch, controller: next.controller, scopeSessionId: next.sessionId, snapshotSessionId: snapshot.sessionId });
@@ -226,7 +229,7 @@ export function createSeatLayerPickerTierCandidate(
   epoch: number,
 ): SeatLayerPickerDecisionCandidate | undefined {
   const next = live(scope); const snapshot = next.snapshot; const seat = snapshot && selected(snapshot, seatId);
-  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot) ||
+  if (!snapshot || !positiveInteger(epoch) || !seatId || next.isBusy || !canMutate(next, snapshot, seat) ||
     !feature(snapshot, 'tiers') || !supports(next.controller, 'tiers', 'picker.setSeatTier') || !seat?.tiers?.length) return undefined;
   return Object.freeze({ kind: 'tier', id: seatId, epoch, controller: next.controller, scopeSessionId: next.sessionId, snapshotSessionId: snapshot.sessionId });
 }
@@ -240,7 +243,9 @@ export function projectSeatLayerPickerDecision(
   strictTier = false,
 ): SeatLayerPickerDecision | undefined {
   const next = live(scope); const snapshot = next.snapshot;
-  if (!snapshot || !candidate || !current(next, candidate) || !canMutate(next, snapshot)) return undefined;
+  if (!snapshot || !candidate || !current(next, candidate)) return undefined;
+  const seat = candidate.kind === 'ga' ? undefined : selected(snapshot, candidate.id);
+  if (!canMutate(next, snapshot, seat)) return undefined;
   if (candidate.kind === 'ga') {
     const click = next.controller.getGACandidate();
     if (!click || click.clickEpoch !== candidate.clickEpoch || click.areaId !== candidate.id) return undefined;
@@ -260,7 +265,6 @@ export function projectSeatLayerPickerDecision(
     return Object.freeze({ kind: 'ga', area: copyArea(area), ...amounts,
       quantity: clamp(quantity, amounts.minimum, amounts.maximum, amounts.minimum), tierId: resolvedTier });
   }
-  const seat = selected(snapshot, candidate.id);
   if (!seat) return undefined;
   if (candidate.kind === 'table') {
     if (!supports(next.controller, 'table-quantity-v1', 'picker.setTableQuantity') ||
