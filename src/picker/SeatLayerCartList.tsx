@@ -3,12 +3,15 @@ import { I18nManager, View, type StyleProp, type ViewStyle } from 'react-native'
 
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { CartRemovalMarkCoordinator } from './cartRemovalUndoState';
+import { SeatLayerCartPlaces } from './cartPlaces';
+import { SeatLayerCartPlaceView } from './cartPlace';
 import { SeatLayerCartRowArrival, SeatLayerCartSwipeToRemove } from './cartRowMotion';
 import { SeatLayerCartCard } from './cartCard';
 import type { SeatLayerCartCardSlots } from './cartCardParts';
 import { SeatLayerCartRowCard } from './cartRowCard';
 import { seatLayerCartCards } from './cartRows';
 import { describeSeatLayerCartTicket, seatLayerCartSoldWith, type SeatLayerCartTicket } from './cartTickets';
+import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -48,8 +51,9 @@ function observe(callback: unknown, value: unknown): void {
  *
  * Nothing is said when a card goes: the press is answered by the card itself,
  * which fades to `opacity.removing`, goes inert and stops being swipeable until
- * the snapshot that no longer carries it arrives. A removal that FAILS restores
- * the card and states itself through the inline action error.
+ * the snapshot that no longer carries it arrives, and then its place closes. A
+ * removal that FAILS restores the card and states itself through the inline
+ * action error.
  */
 export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
@@ -62,6 +66,8 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   }));
   const revision = useRef(-1);
   const seen = useRef(new Set<string>());
+  const places = useRef(new SeatLayerCartPlaces<SeatLayerCartTicket>(({ line }) => arrivalKey(line)));
+  const reducedMotion = useSeatLayerPickerReducedMotion();
   useLayoutEffect(() => {
     current.current = scope;
     observers.current = { onSeatRemoved: props.onSeatRemoved };
@@ -200,7 +206,13 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     cartCardText: styles.cartCardText,
   };
   const locateLabel = scope.strings.translate('viewFromHere');
-  const cards = seatLayerCartCards(lines.map((line) => describeSeatLayerCartTicket(scope, line)));
+  const cards = places.current.of(
+    seatLayerCartCards(lines.map((line) => describeSeatLayerCartTicket(scope, line))), reducedMotion,
+  );
+  const closed = (key: string, ticket?: SeatLayerCartTicket) => {
+    places.current.closed(key, ticket);
+    if (mounted.current) setVersion((value) => value + 1);
+  };
   const isRemoving = ({ line }: SeatLayerCartTicket) => marks.current.isRemoving(line.item);
   const onLocate = ({ hasView, seatId }: SeatLayerCartTicket) =>
     canLocate && hasView && seatId ? () => locate(seatId) : undefined;
@@ -209,18 +221,18 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   const arriving = ({ line }: SeatLayerCartTicket, drawn: ReactNode) => (
     <SeatLayerCartRowArrival index={arrivals.indexOf(arrivalKey(line))}>{drawn}</SeatLayerCartRowArrival>
   );
-  const single = (ticket: SeatLayerCartTicket) => {
-    const removing = isRemoving(ticket);
+  const single = (ticket: SeatLayerCartTicket, gone: boolean) => {
+    const removing = gone || isRemoving(ticket);
     const removal = onRemove(ticket);
     // A held card is never swiped: those seats belong to a hold the host owns,
     // and the card says so with a lock.
     return arriving(ticket, (
       <SeatLayerCartSwipeToRemove
-        enabled={removal !== undefined && !ticket.held && !removing}
+        enabled={removal !== undefined && !ticket.held}
         onRemove={removal ?? (() => {})}
         plateColor={theme.colors.error}
-        plateInk={theme.colors.onAccent}
         radius={seatLayerPickerTokens.size.cartCardRadius}
+        removing={removing}
       >
         <SeatLayerCartCard
           accessibilityLabel={ticket.spoken}
@@ -246,34 +258,47 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     ));
   };
 
+  const cardGap = seatLayerPickerSheetLayout(theme).cartCardGap;
+  const isGone = ({ gone, tickets }: (typeof cards)[number]) => gone.size === tickets.length;
+  // The first card that stays has no gap over it, also while the one that stood
+  // over it goes.
+  const top = cards.findIndex((card) => !isGone(card));
+
   return (
     <View style={[sanitizeSeatLayerPickerStyle(props.style), { direction: I18nManager.isRTL ? 'rtl' : 'ltr' }]}>
-      {cards.map((tickets, index) => {
-        const { held, line, row, section } = tickets[0]!;
-        const { identity } = line;
-        const suiteId = seatLayerSuiteIdOf(line.item);
-        const key = tickets.length > 1 ? ['row', section, row, held] : suiteId === undefined
-          ? [identity.lineKey, identity.removalLabel, identity.objectId, identity.seatId]
-          : ['suite', suiteId];
+      {cards.map((card, index) => {
+        const { gone, key, tickets } = card;
+        const whole = isGone(card);
+        const hasGone = ({ line }: SeatLayerCartTicket) => !whole && gone.has(arrivalKey(line));
+        const count = whole ? tickets.length : tickets.length - gone.size;
         return (
-          <View key={JSON.stringify(key)} style={index === 0 ? undefined : { marginTop: seatLayerPickerSheetLayout(theme).cartCardGap }}>
-            {tickets.length > 1
-              ? (
-                <SeatLayerCartRowCard
-                  arriving={arriving}
-                  countText={scope.strings.translate('seatsFree', { count: tickets.length, values: { count: tickets.length } })}
-                  isRemoving={isRemoving}
-                  locateLabel={locateLabel}
-                  onLocate={onLocate}
-                  onPress={onPress}
-                  onRemove={onRemove}
-                  slots={cardSlots}
-                  theme={theme}
-                  tickets={tickets}
-                />
-              )
-              : single(tickets[0]!)}
-          </View>
+          <SeatLayerCartPlaceView
+            gone={whole}
+            holds={tickets.filter((ticket) => !hasGone(ticket)).map(({ line }) => arrivalKey(line)).join()}
+            key={key}
+            onClosed={() => closed(key)}
+          >
+            <View style={{ paddingBottom: index < top ? cardGap : 0, paddingTop: index > top ? cardGap : 0 }}>
+              {tickets.length > 1
+                ? (
+                  <SeatLayerCartRowCard
+                    arriving={arriving}
+                    countText={scope.strings.translate('seatsFree', { count, values: { count } })}
+                    hasGone={hasGone}
+                    isRemoving={(ticket) => whole || isRemoving(ticket)}
+                    locateLabel={locateLabel}
+                    onClosed={(ticket) => closed(key, ticket)}
+                    onLocate={onLocate}
+                    onPress={onPress}
+                    onRemove={onRemove}
+                    slots={cardSlots}
+                    theme={theme}
+                    tickets={tickets}
+                  />
+                )
+                : single(tickets[0]!, whole)}
+            </View>
+          </SeatLayerCartPlaceView>
         );
       })}
       {props.children}

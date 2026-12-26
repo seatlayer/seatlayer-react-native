@@ -1,9 +1,13 @@
-import React, { useEffect, useRef, type ReactNode } from 'react';
+import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, I18nManager, PanResponder, View, type ViewStyle } from 'react-native';
 
 import { seatLayerCartSwipeCommits, seatLayerCartSwipeTravel } from './cartSwipe';
 import { resolveSeatLayerPickerMotion } from './motion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
+import { seatLayerPickerTokens } from './tokens.g';
+import { SeatLayerPickerUiGlyph } from './uiGlyph';
+
+const { physics } = seatLayerPickerTokens.motion;
 
 /**
  * The cart list's three motions (spec §3.10.2 and §3.13).
@@ -102,12 +106,15 @@ export function SeatLayerCartCellCrossFade(
 /**
  * A ticket the buyer can push out of the list.
  *
- * Deliberately not a dismissible: the cart is the source of truth and the row
- * disappears because the snapshot no longer has it. A held row is never
- * swipeable — those seats belong to a hold, and the row says so with a lock.
+ * Deliberately not a dismissible: the cart is the source of truth. The card
+ * stays out of sight until the snapshot no longer has it, and comes back when
+ * its ticket stays in the cart. A held row is never swipeable — those seats
+ * belong to a hold, and the row says so with a lock.
  */
-export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius, plateColor, plateInk }: Readonly<{
+export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius, plateColor, removing = false }: Readonly<{
   enabled: boolean;
+  /** Whether the buyer has asked for the ticket to go, by a swipe or by its ×. */
+  removing?: boolean;
   onRemove: () => void;
   children: ReactNode;
   /** The card's own corner: the plate under it is clipped to the same one. */
@@ -117,7 +124,6 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
    * happens to be red would make every other swipe look like a warning.
    */
   plateColor?: string;
-  plateInk?: string;
 }>): React.ReactElement {
   const reducedMotion = useSeatLayerPickerReducedMotion();
   // The pan responder is built once; the live preference is read through a ref.
@@ -126,8 +132,12 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
   const offset = useRef(new Animated.Value(0)).current;
   const travel = useRef(0);
   const width = useRef(0);
+  const ink = useRef(new Animated.Value(1)).current;
+  const [out, setOut] = useState(false);
   const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
+  enabledRef.current = enabled && !removing && !out;
+  const remove = useRef(onRemove);
+  remove.current = onRemove;
   // Which way the remove edge is on screen is the writing direction's business.
   const direction = I18nManager.isRTL ? 1 : -1;
   const responder = useRef(PanResponder.create({
@@ -145,19 +155,48 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
         velocity: gesture.vx * direction * 1_000,
       });
       travel.current = 0;
-      // §4.4 — the settle spring has no reduced form; under reduced motion the
-      // row is simply back where it started.
-      settle(offset, reducedMotionRef.current);
-      if (committed) onRemove();
+      if (!committed || reducedMotionRef.current) {
+        // §4.4 — the settle spring has no reduced form; under reduced motion the
+        // row is simply back where it started.
+        settle(offset, reducedMotionRef.current);
+        if (committed) remove.current();
+        return;
+      }
+      // On out at the finger's speed, and the red under it fades with it.
+      Animated.parallel([
+        Animated.spring(offset, {
+          damping: physics.sheetSpringDamping,
+          mass: physics.sheetSpringMass,
+          overshootClamping: true,
+          stiffness: physics.sheetSpringStiffness,
+          toValue: width.current * direction,
+          useNativeDriver: true,
+          velocity: gesture.vx * 1_000,
+        }),
+        Animated.timing(ink, {
+          duration: resolveSeatLayerPickerMotion('exit', false).durationMs, toValue: 0, useNativeDriver: true,
+        }),
+      ]).start();
+      remove.current();
+      setOut(true);
     },
     onPanResponderTerminate: () => {
       travel.current = 0;
       settle(offset, reducedMotionRef.current);
     },
   })).current;
+  // The ticket stays in the cart, so its card comes back.
+  useEffect(() => {
+    if (!out || removing) return;
+    setOut(false);
+    ink.stopAnimation();
+    ink.setValue(1);
+    settle(offset, reducedMotionRef.current);
+  }, [ink, offset, out, removing]);
   return (
-    <View
+    <Animated.View
       onLayout={(event) => { width.current = event.nativeEvent.layout.width; }}
+      style={{ opacity: ink }}
       testID="seatlayer-cart-swipe"
       {...(enabled ? responder.panHandlers : {})}
     >
@@ -185,18 +224,13 @@ export function SeatLayerCartSwipeToRemove({ enabled, onRemove, children, radius
               top: 0,
             }}
           >
-            <View style={{
-              borderColor: plateInk ?? '#FFFFFF',
-              borderRadius: 2,
-              borderWidth: 1.4,
-              height: 12,
-              width: 10,
-            }} />
+            {/* White on the authored red in both themes, as on the notice of a hold. */}
+            <SeatLayerPickerUiGlyph color="#FFFFFF" name="bin" size={16} />
           </Animated.View>
         )
         : null}
       <Animated.View style={{ transform: [{ translateX: offset }] }}>{children}</Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 

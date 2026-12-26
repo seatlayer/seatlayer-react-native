@@ -53,6 +53,9 @@
   0.82 on. It is one layer over the map now, where it was twelve.
 - **The cart's number never stays half grown.** It could when two seats were added
   right after each other.
+- **A ticket that leaves the cart closes its place.** The cards under it jumped up, and a
+  swiped card came back for a moment before it was gone. The red under a swiped card has
+  a bin.
 
 ## 0.10.0
 

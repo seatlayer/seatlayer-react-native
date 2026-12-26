@@ -7,6 +7,7 @@ import {
   type SeatLayerCartCardSlots,
 } from './cartCardParts';
 import { SeatLayerCartAmount, SeatLayerCartText } from './cartFacts';
+import { SeatLayerCartPlaceView } from './cartPlace';
 import { seatLayerCartPriceSets } from './cartRows';
 import type { SeatLayerCartTicket } from './cartTickets';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -53,14 +54,18 @@ interface SeatParts {
 }
 
 export function SeatLayerCartRowCard({
-  arriving, countText, isRemoving, locateLabel, onLocate, onPress, onRemove, slots, theme, tickets,
+  arriving, countText, hasGone, isRemoving, locateLabel, onClosed, onLocate, onPress, onRemove, slots, theme, tickets,
 }: Readonly<{
   /** Puts the arrival of a new seat around what is drawn of it. */
   arriving: (ticket: SeatLayerCartTicket, drawn: ReactNode) => ReactNode;
   /** "3 seats". */
   countText: string;
+  /** Whether a seat has gone from the cart, and only its place is left. */
+  hasGone: (ticket: SeatLayerCartTicket) => boolean;
   isRemoving: (ticket: SeatLayerCartTicket) => boolean;
   locateLabel: string;
+  /** The place of a seat that has gone has closed. */
+  onClosed: (ticket: SeatLayerCartTicket) => void;
   /** What a seat's eye, its number and its × do; none where there is nothing to do. */
   onLocate: (ticket: SeatLayerCartTicket) => (() => void) | undefined;
   onPress: (ticket: SeatLayerCartTicket) => (() => void) | undefined;
@@ -71,15 +76,21 @@ export function SeatLayerCartRowCard({
   tickets: readonly SeatLayerCartTicket[];
 }>): React.ReactElement {
   const first = tickets[0]!;
-  const listed = tickets.some((ticket) => ticket.notes.length > 0 || onLocate(ticket) !== undefined);
+  const isHere = (ticket: SeatLayerCartTicket) => !hasGone(ticket);
+  const listed = tickets.some((ticket) => isHere(ticket) && (ticket.notes.length > 0 || onLocate(ticket) !== undefined));
   const sets = listed ? [] : seatLayerCartPriceSets(tickets, (ticket) =>
-    JSON.stringify([ticket.amountText, ticket.type, ticket.line.offer?.name ?? null]));
+    JSON.stringify([ticket.amountText, ticket.type, ticket.line.offer?.name ?? null])).filter((set) => set.some(isHere));
   // "4 × €80" beside the row has counted its seats already.
   const counted = sets.length === 1 && first.amountText !== '';
   const parts = (ticket: SeatLayerCartTicket): SeatParts => ({
     onLocate: onLocate(ticket), onPress: onPress(ticket), onRemove: onRemove(ticket),
-    removing: isRemoving(ticket), slots, theme, ticket,
+    removing: hasGone(ticket) || isRemoving(ticket), slots, theme, ticket,
   });
+  const placed = (ticket: SeatLayerCartTicket, across: boolean, drawn: ReactNode) => (
+    <SeatLayerCartPlaceView across={across} gone={hasGone(ticket)} key={ticket.seat} onClosed={() => onClosed(ticket)}>
+      {arriving(ticket, drawn)}
+    </SeatLayerCartPlaceView>
+  );
   return (
     <View
       accessible={false}
@@ -106,24 +117,16 @@ export function SeatLayerCartRowCard({
             theme={theme}
           />
         </View>
-        {counted ? <SetPrice set={sets[0]!} slot={slots.cartCardText} theme={theme} /> : null}
+        {counted ? <SetPrice set={sets[0]!.filter(isHere)} slot={slots.cartCardText} theme={theme} /> : null}
       </View>
       {listed
-        ? tickets.map((ticket) => (
-          <React.Fragment key={ticket.seat}>
-            {arriving(ticket, <SeatLine {...parts(ticket)} locateLabel={locateLabel} />)}
-          </React.Fragment>
-        ))
+        ? tickets.map((ticket) => placed(ticket, false, <SeatLine {...parts(ticket)} locateLabel={locateLabel} />))
         : sets.map((set) => (
           <View key={set[0]!.seat} style={{ ...priced, alignItems: 'center' }}>
             <View style={{ ...beforePrice, columnGap: size.cartChipGap - overhang, flexDirection: 'row', flexWrap: 'wrap' }}>
-              {set.map((ticket) => (
-                <React.Fragment key={ticket.seat}>
-                  {arriving(ticket, <SeatChip {...parts(ticket)} />)}
-                </React.Fragment>
-              ))}
+              {set.map((ticket) => placed(ticket, true, <SeatChip {...parts(ticket)} />))}
             </View>
-            {sets.length > 1 ? <SetPrice set={set} slot={slots.cartCardText} theme={theme} /> : null}
+            {sets.length > 1 ? <SetPrice set={set.filter(isHere)} slot={slots.cartCardText} theme={theme} /> : null}
           </View>
         ))}
       {/* The row of targets is taller than the chips by this much on each side,
