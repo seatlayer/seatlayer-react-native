@@ -1,5 +1,5 @@
 // This file is generated. Do not edit by hand.
-// Canonical locale input SHA-256: c2c663de794329e0e0e687d8f750fd4c46ff88375359c6358bc00ba71050dca4
+// Canonical locale input SHA-256: 31c034203fcb017ee75a633223dbd4711948bdf310b75f7c530e2cc3780d69c7
 
 import { arWords } from './locales/ar.g';
 import { beWords } from './locales/be.g';
@@ -45,7 +45,7 @@ import { viWords } from './locales/vi.g';
 import { zhHansWords } from './locales/zh-Hans.g';
 import { zhHantWords } from './locales/zh-Hant.g';
 
-export const seatLayerPickerLocaleSourceSha256 = 'c2c663de794329e0e0e687d8f750fd4c46ff88375359c6358bc00ba71050dca4' as const;
+export const seatLayerPickerLocaleSourceSha256 = '31c034203fcb017ee75a633223dbd4711948bdf310b75f7c530e2cc3780d69c7' as const;
 
 /** One language is built when it is first asked for. */
 export const seatLayerPickerLocaleSources = {

@@ -17,6 +17,7 @@ import { seatLayerPickerEventDateLine } from './SeatLayerPickerAccessPanel';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import type { SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerSuiteOf } from './suites';
+import { seatLayerClosedForThisBuyer, seatLayerSalesClosedWords } from './salesClosed';
 import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 
 type Theme = ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
@@ -25,7 +26,7 @@ export interface SeatLayerCartBarSummary {
   /** The sale is over and no seat is held: the row says so, and has no button. */
   readonly closed: boolean;
   readonly count: number;
-  /** "2 tickets", "No seats selected" or "Sales are closed". */
+  /** "2 tickets", "No seats selected" or why sales are closed. */
   readonly first: string;
   readonly total: string;
   /** The seats' names, or a closed event's date. */
@@ -46,18 +47,18 @@ export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
     () => projectSeatLayerCartSheet(snapshot, scope.pendingSeat),
     [scope.pendingSeat, snapshot],
   );
-  const closed = snapshot?.event.salesClosed === true && snapshot.hold.active !== true && !lineSpeaks;
+  const closed = seatLayerClosedForThisBuyer(snapshot) && !lineSpeaks;
   const count = projection.totals.quantity;
   const currency = projection.totals.currency;
   const total = closed || count === 0 || currency === null
     ? '' : scope.formatMoney(projection.totals.total, currency);
   const first = closed
-    ? scope.strings.translate('salesClosed')
+    ? seatLayerSalesClosedWords(snapshot, scope.strings).title
     : count === 0
       ? scope.strings.translate('noSeatsSelected')
       : scope.confirmedCountText || scope.strings.translate('ticketCount', { count, values: { count } });
   const second = closed
-    ? snapshot.event.startsAtLabel ?? seatLayerPickerEventDateLine(snapshot, scope.strings.locale) ?? ''
+    ? snapshot?.event.startsAtLabel ?? seatLayerPickerEventDateLine(snapshot, scope.strings.locale) ?? ''
     : count === 0 ? '' : seatLayerCartSeatsLine(projection.confirmed.items.map((line) => {
       const suite = seatLayerPickerSuiteOf(snapshot, line);
       if (suite !== undefined) return { displayLabel: suite.name };
@@ -113,7 +114,7 @@ export function SeatLayerCartBarWords({ landing: landingProp, room, style, summa
         accessible={false}
         ellipsizeMode="tail"
         maxFontSizeMultiplier={clamp}
-        numberOfLines={summary.count === 0 && !summary.closed ? 2 : 1}
+        numberOfLines={summary.closed || summary.count === 0 ? 2 : 1}
         style={[countStyle, { color: ink }, style]}
         testID="seatlayer-cart-count"
       >{summary.first}</Animated.Text>

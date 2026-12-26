@@ -96,6 +96,8 @@ import { seatLayerPickerTokens } from './tokens.g';
 import { SeatLayerPickerConnectionStatus, seatLayerPickerWideConnectionPlace } from './connectionStatus';
 import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
 import { useSeatLayerPickerPageMessages } from './pageMessages';
+import { useSeatLayerPickerSalesClosedMessages } from './salesClosed';
+import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 import { SeatLayerPickerStillSize } from './stillSize';
 import { SeatLayerSuiteAskingContext } from './suiteAsking';
 import { useSeatLayerSuiteRequestOf } from './suiteRequestHooks';
@@ -546,6 +548,7 @@ export function SeatLayerPickerAdaptiveLayout({
   useSeatLayerPickerHoldLapseMessages(scope, toasts.show);
   useSeatLayerPickerConnectionMessages(scope, toasts.show);
   useSeatLayerPickerPageMessages(scope, toasts.show);
+  useSeatLayerPickerSalesClosedMessages(scope, useSeatLayerWaitingLineSpeaks(scope.controller), toasts.show);
   // An app's own is asked for only while there is a message.
   const toastLayer = part(toasts.queue.current === null ? undefined : builders, scope, 'toast', <SeatLayerPickerToastLayer
     lift={underMap + seatLayerPickerToastLift({

@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: d01d2b36ac9b56ffc7de309062ee6c6a12578968c64bce7aabcd324058e9436a
+// Canonical token input SHA-256: 28d4cf713f26b51fa27be47c3bedd6cd5c65f6ff5761a10e3aa4b4c41c8e4efd
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'd01d2b36ac9b56ffc7de309062ee6c6a12578968c64bce7aabcd324058e9436a' as const;
+export const seatLayerPickerTokenSourceSha256 = '28d4cf713f26b51fa27be47c3bedd6cd5c65f6ff5761a10e3aa4b4c41c8e4efd' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -509,6 +509,8 @@ export const seatLayerPickerTokens = {
     "emptyWheelchairSpace": "Empty wheelchair space",
     "entrance": "Entrance",
     "errorMessage": "The seat map didn’t load",
+    "eventEndedTitle": "This event has ended",
+    "eventEndedToast": "This event has ended.",
     "eventUnavailable": "Tickets can’t be booked here right now.",
     "expandCart": "Open ticket panel",
     "fewerGuests": "Fewer guests",
@@ -634,11 +636,18 @@ export const seatLayerPickerTokens = {
     "rowSeat": "Row {row}, seat {seat}",
     "rowSeats": "Row {row}, seats {seats}",
     "rowWord": "Row",
+    "salesCloseHeldOne": "Your {count} seat is still held for you. Finish paying to keep it.",
+    "salesCloseHeldOther": "Your {count} seats are still held for you. Finish paying to keep them.",
+    "salesCloseSwitch": "Online sales just closed. The seat map is now view-only.",
+    "salesCloseTitle": "Online sales have closed",
+    "salesCloseVenue": "You can still buy tickets at the venue box office.",
     "salesClosed": "Sales are closed",
     "salesClosedCopy": "Ticket sales for this event have ended.",
     "salesClosedCta": "Sales closed",
     "salesClosedPill": "Sales are closed",
     "salesClosedToast": "Sales are closed for this event.",
+    "salesNotOpenCopy": "Tickets for this event aren’t on sale yet.",
+    "salesNotOpenPill": "Sales haven’t opened yet",
     "savedSeatsNotRestored": "Your earlier seats could not be restored. Please choose again.",
     "seatAlone": "Seat {seat}",
     "seatCategories": "Seat categories",

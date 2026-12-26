@@ -40,6 +40,7 @@ import { SeatLayerPickerToastLayer } from '../src/picker/SeatLayerPickerToast';
 import { SeatLayerToastQueue } from '../src/picker/toastQueue';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 import { seatLayerSheetRestoreFraction } from '../src/picker/sheetDrag';
+import { SeatLayerPickerUiGlyph } from '../src/picker/uiGlyph';
 
 async function render(element: React.ReactElement) {
   let renderer!: ReturnType<typeof create>;
@@ -199,7 +200,11 @@ describe('§3.1 header renderer', () => {
     }));
     const pill = renderer.root.findByProps({ testID: 'seatlayer-header-sales-closed-pill' });
     expect(pill.props.accessibilityLabel).toBe('Sales are closed');
-    expect(pill.findAllByType('Text' as any).map((node: any) => node.children[0])).toContain('\u{1F512}');
+    // Drawn in the words' own ink: an emoji keeps the platform's colours.
+    expect(pill.findAllByType(SeatLayerPickerUiGlyph).map((node: any) => node.props.name)).toEqual(['padlock']);
+    expect(pill.findAllByType('Text' as any).map((node: any) => node.children[0])).toEqual(['Sales are closed']);
+    // Long words leave the event's name the other half of the header.
+    expect(Object.assign({}, ...pill.props.style)).toMatchObject({ maxWidth: '50%' });
   });
 });
 

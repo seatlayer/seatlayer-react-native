@@ -30,7 +30,16 @@ export interface SeatLayerPickerEventDetails {
   readonly timezone?: string;
   readonly locale?: string;
   readonly posterUrl?: string;
+  /** Whether tickets can not be bought online now. */
   readonly salesClosed: boolean;
+  /**
+   * Why, in the map's own word: `setup` or `testable` before sales have opened,
+   * `paused` or `live` once online sales have closed, `ended` after the event.
+   * Absent when the map does not say.
+   */
+  readonly salesState?: string;
+  /** Whether the box office sells on while `salesClosed` is true. */
+  readonly venueSelling?: boolean;
 }
 
 export interface SeatLayerPickerBranding {

@@ -10,6 +10,8 @@ import { seatLayerPickerStateScaleClamp } from "./SeatLayerPickerStateOverlays";
 import { SeatLayerPickerStatementCard } from "./statementCard";
 import { sanitizeSeatLayerPickerStyle } from "./styles";
 import { seatLayerPickerTokens } from "./tokens.g";
+import { projectSeatLayerCartSheet } from "./cartSheetUi";
+import { seatLayerSalesClosedWords } from "./salesClosed";
 import { useSeatLayerWaitingLineSpeaks } from "./waitingLineHooks";
 import { seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
@@ -141,8 +143,9 @@ export function SeatLayerPickerAccessPanel(
 }
 
 /**
- * §3.13.4 tray statement. Neutral throughout, never the accent: sales ending
- * is not an error and not a promotion.
+ * §3.13.4 tray statement: why tickets can not be bought now, over the event's
+ * own date. Neutral throughout, never the accent: sales ending is not an error
+ * and not a promotion.
  */
 export function SeatLayerPickerSalesClosedStatement(
   props: Readonly<{ style?: StyleProp<ViewStyle> }>,
@@ -152,16 +155,21 @@ export function SeatLayerPickerSalesClosedStatement(
   // when it does open.
   const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
   if (scope.snapshot?.event.salesClosed !== true || lineSpeaks) return null;
+  const words = seatLayerSalesClosedWords(
+    scope.snapshot,
+    scope.strings,
+    projectSeatLayerCartSheet(scope.snapshot, null).totals.quantity,
+  );
   return (
     <SeatLayerPickerStatementCard
-      centred
       lines={[
-        scope.strings.translate("salesClosedCopy"),
-        seatLayerPickerEventDateLine(scope.snapshot, scope.strings.locale),
+        words.sentence,
+        scope.snapshot.event.startsAtLabel ??
+          seatLayerPickerEventDateLine(scope.snapshot, scope.strings.locale),
       ]}
       style={props.style}
       theme={scope.resolvedTheme}
-      title={scope.strings.translate("salesClosed")}
+      title={words.title}
     />
   );
 }
