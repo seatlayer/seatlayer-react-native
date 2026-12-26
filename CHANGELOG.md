@@ -27,6 +27,8 @@
 
 **Fixed**
 
+- **A cart card says the seat's number in a section of the same name.** Seat 6 in section
+  6 stood there with its row only.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with

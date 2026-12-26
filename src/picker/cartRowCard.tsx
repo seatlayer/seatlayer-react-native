@@ -38,6 +38,10 @@ const overhang = (size.minimumHitTarget - size.cartChipHeight) / 2;
 /** Over and under the words of one seat's line: with a line of them it is as high as a touch target. */
 const linePadY = (size.minimumHitTarget - size.cartLineHeight) / 2;
 
+/** A line that ends in a price. A price longer than half of it stands under what it is about, at the end. */
+const priced = { columnGap: size.cartCardMarkGap, flexDirection: 'row', flexWrap: 'wrap', paddingEnd: size.cartCardPadX } as const;
+const beforePrice = { flexBasis: '50%', flexGrow: 1, flexShrink: 1 } as const;
+
 interface SeatParts {
   readonly removing: boolean;
   readonly slots: SeatLayerCartCardSlots;
@@ -90,10 +94,10 @@ export function SeatLayerCartRowCard({
         accessible
         accessibilityLabel={`${first.section} · ${first.row}, ${countText}`}
         accessibilityRole="text"
-        style={{ flexDirection: 'row', gap: size.cartCardMarkGap, marginBottom: size.cartRowGap, paddingEnd: size.cartCardPadX }}
+        style={{ ...priced, marginBottom: size.cartRowGap }}
         testID="seatlayer-cart-row-head"
       >
-        <View accessible={false} style={{ flex: 1 }}>
+        <View accessible={false} style={beforePrice}>
           <SeatLayerCartText
             facts={[first.facts[0]!, ...(counted ? [] : [{ value: '', word: countText }])]}
             name={first.section}
@@ -111,8 +115,8 @@ export function SeatLayerCartRowCard({
           </React.Fragment>
         ))
         : sets.map((set) => (
-          <View key={set[0]!.seat} style={{ alignItems: 'center', flexDirection: 'row', gap: size.cartCardMarkGap, paddingEnd: size.cartCardPadX }}>
-            <View style={{ columnGap: size.cartChipGap - overhang, flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
+          <View key={set[0]!.seat} style={{ ...priced, alignItems: 'center' }}>
+            <View style={{ ...beforePrice, columnGap: size.cartChipGap - overhang, flexDirection: 'row', flexWrap: 'wrap' }}>
               {set.map((ticket) => (
                 <React.Fragment key={ticket.seat}>
                   {arriving(ticket, <SeatChip {...parts(ticket)} />)}
@@ -129,7 +133,7 @@ export function SeatLayerCartRowCard({
   );
 }
 
-/** "4 × €80", with the ticket type before it and the offer's mark behind; at most half of its line. */
+/** "4 × €80", with the ticket type before it and the offer's mark behind. */
 function SetPrice({ set, slot, theme }: Readonly<{
   set: readonly SeatLayerCartTicket[];
   slot: StyleProp<TextStyle>;
@@ -137,7 +141,7 @@ function SetPrice({ set, slot, theme }: Readonly<{
 }>): React.ReactElement {
   const { amountText, line, type } = set[0]!;
   return (
-    <View accessible={false} style={{ alignItems: 'center', flexDirection: 'row', gap: 4, maxWidth: '50%' }}>
+    <View accessible={false} style={{ alignItems: 'center', flexDirection: 'row', gap: 4, marginStart: 'auto', maxWidth: '100%' }}>
       <SeatLayerCartAmount
         lead={type}
         slot={slot}

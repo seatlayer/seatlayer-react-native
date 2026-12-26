@@ -2371,8 +2371,9 @@ the first of them was chosen, and its seats stand in the order of their numbers
   the number's half is nearly as wide, so that a press meant for the number does
   not land on the ×.
 - **A price** has the ticket type before it where the buyer had one to choose
-  (`Adult · 2 × €480`) and the offer's mark behind it. It takes at most half of
-  the line and wraps after the type.
+  (`Adult · 2 × €480`) and the offer's mark behind it. One longer than half of
+  the line stands under what it is about, at the end of a line of its own, and is
+  never cut.
 - **Seats with more to say.** Where one of the row's seats has a note or an eye,
   the row lists them one under the other instead, each a line of
   `size.minimumHitTarget` under a hairline: the dot, `Seat 3`, its amount and its
