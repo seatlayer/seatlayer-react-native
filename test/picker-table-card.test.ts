@@ -8,7 +8,7 @@ vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicke
 
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
-import { wholePickerSeat, wholePickerTicket } from './fixtures/wholePicker';
+import { wholePicker, wholePickerSeat, wholePickerTicket } from './fixtures/wholePicker';
 import { event, host, open, page, press, settle, shows, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
 
 useWholePickerStage();
@@ -125,6 +125,52 @@ describe('a table in the cart', () => {
     await press('Keep 3 guests');
     await settle(2_000);
     expect(all('seatLayerConfirmPrimary')).toHaveLength(0);
+  });
+});
+
+describe('the map behind the card of a table', () => {
+  const focus = 'picker.setSelectionFocus';
+  const lit = () => page().told(focus).map(({ count, seatId }) => [seatId, count]);
+  const speaks = () => {
+    wholePicker.speaks = { capabilities: ['seats-together-v1', 'table-card-v1'], commands: [focus, 'picker.frameSeat', 'picker.setBlockedRegions'] };
+  };
+
+  it('is told how many guests come, from the first number to the last', async () => {
+    speaks();
+    await bought(4);
+    expect(lit()).toEqual([['t6', 2], ['t6', 3], ['t6', 4], [null, undefined]]);
+    await event('seat.retap', { seat: party({ quantity: 4 }) });
+    await settle(400);
+    await tap('seatLayerPlacesFewer');
+    expect(lit().slice(4)).toEqual([['t6', 4], ['t6', 3]]);
+    await press('Cancel');
+    await settle(600);
+    expect(lit().slice(6)).toEqual([[null, undefined]]);
+  });
+
+  it('keeps its table free on a wide screen, after a second press as well', async () => {
+    speaks();
+    const drawn = { screenPoint: { x: 300, y: 380 }, screenSize: { w: 214, h: 214 } };
+    await start('wide');
+    await shows(inCart(2, drawn));
+    await settle(400);
+    const beside = () => all('seatLayerBesideSeat')[0]!;
+    const place = () => Object.assign({}, ...[(beside().children[0] as ReactTestInstance).props.style].flat(3)) as { left: number };
+    const lay = async () => {
+      await act(async () => { beside().props.onLayout({ nativeEvent: { layout: { width: 820, height: 760 } } }); });
+      await act(async () => { (beside().children[0] as ReactTestInstance).props.onLayout({ nativeEvent: { layout: { width: 372, height: 420 } } }); });
+    };
+    await lay();
+    expect(place().left).toBeGreaterThan(300 + 214 / 2);
+    page().answers['picker.setTableQuantity'] = () => ({});
+    await press('Add table for 2');
+    await settle(2_000);
+    expect(all('seatLayerBesideSeat')).toHaveLength(0);
+    // The press itself says nothing of the place.
+    await event('seat.retap', { seat: party() });
+    await settle(400);
+    await lay();
+    expect(place().left).toBeGreaterThan(300 + 214 / 2);
   });
 });
 

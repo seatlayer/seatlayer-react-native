@@ -303,6 +303,11 @@ export interface SeatLayerPickerSeatConfidence {
 export interface SeatLayerPickerSelectedSeat extends SelectedSeat {
   /** `seat-screen-point-v1`. */
   readonly screenPoint?: SeatLayerPickerSeatScreenPoint;
+  /**
+   * `table-card-v1`. For a table that is sold as one: how wide and high it is
+   * on screen round `screenPoint`, its chairs included.
+   */
+  readonly screenSize?: Readonly<{ width: number; height: number }>;
   /** `seat-view-thumbnail-v1`. */
   readonly seatViewThumb?: SeatLayerPickerSeatViewThumb;
   /**

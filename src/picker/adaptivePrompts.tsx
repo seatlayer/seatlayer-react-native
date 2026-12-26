@@ -110,7 +110,10 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   const removeActive = cardEligible && removalSeat !== null;
   const seatActive = cardEligible && scope.pendingSeat !== null && options.confirmSelection;
   const cardActive = seatActive || removeActive;
-  const cardSeat = (scope.pendingSeat ?? removalSeat) as SeatLayerPickerSelectedSeat | null;
+  // A second press names its seat without where it stands on the map: the snapshot
+  // still knows that.
+  const cardSeat = (scope.pendingSeat ?? (removalSeat === null ? null
+    : scope.snapshot?.selection.find(({ id }) => id === removalSeat.id) ?? removalSeat)) as SeatLayerPickerSelectedSeat | null;
   const dismissRemoval = useSeatLayerPickerSeatRemovalPrompt(scope, removeActive ? removalSeat?.id : undefined);
   // The panel's own card is laid out for the open map. Inside the venue, and
   // for the remove question, both widths ask with the one compact card.
@@ -160,7 +163,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
     card: cardPart === null ? undefined : {
       key: cardKey,
       node: besideSeat === undefined ? cardPart
-        : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id}>{cardPart}</SeatLayerPickerBesideSeat>,
+        : <SeatLayerPickerBesideSeat at={besideSeat} focusPoints={scope.controller.focusPoints} seatId={cardSeat?.id} table={cardSeat?.screenSize}>{cardPart}</SeatLayerPickerBesideSeat>,
     },
     cardActive,
     cardAtFoot,

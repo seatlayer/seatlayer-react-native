@@ -211,6 +211,15 @@ the venue's own (`seatViewThumb`), the page draws the picture.
 - `seatId: null` answers for all of them: they stay. `picker.deselectObjects` with
   the pressed seat gives them all back.
 
+### The map behind the card of a table: `table-card-v1`
+
+- For a table that is sold to a party, the `count` of `picker.setSelectionFocus` is
+  its guests: the page marks as many of its chairs. The number the table is sold for
+  changes with `picker.setTableQuantity` only.
+- `picker.frameSeat` moves the map aside as well, until all of the table is in sight.
+- `screenSize: { w, h }` in `selection.seats[]` is what the table takes of the map
+  round its `screenPoint`, its chairs included.
+
 ### Seats that their holders sell on: `resale-together-v1`
 
 - A seat that its holder sells on has `resale: { seatIds }` in
