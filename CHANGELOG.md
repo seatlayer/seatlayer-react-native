@@ -14,6 +14,8 @@
   the cart are the ones of the map, and Back goes from the rows to the sections and on
   to the map. Your own controls: `setBuyerView('list')`, `supportsSeatList`,
   `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
+- **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
+  that names `first-view-list-v1`. An older page opens on the map.
 
 **Fixed**
 

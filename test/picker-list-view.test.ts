@@ -6,6 +6,10 @@ vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicke
 
 import { act } from 'react-test-renderer';
 
+import { seatLayerEventInit } from '../src/bridge/init';
+import { pickerBridgeProfile } from '../src/bridge/profile';
+import { seatLayerPickerBridgeConfigFromOptions } from '../src/picker/options';
+import type { BundleInfo } from '../src/types';
 import { wholePicker } from './fixtures/wholePicker';
 import { host, open, page, press, settle, shows, stage, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
 
@@ -115,5 +119,29 @@ describe('the way back', () => {
     expect(page().told(view)).toEqual([
       expect.objectContaining({ view: 'list' }), expect.objectContaining({ view: 'list' }),
     ]);
+  });
+});
+
+describe('the first view', () => {
+  /** What a page that names these capabilities is told. */
+  function told(...capabilities: string[]) {
+    const profile = pickerBridgeProfile({
+      config: {
+        ...seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'list' }),
+        venueSketch: { ground: '#ffffff' },
+      },
+    });
+    const page: BundleInfo = { version: '1.7.18', protocol: { min: 1, max: 2 }, capabilities, commands: [], events: [], raw: undefined };
+    return seatLayerEventInit({ event: 'ev' }, profile, page).config;
+  }
+
+  it('is the list where the page opens in it, without the shape of the venue before it', () => {
+    const config = told('seat-list-v1', 'first-view-list-v1');
+    expect(config).toMatchObject({ initialBuyerView: 'list' });
+    expect(config).not.toHaveProperty('venueSketch');
+  });
+
+  it('is the map on an older page, which refuses to start with the list', () => {
+    expect(told('seat-list-v1', 'first-view-v1')).toMatchObject({ initialBuyerView: 'map', venueSketch: { ground: '#ffffff' } });
   });
 });

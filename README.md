@@ -370,7 +370,8 @@ The customization layers have distinct ownership:
   With a map page that names `seat-list-v1` the buyer can choose from a list too:
   the sections, the rows of the one that is open, and a button for every free seat.
   It is a third part of `Map | 3D`; `setBuyerView('list')` opens it from a button of
-  your own.
+  your own, and `options.initialBuyerView: 'list'` opens the picker in it, with a
+  page that names `first-view-list-v1`.
   `options.suiteRequests: false` does not let buyers ask for a
   [suite sold on request](#suites-sold-on-request).
 - `themeMode` and `themeOptions` map app colours, typography, radii, logos, and
