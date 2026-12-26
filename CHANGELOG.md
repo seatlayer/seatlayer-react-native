@@ -32,6 +32,11 @@
   listed one under the other. A ticket alone in its row is one line instead of two. The
   line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
 
+**Improved**
+
+- **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
+  event while it loads, not after it.
+
 **Fixed**
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
