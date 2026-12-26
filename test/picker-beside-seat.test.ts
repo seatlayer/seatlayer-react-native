@@ -49,6 +49,20 @@ describe('where the tablet’s seat card stands', () => {
     expect(seatLayerPickerBesideSeat({ at: { x: 700, y: 330 }, card: tall, map: low })).toEqual({ left: 700 - gap - 372, top: 400 - 280 - edge });
   });
 
+  it('leaves the chairs of a table free, at its side where over and under have no room', () => {
+    const table = { width: 228, height: 228 };
+    const tableGap = 114 + edge;
+    expect(seatLayerPickerBesideSeat({ at: { x: 400, y: 400 }, card, map, table })).toEqual({ left: 214, top: 400 - tableGap - 112 });
+    const party = { width: widest, height: 312 };
+    expect(seatLayerPickerBesideSeat({ at: { x: 226, y: 400 }, card: party, map, table })).toEqual({ left: 226 + tableGap, top: 244 });
+    // The card may be as tall as the map there.
+    expect(seatLayerPickerBesideSeatRoom({ x: 226, y: 400 }, map, table)).toBe(map.height - 2 * edge);
+    // A table that fills the map: its card stands as beside a seat.
+    const hall = { width: 800, height: 690 };
+    expect(seatLayerPickerBesideSeat({ at: { x: 400, y: 400 }, card, map, table: hall })).toEqual({ left: 214, top: 400 - gap - 112 });
+    expect(seatLayerPickerBesideSeatRoom({ x: 400, y: 400 }, map, hall)).toBe(400 - gap - edge);
+  });
+
   it('stands in the middle where the map has room on no side', () => {
     expect(seatLayerPickerBesideSeat({ at: { x: 250, y: 150 }, card: { width: 372, height: 240 }, map: { width: 500, height: 300 } }))
       .toEqual({ left: 64, top: 30 });

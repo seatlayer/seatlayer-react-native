@@ -202,8 +202,6 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
   const removingRef = React.useRef(false);
   const propsRef = React.useRef(props);
   propsRef.current = props;
-  // The page marks the seat the buyer is asked to give back as well.
-  useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving);
   const run = (action: SeatLayerPickerConfirmationAction) => {
     if (leaving || removingRef.current) return;
     // Read before the seat goes.
@@ -238,6 +236,8 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
     had: scope.snapshot?.cartLines?.find((line) => line.label === seat.label)?.quantity ?? seat.quantity,
     still: () => leaving || removingRef.current,
   });
+  // The page marks the seat the buyer is asked to give back as well.
+  useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving, party?.guests);
   const change = party === undefined || party.least === party.most ? undefined : () => {
     if (leaving || removingRef.current) return;
     if (party.guests === party.had) { dismiss(); return; }

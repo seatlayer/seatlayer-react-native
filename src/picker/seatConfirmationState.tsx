@@ -176,9 +176,14 @@ function Session({ card, props, scope }: Readonly<{
   const seats = leaving ? seatsRef.current : seatLayerPickerSeatsOfCard(scope.snapshot, pending);
   const offersMore = resolveSeatLayerSeatCardOptions(props.seatCard).showSeatsTogether
     && controller.supportsSeatsTogether === true;
-  const asked = useSeatLayerPickerSeatsAsked(controller, pending.id, offersMore ? covered?.count ?? 1 : undefined, !leaving);
   const leftRef = useRef(leaving);
   leftRef.current = leaving;
+  const party = useSeatLayerPickerTableParty(scope, seats[0], {
+    first: covered?.guests, still: () => leftRef.current || flightRef.current !== undefined,
+  });
+  const asked = useSeatLayerPickerSeatsAsked(
+    controller, pending.id, offersMore ? covered?.count ?? 1 : undefined, !leaving, party?.guests,
+  );
   const beside = scope.snapshot?.together;
   const together = useRef<SeatLayerPickerConfirmationTogether | undefined>(undefined);
   if (!leaving) {
@@ -196,9 +201,6 @@ function Session({ card, props, scope }: Readonly<{
       },
     };
   }
-  const party = useSeatLayerPickerTableParty(scope, seats[0], {
-    first: covered?.guests, still: () => leftRef.current || flightRef.current !== undefined,
-  });
   const partyRef = useRef(party);
   const choices = useRef<CoveredChoices>({ count: 1, key: lease.key, tierId });
   useLayoutEffect(() => {
