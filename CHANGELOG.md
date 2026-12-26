@@ -8,6 +8,8 @@
   button's words.
 - **The form for a suite reaches the edges of the screen on Android.** A line of
   the page showed beside it and under it.
+- **No wheelchair on the map of a venue without accessible seats.** The button
+  opens only how the map is drawn there, and has two sliders for a mark now.
 
 ## 0.10.0
 

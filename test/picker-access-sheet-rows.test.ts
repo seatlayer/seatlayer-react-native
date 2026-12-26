@@ -24,6 +24,7 @@ import {
   seatLayerPickerAccessSheetScrollsWhole,
   seatLayerPickerAccessSheetWholeHeight,
 } from '../src/picker/accessibilitySheet';
+import { SeatLayerPickerAccessIcon } from '../src/picker/accessibilityIcon';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
 
 const english = seatLayerPickerTokens.strings;
@@ -304,6 +305,20 @@ describe('one aligned list of fixed rows (§3.5, Flutter 0.9.0/0.9.1)', () => {
       await Promise.resolve();
     });
     expect(runtime.calls).toEqual([['filter']]);
+  });
+
+  it('wears a wheelchair only where the venue has accessible seats', async () => {
+    const disc = async (needs: readonly { key: string }[]) => {
+      setup({ needs });
+      let renderer!: ReactTestRenderer;
+      await act(async () => {
+        renderer = create(React.createElement(SeatLayerPickerAccessibilityFilters, { compact: true }));
+      });
+      const button = renderer.root.findAllByProps({ accessibilityRole: 'button' })[0]!;
+      return [button.props.accessibilityLabel, button.findByType(SeatLayerPickerAccessIcon).props.variant];
+    };
+    expect(await disc([{ key: 'wheelchair' }])).toEqual([english.accessibility, 'forward']);
+    expect(await disc([])).toEqual([english.displayOptions, 'options']);
   });
 
   it('closes each row with a hairline, and the last map switch without one', async () => {
