@@ -102,6 +102,7 @@ export function useSeatLayerPickerSeatOverCard3D(input: Pick<
   useEffect(() => {
     if (seatId === null || !(sheet > 0)) return;
     const timer = setTimeout(() => {
+      if (!controller.supportsSeatOverCard3D) return;
       // A view that stays where it is takes nothing from the buyer.
       controller.seatOverCard3D(seatId, sheet + seatLayerPickerTokens.size.confirmCardSeatGap).catch(() => undefined);
     }, settledMs);

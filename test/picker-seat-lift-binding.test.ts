@@ -76,7 +76,8 @@ describe('the seat over its card in 3D', () => {
 
   it('tells the page what the card covers once it holds still, and again when it grows', async () => {
     const seatOverCard3D = vi.fn(async () => undefined);
-    const controller = { seatOverCard3D } as never;
+    const page = { seatOverCard3D, supportsSeatOverCard3D: false };
+    const controller = page as never;
     const gap = seatLayerPickerTokens.size.confirmCardSeatGap;
     function Probe(props: { mapHeight: number; seatId: string | null; sheet: number }): null {
       useSeatLayerPickerSeatOverCard3D({ controller, sessionId: 1, ...props });
@@ -89,6 +90,11 @@ describe('the seat over its card in 3D', () => {
         if (renderer) renderer.update(next); else renderer = create(next);
       });
     };
+    // An older page is asked nothing.
+    await show('A-1', 200);
+    await frames(5);
+    expect(seatOverCard3D).not.toHaveBeenCalled();
+    page.supportsSeatOverCard3D = true;
     await show('A-1', 0);
     await show('A-1', 200, 560);
     await show('A-1', 240, 600);
