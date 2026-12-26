@@ -206,10 +206,13 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
   useSeatLayerPickerSeatsAsked(scope.controller, seat.id, undefined, !leaving);
   const run = (action: SeatLayerPickerConfirmationAction) => {
     if (leaving || removingRef.current) return;
+    // Read before the seat goes.
+    const removed = action === 'confirm' ? leavingWith(seat, scope.snapshot?.selection) : undefined;
     const observe = () => {
       try {
-        void Promise.resolve(propsRef.current.onAction?.(Object.freeze({ action, seat: seat as never })))
-          .catch(() => undefined);
+        void Promise.resolve(propsRef.current.onAction?.(Object.freeze({
+          action, seat: seat as never, ...(removed === undefined ? {} : { removed: removed as never }),
+        }))).catch(() => undefined);
       } catch { /* observational */ }
     };
     if (action === 'cancel') { dismiss(); observe(); return; }
@@ -265,6 +268,15 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
     tierId: undefined,
     together: undefined,
   }));
+}
+
+/** The seats that leave the cart with this one: those of its suite, or those sold only with it. */
+function leavingWith(
+  seat: SelectedSeat, selection: readonly SelectedSeat[] = emptySelection,
+): readonly SelectedSeat[] {
+  const suite = seat.suite?.id;
+  if (suite === undefined) return Object.freeze(seatLayerSoldTogether(selection, seat).slice());
+  return Object.freeze([seat, ...selection.filter((one) => one.suite?.id === suite && one.label !== seat.label)]);
 }
 
 const emptySelection: readonly SelectedSeat[] = Object.freeze([]);

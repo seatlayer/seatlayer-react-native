@@ -172,7 +172,10 @@ describe('a whole suite on screen', () => {
     ['held', { active: true, expiresAt: 1_900_000_000_000, ownership: 'host' }],
   ])('asks to give a %s suite back by the way of one cart line', async (_state, hold) => {
     setup({ hold });
-    const tree = draw(h(SeatLayerConfirmCard));
+    const told: [string, string[] | undefined][] = [];
+    const tree = draw(h(SeatLayerConfirmCard, {
+      onAction: ({ action, removed }) => { told.push([action, removed?.map((seat) => seat.label)]); },
+    }));
     act(() => retap!(scope.snapshot.selection[2]));
     expect(texts(tree)).toEqual(expect.arrayContaining(['Whole suite · 8 guests', 'Stalls D', 'EUR 600', 'Remove suite']));
     // The same quiet answer as for a seat.
@@ -180,6 +183,7 @@ describe('a whole suite on screen', () => {
       .not.toBe(scope.resolvedTheme.colors.error);
     await act(async () => { button(tree, 'Remove suite').props.onPress(); });
     expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['removeCartLine', 'D-3']]);
+    expect(told.map(([action, removed]) => [action, removed?.slice().sort()])).toEqual([['confirm', suiteEntry.labels]]);
   });
 
   it('is one cart card where its first line stood', () => {

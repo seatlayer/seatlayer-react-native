@@ -16,6 +16,7 @@ import { SeatLayerPickerCardPlaceContext, seatLayerPickerCardViewHeight } from '
 import { ConfirmSeatViewLead, useConfirmViewFold, type ConfirmSeatView } from './confirmCardSeatView';
 import type { ConfirmCardTheme } from './confirmCardTheme';
 import { seatLayerPickerScreenSides } from './drawnShape';
+import { seatLayerPickerLineWidth } from './lineWidth';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import type { resolveSeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -107,11 +108,13 @@ export function ConfirmCardShell(props: ConfirmCardShellProps): React.ReactEleme
   /** The room in which the view had no place beside the words. In more than that it is tried again. */
   const [noViewIn, setNoViewIn] = React.useState<number>();
   const given = Math.min(room, viewRoom);
+  // The line all round a card that stands on its own is a part of its height.
+  const lines = docked ? 0 : seatLayerPickerLineWidth * 2;
   const full: number = wide ? size.confirmViewWideHeight : size.confirmPhotoHeight;
   const { foot, words } = measured;
   const squeezed = noViewIn !== undefined && given <= noViewIn;
   const height = foot === undefined || words === undefined || squeezed ? full
-    : seatLayerPickerCardViewHeight({ foot, height: full, room, viewRoom, words });
+    : seatLayerPickerCardViewHeight({ foot, height: full, room: room - lines, viewRoom: viewRoom - lines, words });
   const noRoom = props.view !== undefined && !squeezed && height === 0;
   // Its button moves beside the other one then, and the words begin elsewhere:
   // the card keeps to that, or it would be measured in turns.

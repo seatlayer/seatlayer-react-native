@@ -28,6 +28,11 @@ export type SeatLayerPickerDeepReadonly<Value> = Value extends (...args: never[]
 export interface SeatLayerPickerConfirmationActionEvent {
   readonly action: SeatLayerPickerConfirmationAction;
   readonly seat: SeatLayerPickerDeepReadonly<SelectedSeat>;
+  /**
+   * Set where the card asked whether a seat goes back: `confirm` took these out of the
+   * cart, the pressed one first, with those that are sold only together with it.
+   */
+  readonly removed?: readonly SeatLayerPickerDeepReadonly<SelectedSeat>[];
 }
 
 export interface SeatLayerPickerConfirmationActions {

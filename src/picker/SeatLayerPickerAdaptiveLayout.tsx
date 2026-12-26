@@ -25,7 +25,7 @@ import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreograp
 import { SeatLayerCartLandingProvider } from './cartLanding';
 import { SpotlightGlass } from './SpotlightGlass';
 import { seatLayerPickerSpotlightSpan } from './spotlightSpan';
-import { seatLayerPickerSeatsOfCard } from './seatConfirmationState';
+import { seatLayerPickerSeatsOfCard, type SeatLayerPickerConfirmationActionEvent } from './seatConfirmationState';
 import { useSeatLayerPickerSeatRemovalSeat } from './seatConfirmationRemoval';
 import { useSeatLayerPickerSeatLiftBinding, useSeatLayerPickerSeatOverCard3D } from './seatLiftBinding';
 import { SeatLayerPickerToastLayer, useSeatLayerPickerToastQueue } from './SeatLayerPickerToast';
@@ -311,7 +311,12 @@ export function SeatLayerPickerAdaptiveLayout({
   // On a phone the sold-out statement covers the map alone, and the row stays.
   const phoneSoldOut = !wide && scope.isReady && isSeatLayerPickerSoldOut(snapshot);
   const ticketPanelVisible = plan.options.chrome.cartSheet && (phoneSoldOut || !emptySnapshot);
-  const confirmationAction = ({ action, seat }: { action: string; seat: unknown }) => {
+  const confirmationAction = ({ action, removed, seat }: SeatLayerPickerConfirmationActionEvent) => {
+    // The same button takes a seat back out where that is what the card asked.
+    if (removed !== undefined) {
+      for (const gone of removed) invokeSeatLayerPickerCallback(onSeatRemoved, gone.label, scope.reportError);
+      return;
+    }
     if (action === 'confirm') invokeSeatLayerPickerCallback(onSeatSelected, seat as never, scope.reportError);
     if (action === 'seatView' || action === 'venue3d') invokeSeatLayerPickerCallback(onSeatViewOpened, seat as never, scope.reportError);
     if (action === 'confirm') flight.add(seat as SelectedSeat);

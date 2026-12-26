@@ -83,6 +83,12 @@
 
 **Fixed**
 
+- **A seat given back through its card is told to your app as removed.** A second press
+  on a chosen seat and then "Remove seat" called `onSeatSelected` again. It calls
+  `onSeatRemoved` now, as the ✕ in the cart does, once for each seat that goes. On your
+  own card, `onAction` names those seats in `removed`.
+- **On a tablet the last line of a seat card is as clear as the others.** Where the card
+  had just room enough, its foot faded as if more followed.
 - **The card of a table that is sold whole says what all of its guests cost.** It gave
   the price of one guest, and the cart then the whole amount. The price of one stands
   under it.
