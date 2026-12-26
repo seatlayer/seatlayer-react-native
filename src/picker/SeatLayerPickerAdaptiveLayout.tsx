@@ -335,7 +335,7 @@ export function SeatLayerPickerAdaptiveLayout({
   // A card, a general-admission prompt or a table prompt: any of them owns the
   // screen while it is up.
   const decisionUp = promptVisible || scope.presentation.prompt !== null;
-  const shouldRetirePending = scope.pendingSeat !== null && !asked.gaActive && !panoramaUp && !promptVisible &&
+  const shouldRetirePending = scope.pendingSeat !== null && !asked.salesClosed && !asked.gaActive && !panoramaUp && !promptVisible &&
     !asked.tableEnded && scope.presentation.prompt === null;
   useSeatLayerPickerRetirePendingSeat(scope, shouldRetirePending, asked.pendingKey);
   useLayoutEffect(() => { if (!cardUp) setCardReach(0); }, [cardUp]);

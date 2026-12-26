@@ -9,7 +9,7 @@ import { createSeatLayerPickerTableCandidate } from './decisionPrompts';
 import type { SeatLayerPickerSelectedSeat } from './models';
 import type { SeatLayerPickerResolvedOptions } from './options';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
-import { SeatLayerPickerRefusalContext } from './refusedPresses';
+import { SeatLayerPickerRefusalContext, useSeatLayerPickerClosedSale } from './refusedPresses';
 import { SeatLayerConfirmCard, type SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { SeatLayerPickerGAPrompt, SeatLayerPickerTablePrompt } from './SeatLayerPickerDecisionPrompts';
 import { SeatLayerPickerSeatConfirmation } from './SeatLayerPickerSeatConfirmation';
@@ -61,6 +61,8 @@ export interface SeatLayerPickerAdaptivePrompts {
   readonly gaActive: boolean;
   /** The card asks how many: tickets of a standing area, or guests at a table. */
   readonly placesActive: boolean;
+  /** Sales are closed: what is pressed is given back, and counts for nothing. */
+  readonly salesClosed: boolean;
   /** Something asks: a card, or a prompt whose answer has not come yet. */
   readonly asks: boolean;
   /** A table prompt has been answered, and stays only for its own way out. */
@@ -92,7 +94,9 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
       readOnly: scope.readOnly, isBusy: scope.isBusy,
     }, pendingId, epoch)
     : undefined;
-  const gaActive = mayAsk && area !== undefined && area !== null;
+  // While sales are closed every press is given back, and only a seat that leaves the cart is asked about.
+  const salesClosed = useSeatLayerPickerClosedSale(scope, area, input.onRefused);
+  const gaActive = mayAsk && !salesClosed && area !== undefined && area !== null;
   // §3.13.19 — a suite without a price is no seat of the cart: its card stands at
   // the foot on both widths, over a map that keeps its touches.
   const suite = mayAsk && !gaActive && !panoramaUp ? input.suiteAsked ?? null : null;
@@ -103,7 +107,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   // The seat card asks for the guests at a table as well. A card of the host's own
   // knows nothing of that, and a table cannot be bought without a number: it keeps
   // its own card there, where there is no seat card, and where the host draws it.
-  const tableActive = mayAsk && !gaActive && suite === null && tableCandidate !== undefined
+  const tableActive = mayAsk && !salesClosed && !gaActive && suite === null && tableCandidate !== undefined
     && (builders?.tablePrompt !== undefined || !options.confirmSelection || !seatLayerPickerSeatCardIsReadyMade(options, builders));
   // §3.8/§3.8.4a — the card asks one of two questions about one seat. The add
   // is a pending confirmation; the remove is a retap of a carted seat, which
@@ -112,7 +116,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   // the 3D venue is where a seat is chosen, and asks there (§3.8.8).
   const cardEligible = mayAsk && !gaActive && suite === null && !tableActive && !panoramaUp && options.chrome.confirmCard;
   const removeActive = cardEligible && removalSeat !== null;
-  const seatActive = cardEligible && scope.pendingSeat !== null && options.confirmSelection;
+  const seatActive = cardEligible && !salesClosed && scope.pendingSeat !== null && options.confirmSelection;
   const cardActive = seatActive || removeActive;
   // A second press names its seat without where it stands on the map: the snapshot
   // still knows that.
@@ -182,6 +186,7 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
     gaActive,
     pendingKey,
     placesActive,
+    salesClosed,
     suite,
     tableEnded,
     touches: suiteCard?.touches,
