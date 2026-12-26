@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const interpolations: unknown[] = [];
 const timings: unknown[][] = [];
+const stopped: unknown[][] = [];
 vi.mock('react-native', () => ({
   AccessibilityInfo: { addEventListener: () => ({ remove: () => {} }), isReduceMotionEnabled: async () => false },
   Animated: {
@@ -19,7 +20,7 @@ vi.mock('react-native', () => ({
     loop: () => ({ start: () => {}, stop: () => {} }),
     sequence: () => ({ start: () => {}, stop: () => {} }),
     spring: () => ({ start: () => {}, stop: () => {} }),
-    timing: (...args: unknown[]) => { timings.push(args); return { start: () => {}, stop: () => {} }; },
+    timing: (...args: unknown[]) => { timings.push(args); return { start: () => {}, stop: () => { stopped.push(args); } }; },
   },
   PanResponder: { create: (config: Record<string, unknown>) => ({ panHandlers: {}, config }) },
   Easing: { bezier: () => 'easing' },
@@ -553,6 +554,7 @@ describe('cart checkout renderer', () => {
     };
     const renderer = await render(props(true, []));
     timings.length = 0;
+    stopped.length = 0;
     // A chip is still in the air: the number holds still.
     await act(async () => {
       renderer.update(props(true, [{ lineKey: 'one', label: 'A-1', objectId: 'one', quantity: 1, unitPrice: 20, currency: 'USD' }]));
@@ -565,6 +567,12 @@ describe('cart checkout renderer', () => {
     });
     expect(timings.some((call) =>
       (call[1] as { duration?: number }).duration === seatLayerPickerTokens.motion.duration.bump)).toBe(true);
+    // The next chip starts at once: the swell still runs to its end.
+    await act(async () => {
+      renderer.update(props(true, [{ lineKey: 'one', label: 'A-1', objectId: 'one', quantity: 1, unitPrice: 20, currency: 'USD' }]));
+    });
+    expect(stopped.some((call) =>
+      (call[1] as { duration?: number }).duration === seatLayerPickerTokens.motion.duration.bump)).toBe(false);
     // Out to 1.3x at forty-five per cent, and back; the ink blinks to the accent.
     expect(interpolations).toContainEqual({ inputRange: [0, .45, 1], outputRange: [1, 1.3, 1] });
     expect(interpolations).toContainEqual({ inputRange: [0, .45, 1], outputRange: ['#111', '#06f', '#111'] });

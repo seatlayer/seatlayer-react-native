@@ -178,22 +178,22 @@ function useSwell(words: string, landingProp: boolean | undefined): Animated.Val
     if (!first && !reducedMotion) pending.current = true;
   }
   useEffect(() => {
-    if (!pending.current || landing) return undefined;
+    if (!pending.current || landing) return;
     pending.current = false;
     const motion = resolveSeatLayerPickerMotion('bump', reducedMotion, 'easeEnter');
     swell.stopAnimation();
     swell.setValue(0);
-    if (motion.durationMs === 0) return undefined;
+    if (motion.durationMs === 0) return;
     const [x1, y1, x2, y2] = motion.curve.cubicBezier;
-    const animation = Animated.timing(swell, {
+    // It runs to its end, also when the next chip starts: ended there, the number would stay half grown until that one lands.
+    Animated.timing(swell, {
       duration: motion.durationMs,
       easing: Easing.bezier(x1, y1, x2, y2),
       toValue: 1,
       // The blink interpolates a colour, which the native driver cannot carry.
       useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
+    }).start();
   }, [landing, reducedMotion, swell, words]);
+  useEffect(() => () => swell.stopAnimation(), [swell]);
   return swell;
 }
