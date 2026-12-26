@@ -2,10 +2,9 @@ import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { SeatLayerPickerHeldCard } from './cardPresence';
-import { seatLayerTableName } from './cartFacts';
 import { seatLayerPickerCategoryDot } from './chartColor';
 import { ConfirmCardHead } from './confirmCardFace';
-import { seatLayerPickerFactSeparator } from './confirmCardIdentity';
+import { seatLayerPickerFactSeparator, seatLayerTableName } from './confirmCardIdentity';
 import { ConfirmCardGuidance, ConfirmSeatNotes, ConfirmSeatsTogether } from './confirmCardParts';
 import { ConfirmCardShell } from './confirmCardShell';
 import { seatLayerPickerConfirmCardTheme, type ConfirmCardTheme } from './confirmCardTheme';
@@ -37,6 +36,8 @@ interface PlacesWords {
   readonly kind: string;
   readonly title: string;
   readonly price: string | undefined;
+  /** What one of the guests costs, over the price for all of them. */
+  readonly each?: string;
   /** The price says "per guest", and is a sentence. */
   readonly priceQuiet: boolean;
   readonly notes: readonly SeatLayerPickerSeatNote[];
@@ -71,9 +72,16 @@ export function seatLayerPickerPlacesWords(
   if (decision.kind === 'table') {
     return {
       ...common,
+      // The words of the seat card, which asks the same in the ready-made picker.
+      ...(one === undefined ? {} : { each: translate('priceEach', { values: { price: money(one) } }), price: total, priceQuiet: false }),
       notes: seatLayerPickerSeatNotes(decision.seat as never, strings),
-      ask: translate('numberOfGuests'), detail: range,
-      answer: answer(translate(held ? 'updateTable' : 'selectTable'), total),
+      ask: translate('guestsWord'),
+      detail: translate('atThisTable', { values: { min: decision.minimum, max: decision.maximum } }),
+      answer: held
+        ? translate(quantity === decision.seat.quantity ? 'keepGuests' : 'changeGuests', {
+          values: { guests: translate('guestCount', { count: quantity, values: { count: quantity } }) },
+        })
+        : translate('addTableFor', { values: { count: quantity } }),
     };
   }
   const { area } = decision;
@@ -162,7 +170,7 @@ export function SeatLayerPickerPlacesCard(props: Readonly<{
   useSeatLayerPickerOutsideAnswer(close);
   const primaryRef = React.useRef<View>(null);
   const table = decision.kind === 'table';
-  const guests = words.ask === translate('numberOfGuests');
+  const guests = table || words.ask === translate('numberOfGuests');
   return <ConfirmCardShell
     answer={{
       busy, label: words.answer, nodeID: 'seatLayerPlacesPrimary', resting: busy,
@@ -173,6 +181,7 @@ export function SeatLayerPickerPlacesCard(props: Readonly<{
     head={(besideClose) => <ConfirmCardHead
       besideClose={besideClose}
       color={seatLayerPickerCategoryDot(category?.color, theme.accent)}
+      each={words.each}
       identityStyle={styles.confirmCardIdentityText}
       names={{ place: words.kind, title: words.title }}
       price={words.price}
@@ -180,7 +189,7 @@ export function SeatLayerPickerPlacesCard(props: Readonly<{
       theme={theme}
     />}
     look={props.onRemove === undefined ? undefined : {
-      label: translate('removeWord'), name: translate('removeWord'), nodeID: 'seatLayerPlacesRemove', onPress: props.onRemove,
+      label: translate('removeTable'), name: translate('removeTable'), nodeID: 'seatLayerPlacesRemove', onPress: props.onRemove,
     }}
     nodeID={table ? 'seatLayerTableCard' : 'seatLayerAreaCard'}
     onClose={close}

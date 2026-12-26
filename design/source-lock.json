@@ -1,6 +1,6 @@
 {
   "$schema": "https://seatlayer.io/schema/picker-design-source-lock-1.json",
   "version": 1,
-  "tokensSha256": "7348b141c978bb1cac4db6ea0ecb5eafca988922ba7c99cf927ebdacae221bf1",
-  "localeStringsSha256": "e27548e36170a25c3579ac9b496dbc87cecb11b3cc531673b7b96505229bd26f"
+  "tokensSha256": "d01d2b36ac9b56ffc7de309062ee6c6a12578968c64bce7aabcd324058e9436a",
+  "localeStringsSha256": "c2c663de794329e0e0e687d8f750fd4c46ff88375359c6358bc00ba71050dca4"
 }

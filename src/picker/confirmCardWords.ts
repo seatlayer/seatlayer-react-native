@@ -1,7 +1,7 @@
 import type { SelectedSeat } from '../types';
 import {
   seatLayerPickerFactSeparator, seatLayerPickerSeatSectionId, seatLayerPickerTableCells,
-  seatLayerPickerWordInSentence,
+  seatLayerPickerWordInSentence, seatLayerTableName,
 } from './confirmCardIdentity';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 import type { SeatLayerPickerSuite } from './suites';
@@ -68,10 +68,10 @@ export function seatLayerPickerSeatCardNames(
   const bought = inCart && (seat.tiers?.length ?? 0) > 1
     ? seat.tiers?.find((tier) => tier.id === seat.tierId)?.name : undefined;
   const facts = [section, sameName(kind, section) ? '' : kind, clean(bought)];
-  const table = seatLayerPickerTableCells(seat, translate, inCart);
+  // The card has a line of its own for a table's guests.
+  const table = seatLayerPickerTableCells(seat, translate);
   if (table !== undefined) {
-    const words = table.map((cell) => `${cell.key} ${cell.value}`);
-    return Object.freeze({ place: joined([...facts, ...words.slice(0, -1)]), title: words[words.length - 1] ?? '' });
+    return Object.freeze({ place: joined(facts), title: seatLayerTableName(table[table.length - 1]!.value, translate) });
   }
   return Object.freeze({ place: joined(facts), title: seatTitle(scope, seats) });
 }

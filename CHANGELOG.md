@@ -22,10 +22,20 @@
   different prices stand beside theirs, and seats with a note or a view to open are
   listed one under the other. A ticket alone in its row is one line instead of two. The
   line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
-- **Standing tickets and tables have the seat card.** It says what the place is and
-  costs, how many tickets are left or how many guests may come, and the button carries the
-  number and the total: "Add 2 tickets · €50". An area that is sold to one party asks for
-  its guests.
+- **Standing tickets have the seat card.** It says what the place is and costs, and how
+  many tickets are left, and the button carries the number and the total: "Add 2 tickets ·
+  €50". An area that is sold to one party asks for its guests.
+- **A table that is sold as one has the whole seat card,** with the view from it. "Guests"
+  asks how many come, "2 to 6 at this table", the price is the one of them all, and the
+  button says "Add table for 4". A table sold whole says that nobody else sits there.
+- **The guests of a table can be changed in the cart.** "Table V6 · 4 guests · Change"
+  opens the card again, with "Keep 4 guests", "Change to 5 guests" and "Remove table"; a
+  second press on the table does the same. In a cart of your own, `changesGuests` of
+  `SeatLayerCartList` puts "Change" there where `SeatLayerConfirmCard` stands too.
+- **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs
+  no `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the
+  table to it. The ready-made picker uses the prompt where you replace the seat card or
+  give a `tablePrompt`.
 - **Standing tickets that are the same are one line in the cart,** "Dance Floor, 3 tickets",
   and one × takes them off. With a map page that names `cart-lines-remove-v1` that is one
   command. In your own cart: `controller.removeCartLines(labels)`.

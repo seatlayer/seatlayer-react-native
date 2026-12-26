@@ -16,9 +16,7 @@ export interface SeatLayerPickerConfirmIdentityCell {
 /**
  * The cells a table booked as one names itself with, after the section: its
  * party size and its name, "Guests 4 · Table T2", or undefined for anything
- * else. A party table gives its range ("Guests 2–6"); in the cart, the party
- * it carries ("Guests 3"). Before the buyer chooses, the runtime sends the
- * least as the count, so only a line in the cart names one.
+ * else. A party table gives its range ("Guests 2–6").
  *
  * The runtime sends such a table with its name as the row and no seat number,
  * so the row and seat cells would print the name twice. The name is shown with
@@ -27,14 +25,11 @@ export interface SeatLayerPickerConfirmIdentityCell {
 export function seatLayerPickerTableCells(
   seat: SelectedSeat,
   translate: Translator,
-  inCart = false,
 ): readonly SeatLayerPickerConfirmIdentityCell[] | undefined {
   const mode = clean(seat.bookingMode);
   if (seat.objectType !== "table" || !mode) return undefined;
-  const { minOccupancy: min, maxOccupancy: max, quantity: party } = seat;
-  const chosen = inCart && count(party) && (!count(min) || party >= min) && (!count(max) || party <= max);
-  const guests = mode === "variable" && chosen ? `${party}`
-    : mode === "variable" && count(min) && count(max) ? (min === max ? `${min}` : `${min}\u2013${max}`)
+  const { minOccupancy: min, maxOccupancy: max } = seat;
+  const guests = mode === "variable" && count(min) && count(max) ? (min === max ? `${min}` : `${min}\u2013${max}`)
       : count(seat.capacity) ? `${seat.capacity}` : "";
   const name = clean(seat.rowLabel) || clean(seat.displayLabel) || clean(seat.label);
   return [
@@ -85,6 +80,12 @@ export function seatLayerPickerSeatSectionId(
  */
 export function seatLayerPickerWordInSentence(word: string): string {
   return word === "PLACE" ? "Place" : word;
+}
+
+/** "Table 5" for a table named "5", and for one whose name has the word already. */
+export function seatLayerTableName(name: string, translate: Translator): string {
+  const word = seatLayerPickerWordInSentence(translate("tableWord"));
+  return name.toLowerCase().startsWith(`${word.toLowerCase()} `) ? name : `${word} ${name}`;
 }
 
 /** The contrast a mark needs that is seen and not read: an edge, a rail, a glyph. */

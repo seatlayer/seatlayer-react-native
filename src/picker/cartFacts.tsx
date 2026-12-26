@@ -6,7 +6,7 @@ import { seatLayerPickerScaledExtent, seatLayerPickerTypeScaleClamp } from './a1
 import { seatLayerPickerBold } from './boldText';
 import type { SeatLayerTicketLine } from './cartLines';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
-import { seatLayerPickerWordInSentence } from './confirmCardIdentity';
+import { seatLayerPickerWordInSentence, seatLayerTableName } from './confirmCardIdentity';
 import { seatLayerPickerLineEnd, seatLayerPickerLineInOrder, seatLayerPickerLineStart } from './drawnShape';
 import { normalizeSeatLayerPickerRowLabel } from './format';
 import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './models';
@@ -40,12 +40,6 @@ export function seatLayerCartFactText(fact: SeatLayerCartCardFact): string {
 function isWholeTable(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): boolean {
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
   return line.item.objectType === 'table' && clean(seat?.bookingMode) !== '';
-}
-
-/** "Table 5" for a table named "5", and for one whose name has the word already. */
-export function seatLayerTableName(name: string, translate: Translator): string {
-  const word = seatLayerPickerWordInSentence(translate('tableWord'));
-  return name.toLowerCase().startsWith(`${word.toLowerCase()} `) ? name : `${word} ${name}`;
 }
 
 /** The place that a cart card names: the section, or the name of what is sold whole. */
@@ -92,7 +86,7 @@ export function seatLayerCartFacts(
   if (item.objectType === 'ga') {
     facts.push({ value: '', word: translate('ticketCount', { count: line.quantity, values: { count: line.quantity } }) });
   } else if (isWholeTable(line)) {
-    facts.push({ value: String(line.quantity), word: inSentence('guestsWord') });
+    facts.push({ value: '', word: translate('guestCount', { count: line.quantity, values: { count: line.quantity } }) });
   } else {
     const row = normalizeSeatLayerPickerRowLabel(line.rowLabel, line.section, sectionId);
     if (row) {

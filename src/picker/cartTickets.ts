@@ -8,6 +8,7 @@ import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './mod
 import { seatLayerPickerCartNotes, type SeatLayerPickerSeatNote } from './seatNotes';
 import type { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSuiteOf } from './suites';
+import { seatLayerPickerAsksForParty, seatLayerPickerPartyRange } from './tableParty';
 
 /** One ticket of the cart with everything its card says about it. */
 export interface SeatLayerCartTicket extends SeatLayerCartPlace {
@@ -25,6 +26,8 @@ export interface SeatLayerCartTicket extends SeatLayerCartPlace {
   readonly notes: readonly SeatLayerPickerSeatNote[];
   /** The whole ticket, as a screen reader says it. */
   readonly spoken: string;
+  /** What a screen reader calls the way to the card of its table; undefined where the guests stay as they are. */
+  readonly changeLabel: string | undefined;
   /** The words of its ×. */
   readonly removeLabel: string;
   readonly seatId: string | undefined;
@@ -64,8 +67,12 @@ export function describeSeatLayerCartTicket(
   // since dropped) simply says no notes; the row model itself takes a seat.
   const notes = seat === null || suite !== undefined ? noNotes : seatLayerPickerCartNotes(seat, scope.strings);
   const together = seatLayerCartSoldWith(line).length;
+  const party = suite === undefined && seat !== null && !scope.readOnly && seatLayerPickerAsksForParty(scope, seat)
+    ? seatLayerPickerPartyRange(scope.snapshot, seat) : undefined;
   return {
     amountText,
+    changeLabel: party === undefined || party.least >= party.chairs ? undefined
+      : `${translate('changeWord')}: ${[name, ...facts.map(seatLayerCartFactText)].join(', ')}`,
     categoryColor: chartSeatLayerPickerColor(category?.color, scope.resolvedTheme.colors.accent),
     facts,
     hasView: suite === undefined && Boolean(seat?.seatViewThumb),

@@ -1,5 +1,5 @@
 // The card for places without a seat number, in the whole ready-made picker:
-// tickets of a standing area, an area that is sold to one party, and a table.
+// tickets of a standing area, and an area that is sold to one party.
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', async () => (await import('./fixtures/wholePicker')).nativeDouble());
@@ -7,7 +7,7 @@ vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicke
 
 import { act, type ReactTestInstance } from 'react-test-renderer';
 
-import { wholePickerCatalog, wholePickerSeat } from './fixtures/wholePicker';
+import { wholePickerCatalog } from './fixtures/wholePicker';
 import { event, host, open, page, press, settle, shows, useWholePickerStage, type Layout } from './fixtures/wholePickerStage';
 
 useWholePickerStage();
@@ -31,18 +31,6 @@ const lawn = { id: 'lawn', label: 'lawn-1', displayLabel: 'Lawn', displayType: '
 async function area(more: object = {}, layout: Layout = 'phone'): Promise<void> {
   await open(layout, { page: { catalog: { ...wholePickerCatalog, gaAreas: [{ ...lawn, ...more }] } } });
   await event('ga.click', { area: { id: 'lawn' } });
-  await settle(400);
-}
-
-/** The picker after a press on a table of two to six guests. */
-async function table(more: object = {}, state: object = {}): Promise<void> {
-  await open('phone');
-  await shows({
-    selection: { seats: [wholePickerSeat('t6', {
-      bookingMode: 'variable', label: 'V6', maxOccupancy: 6, minOccupancy: 2, objectType: 'table', price: 25, quantity: 2, ...more,
-    })] },
-    ...state,
-  });
   await settle(400);
 }
 
@@ -96,28 +84,5 @@ describe('the card of a standing area', () => {
     await settle(600);
     expect(all('seatLayerAreaCard')).toHaveLength(0);
     expect(page().asked('picker.holdGA')).toBe(0);
-  });
-});
-
-describe('the card of a table', () => {
-  it('asks how many guests come and says what they cost together', async () => {
-    await table();
-    expect(all('seatLayerTableCard')).toHaveLength(1);
-    expect(card()).toEqual({
-      title: 'Table V6', price: '€25 per guest', number: '2', detail: 'Choose between 2 and 6 guests.', answer: 'Select table · €50',
-    });
-    expect(all('seatLayerPlacesRemove')).toHaveLength(0);
-    await step('seatLayerPlacesMore');
-    await press('Select table · €75');
-    expect(page().told('picker.setTableQuantity')).toEqual([expect.objectContaining({ quantity: 3 })]);
-  });
-
-  it('gives the table back when it is closed', async () => {
-    await table();
-    await press('Cancel');
-    await settle(600);
-    expect(all('seatLayerTableCard')).toHaveLength(0);
-    expect(page().asked('picker.setTableQuantity')).toBe(0);
-    expect(page().asked('picker.deselectObjects')).toBe(1);
   });
 });

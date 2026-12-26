@@ -70,8 +70,15 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
     inCart: remove,
     suite: suite?.suite,
   });
+  const { change, party } = model;
+  /** A table that is sold as one, to one party. */
+  const table = suite === undefined && seat.objectType === 'table' && Boolean(seat.bookingMode);
+  const guests = party?.guests ?? seatLayerPickerGuestsOf(seat);
+  const said = (count: number) => translate('guestCount', { count, values: { count } });
+  /** The buyer says how many come. */
+  const chooses = party !== undefined && party.least < party.most;
   const { one, price } = shows.showPrice
-    ? pricesOf(seats, model.tierId, suite, (amount, currency) => formatMoney(amount, currency ?? snapshot?.currency ?? 'USD'))
+    ? pricesOf(seats, table ? guests : undefined, model.tierId, suite, (amount, currency) => formatMoney(amount, currency ?? snapshot?.currency ?? 'USD'))
     : nothing;
   const notes = suite?.notes ?? [
     ...seatLayerPickerResaleNotes(seats[0], seats.length, strings),
@@ -128,7 +135,8 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   const { onConfirmOrigin, onSeatConfidence } = props;
   const answer = () => {
     if (busy) return;
-    cue(remove ? 'ticketRemoved' : 'seatConfirmed');
+    cue(remove && change === undefined ? 'ticketRemoved' : 'seatConfirmed');
+    if (change !== undefined) { change(); return; }
     const card = cardRef.current;
     const flies = !remove && onConfirmOrigin !== undefined && seatLayerPickerConfirmMotionPlan(reducedMotion).flight;
     if (card === null || !flies) { run('confirm'); return; }
@@ -142,14 +150,20 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
   useSeatLayerPickerOutsideAnswer(close);
 
   const resting = busy && !answering;
+  const tableAnswer = () => {
+    if (!remove) return chooses ? translate('addTableFor', { values: { count: guests } }) : translate('addTable');
+    if (change === undefined) return translate('removeTable');
+    return translate(guests === party?.had ? 'keepGuests' : 'changeGuests', { values: { guests: said(guests) } });
+  };
   const label = seats.length > 1 ? translate(remove ? 'removeSeats' : 'addSeats', { count: seats.length })
+    : table ? tableAnswer()
     : remove ? suite?.removeLabel ?? translate('removeSeat')
       : suite?.addLabel ?? translate(seat.objectType === 'seat' || seat.objectType === undefined ? 'addSeat' : 'select');
   const passport = immersive ? evidence.confidence : undefined;
   const card = <ConfirmCardShell
     answer={{
       added: model.added, addedLabel: remove ? undefined : translate('added'), busy, label, nodeID: 'seatLayerConfirmPrimary',
-      onPress: answer, quiet: remove, resting: resting || (remove && busy && !presence.leaving),
+      onPress: answer, quiet: remove && change === undefined, resting: resting || (remove && busy && !presence.leaving),
     }}
     answersNodeID={answersNodeID}
     busy={busy}
@@ -165,6 +179,10 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
       theme={theme}
     />}
     look={look}
+    other={change === undefined ? undefined : {
+      label: translate('removeTable'), name: translate('removeTable'), nodeID: 'seatLayerConfirmRemoveTable',
+      onPress: () => { cue('ticketRemoved'); run('confirm'); },
+    }}
     maxHeight={props.maxHeight}
     nodeID={nodeID}
     onBandChange={props.onBandChange}
@@ -182,6 +200,23 @@ export function ConfirmSeatCard({ answersNodeID, model, nodeID, props, wide = fa
         theme={theme}
       />,
       own[0] === undefined ? null : <ConfirmCardBox detail={own[1]} nodeID="seatLayerConfirmOwnWords" theme={theme} title={own[0]} />,
+      !table || chooses ? null : <ConfirmCardBox
+        detail={translate('wholeTableNote', { values: { guests: said(guests) } })} nodeID="seatLayerConfirmWholeTable"
+        theme={theme} title={translate('wholeTable')}
+      />,
+      party === undefined || !chooses ? null : <ConfirmSeatsTogether
+        count={party.guests}
+        // What stops the buyer is the order's limit where that is less than the table's chairs.
+        detail={party.guests === party.most && party.most < party.chairs
+          ? translate('maxTicketsForOrder', { count: snapshot?.maxSelection, values: { count: snapshot?.maxSelection ?? party.most } })
+          : translate('atThisTable', { values: { min: party.least, max: party.chairs } })}
+        labels={{ fewer: translate('fewerGuests'), more: translate('moreGuests'), title: translate('guestsWord') }}
+        least={party.least}
+        most={party.most}
+        nodeID="seatLayerPlaces"
+        onStep={resting ? undefined : party.step}
+        theme={theme}
+      />,
       together === undefined ? null : <ConfirmSeatsTogether
         count={together.count}
         labels={{ fewer: translate('fewerSeats'), more: translate('moreSeats'), title: translate('seatsTogether') }}
@@ -220,14 +255,15 @@ const nothing: Readonly<{ price?: string; one?: string }> = Object.freeze({});
 /** What the seats cost together, and one of them where they all cost the same. Nothing where a price is missing. */
 function pricesOf(
   seats: readonly SelectedSeat[],
+  /** Who comes to a table that is sold as one: it has its price for each of them, as in the cart. */
+  guests: number | undefined,
   tierId: string | null | undefined,
   suite: SeatLayerConfirmSuiteWords | undefined,
   money: (amount: number, currency: string | undefined) => string,
 ): Readonly<{ price?: string; one?: string }> {
   if (suite !== undefined) return { price: suite.price };
-  // A table that is sold whole costs its price for each guest, as in the cart.
   const prices = seats.flatMap((seat) =>
-    Array.from({ length: seatLayerPickerGuestsOf(seat) }, () => seatLayerPickerConfirmationPrice(seat, tierId)));
+    Array.from({ length: guests ?? 1 }, () => seatLayerPickerConfirmationPrice(seat, tierId)));
   const [first] = prices;
   if (first === undefined || prices.some((price) => price === undefined)) return nothing;
   const same = prices.every((price) => price?.amount === first.amount);

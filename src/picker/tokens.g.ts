@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: 7348b141c978bb1cac4db6ea0ecb5eafca988922ba7c99cf927ebdacae221bf1
+// Canonical token input SHA-256: d01d2b36ac9b56ffc7de309062ee6c6a12578968c64bce7aabcd324058e9436a
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = '7348b141c978bb1cac4db6ea0ecb5eafca988922ba7c99cf927ebdacae221bf1' as const;
+export const seatLayerPickerTokenSourceSha256 = 'd01d2b36ac9b56ffc7de309062ee6c6a12578968c64bce7aabcd324058e9436a' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -275,6 +275,7 @@ export const seatLayerPickerTokens = {
     "confirmStepFontSize": 22,
     "confirmStepGap": 4,
     "confirmStepSize": 44,
+    "confirmTableLight": 56,
     "confirmTierFontSize": 15,
     "confirmTierGap": 8,
     "confirmTierHeight": 48,
@@ -450,6 +451,8 @@ export const seatLayerPickerTokens = {
     "addSeat": "Add seat",
     "addSeatsOne": "Add {count} seat",
     "addSeatsOther": "Add {count} seats",
+    "addTable": "Add table",
+    "addTableFor": "Add table for {count}",
     "addTickets": "Add tickets",
     "addTicketsForOne": "Add {count} ticket · {price}",
     "addTicketsForOther": "Add {count} tickets · {price}",
@@ -464,6 +467,7 @@ export const seatLayerPickerTokens = {
     "anyTicketType": "Any ticket type",
     "anyVenueZone": "Any venue zone",
     "areas": "Zones",
+    "atThisTable": "{min} to {max} at this table",
     "back": "Back",
     "backOnline": "Back online",
     "backToMap": "Back to map",
@@ -472,6 +476,8 @@ export const seatLayerPickerTokens = {
     "bookWholeArea": "Book the whole area",
     "bookWord": "Book",
     "cancel": "Cancel",
+    "changeGuests": "Change to {guests}",
+    "changeWord": "Change",
     "checkConnection": "Check your connection and try again.",
     "chooseFromList": "Choose seats from a list",
     "chooseGuestsCopy": "Choose how many guests will sit together. This table is held exclusively for your party.",
@@ -523,6 +529,8 @@ export const seatLayerPickerTokens = {
     "fromPrice": "From {price}",
     "generalAdmission": "General admission",
     "guestChoiceClosed": "Seat choice isn’t open right now.",
+    "guestCountOne": "{count} guest",
+    "guestCountOther": "{count} guests",
     "guestsOnly": "This event is for invited guests.",
     "guestsWord": "Guests",
     "heldFor": "{clock}",
@@ -549,6 +557,7 @@ export const seatLayerPickerTokens = {
     "holdSecondsLeftOther": "{count} seconds left",
     "howManyTickets": "How many tickets?",
     "interactive3dVenueView": "Interactive 3D venue view",
+    "keepGuests": "Keep {guests}",
     "labelNoLongerAvailable": "{labels} is no longer available. Choose another seat.",
     "labelsNoLongerAvailable": "{labels} are no longer available. Choose another group.",
     "levels": "Levels",
@@ -608,6 +617,7 @@ export const seatLayerPickerTokens = {
     "removeSeat": "Remove seat",
     "removeSeatsOne": "Remove {count} seat",
     "removeSeatsOther": "Remove {count} seats",
+    "removeTable": "Remove table",
     "removeTickets": "Remove {count} tickets",
     "removeTicketsOne": "Remove {count} ticket",
     "removeTicketsOther": "Remove {count} tickets",
@@ -699,6 +709,8 @@ export const seatLayerPickerTokens = {
     "viewFromThisSeat": "View from this seat",
     "viewFromYourSeat": "view from your seat",
     "viewGroupTitle": "VIEW",
+    "wholeTable": "The whole table",
+    "wholeTableNote": "{guests}. Nobody else sits here.",
     "yourSeats": "Your seats",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"

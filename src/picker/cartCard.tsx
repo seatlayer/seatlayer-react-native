@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import type { SeatLayerPriceOffer } from '../types';
 import {
-  SeatLayerCartAction, seatLayerCartCardBox, SeatLayerCartCardNotes, SeatLayerCartMark, seatLayerCartMarkWidth,
+  SeatLayerCartAction, seatLayerCartCardBox, SeatLayerCartCardNotes, SeatLayerCartChange, SeatLayerCartMark, seatLayerCartMarkWidth,
   type SeatLayerCartCardSlots,
 } from './cartCardParts';
 import { SeatLayerCartAmount, SeatLayerCartText, type SeatLayerCartCardFact } from './cartFacts';
@@ -58,6 +58,11 @@ export interface SeatLayerCartCardProps {
   readonly onPress?: (() => void) | undefined;
   readonly onRemove?: (() => void) | undefined;
   readonly removeLabel?: string;
+  /** Opens the card of a table, where the buyer says how many guests come. */
+  readonly onChange?: (() => void) | undefined;
+  /** The words on that button, and what a screen reader calls it. */
+  readonly changeWords?: string;
+  readonly changeLabel?: string;
   readonly onLocate?: (() => void) | undefined;
   readonly locateLabel?: string;
 }
@@ -68,6 +73,8 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
   const slots = props.slots ?? {};
   const clamp = seatLayerPickerTypeScaleClamp('sheet');
   const facts = props.facts ?? (props.position ? [{ value: '', word: props.position }] : []);
+  const changes = props.onChange !== undefined;
+  const amount = <SeatLayerCartAmount slot={slots.cartCardText} text={props.amountText} theme={theme} />;
   return (
     /* THE TICKET IS THE CONTAINER, NOT THE ELEMENT (§4.10). The card reads as
        ONE node — place, position, amount and the organizer's notes in one
@@ -101,19 +108,19 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
           testID="seatlayer-cart-card-face"
           style={{
             alignItems: 'center',
-            flex: 1,
+            ...(changes ? { flexShrink: 1 } : { flex: 1 }),
             flexDirection: 'row',
             gap: size.cartCardMarkGap,
             paddingStart: size.cartCardPadX,
             paddingVertical: size.cartCardPadY,
           }}
         >
-          <View style={{ flex: 1, flexDirection: 'row', gap: size.cartCardMarkGap }}>
+          <View style={{ ...(changes ? { flexShrink: 1 } : { flex: 1 }), flexDirection: 'row', gap: size.cartCardMarkGap }}>
             {/* In the middle of the first line, however many the words take. */}
             <View style={{ height: seatLayerPickerScaledExtent(size.cartLineHeight, clamp), justifyContent: 'center' }}>
               <SeatLayerCartMark held={props.held} color={props.categoryColor} theme={theme} />
             </View>
-            <View accessible={false} style={{ flex: 1 }}>
+            <View accessible={false} style={changes ? { flexShrink: 1 } : { flex: 1 }}>
               <SeatLayerCartText
                 facts={facts}
                 name={props.name}
@@ -134,8 +141,14 @@ export function SeatLayerCartCard(props: SeatLayerCartCardProps): React.ReactEle
                 : null}
             </View>
           </View>
-          <SeatLayerCartAmount slot={slots.cartCardText} text={props.amountText} theme={theme} />
+          {changes ? null : amount}
         </Pressable>
+        {props.onChange === undefined ? null : <>
+          <SeatLayerCartChange
+            disabled={props.removing} label={props.changeLabel ?? ''} onPress={props.onChange} theme={theme} words={props.changeWords ?? ''}
+          />
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'flex-end', flexGrow: 1 }}>{amount}</View>
+        </>}
         {props.onLocate === undefined && props.onRemove === undefined ? <View style={{ width: size.cartCardPadX }} /> : null}
         {props.onLocate
           ? (

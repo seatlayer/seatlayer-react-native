@@ -69,6 +69,8 @@ export interface ConfirmCardShellProps {
   readonly parts: readonly React.ReactNode[];
   readonly view?: ConfirmCardView;
   readonly look?: ConfirmCardLook;
+  /** A second answer, beside the first one whether or not the card has a view. */
+  readonly other?: ConfirmCardLook;
   readonly answer: ConfirmAnswer;
   readonly onClose: () => void;
   readonly onBandChange?: (band: number) => void;
@@ -204,7 +206,7 @@ export function ConfirmCardShell(props: ConfirmCardShellProps): React.ReactEleme
         answer={answer}
         bottom={docked ? Math.max((place?.bottom ?? 0) + size.confirmActionPadTop, size.confirmActionPadBottom) : undefined}
         buttonRef={primaryRef}
-        look={view === undefined ? look : undefined}
+        look={props.other ?? (view === undefined ? look : undefined)}
         lookBusy={inert}
         lookResting={props.resting}
         nodeID={props.answersNodeID ?? `${nodeID}Answers`}

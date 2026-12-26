@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import type { SelectedSeat } from '../types';
+import { seatLayerPickerAskAgain } from './seatConfirmationRemoval';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { CartRemovalMarkCoordinator } from './cartRemovalUndoState';
 import { SeatLayerCartPlaces } from './cartPlaces';
@@ -36,6 +38,11 @@ export interface SeatLayerCartListProps {
   readonly slots?: Pick<SeatLayerPickerStyles,
     'cartCardContainer' | 'cartCardText' | 'cartCardActionButton' | 'cartCardActionButtonText'>;
   readonly onSeatRemoved?: (line: Readonly<SeatLayerPickerCartLine>) => unknown;
+  /**
+   * Puts "Change" on a table that a party of another size could have. It raises
+   * `SeatLayerConfirmCard` about that table, so it is for a layout that has the card.
+   */
+  readonly changesGuests?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -221,6 +228,10 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   const onLocate = ({ hasView, seatId }: SeatLayerCartTicket) =>
     canLocate && hasView && seatId ? () => locate(seatId) : undefined;
   const onPress = ({ seatId }: SeatLayerCartTicket) => (seatId ? () => showSeat(seatId) : undefined);
+  const onChange = ({ changeLabel, line }: SeatLayerCartTicket) => {
+    const seat = line.selection;
+    return !props.changesGuests || changeLabel === undefined || seat === null || !canRemove ? undefined : () => { seatLayerPickerAskAgain(current.current, seat as SelectedSeat); };
+  };
   const onRemove = ({ line }: SeatLayerCartTicket) => (canRemove ? () => { void remove(line); } : undefined);
   const arriving = ({ line }: SeatLayerCartTicket, drawn: ReactNode) => (
     <SeatLayerCartRowArrival index={arrivals.indexOf(arrivalKey(line))}>{drawn}</SeatLayerCartRowArrival>
@@ -242,12 +253,15 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
           accessibilityLabel={ticket.spoken}
           amountText={ticket.amountText}
           categoryColor={ticket.categoryColor}
+          changeLabel={ticket.changeLabel}
+          changeWords={scope.strings.translate('changeWord')}
           facts={ticket.facts}
           held={ticket.held}
           locateLabel={locateLabel}
           name={ticket.name}
           notes={ticket.notes}
           offer={ticket.line.offer}
+          onChange={onChange(ticket)}
           onLocate={onLocate(ticket)}
           onPress={onPress(ticket)}
           onRemove={removal}

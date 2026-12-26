@@ -7,7 +7,7 @@ import { SeatLayerPickerBuyerAssetLoader } from './buyerAssetLoader';
 import type { SeatLayerPickerSeatConfidence, SeatLayerPickerSelectedSeat } from './models';
 import { seatLayerPickerSeatIdentity } from './pendingConfirmationState';
 import {
-  useSeatLayerPickerSeatRemoval,
+  seatLayerPickerSeatRemovalStoreFor, useSeatLayerPickerSeatRemoval,
   type SeatLayerPickerConfirmCardMode, type SeatLayerPickerSeatRetapPolicy,
 } from './seatRetap';
 import {
@@ -17,6 +17,7 @@ import {
 } from './seatConfirmationState';
 import { useSeatLayerPickerSeatsAsked } from './seatsAsked';
 import { seatLayerSoldTogether } from './seatsTogether';
+import { useSeatLayerPickerTableParty } from './tableParty';
 import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatLayerPickerScope';
 
 /**
@@ -30,6 +31,8 @@ import { useSeatLayerPickerScope, type SeatLayerPickerScopeValue } from './SeatL
 
 export interface SeatLayerPickerConfirmCardModel extends SeatLayerPickerConfirmationModel {
   readonly mode: SeatLayerPickerConfirmCardMode;
+  /** Keeps the table in the cart for the guests the card has now; undefined where there is no choice. */
+  readonly change?: () => void;
 }
 
 /** The add question, as the card sees it. */
@@ -116,6 +119,13 @@ export function seatLayerPickerRemovalPolicy(
     pendingSeatIdentity: pending === null ? null : seatLayerPickerSeatIdentity(pending),
     readOnly: scope.readOnly,
   });
+}
+
+/** Raises the card about a seat of the cart from beside the map, as a press on the seat does. */
+export function seatLayerPickerAskAgain(scope: SeatLayerPickerScopeValue, seat: SelectedSeat): void {
+  seatLayerPickerSeatRemovalStoreFor(
+    scope.controller, seatLayerPickerRemovalSessionKey(scope), seatLayerPickerRemovalPolicy(scope),
+  ).store.ask(seat);
 }
 
 /**
@@ -221,15 +231,31 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
     () => inspectionActions(scope, props),
     [props.show3D, props.showSeatView, scope.controller, scope.snapshot],
   );
+  const party = useSeatLayerPickerTableParty(scope, seat, {
+    had: scope.snapshot?.cartLines?.find((line) => line.label === seat.label)?.quantity ?? seat.quantity,
+    still: () => leaving || removingRef.current,
+  });
+  const change = party === undefined || party.least === party.most ? undefined : () => {
+    if (leaving || removingRef.current) return;
+    if (party.guests === party.had) { dismiss(); return; }
+    removingRef.current = true;
+    setRemoving(true);
+    void scope.controller.setTableQuantity(seat.label, party.guests)
+      .then(dismiss)
+      .catch((error: unknown) => { try { scope.reportError(error); } catch { /* contained */ } })
+      .finally(() => { removingRef.current = false; setRemoving(false); });
+  };
   const answering = leaving || removing;
   return props.children(Object.freeze({
     added: false,
     answering,
     busy: scope.isBusy || answering,
     candidate: undefined,
+    change,
     inspection,
     mode: 'remove' as const,
     observedSeat: seat as never,
+    party,
     presence: card,
     run,
     scope,

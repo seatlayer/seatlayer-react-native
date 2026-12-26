@@ -24,11 +24,11 @@ const table = (overrides: Partial<SelectedSeat> = {}): SelectedSeat => ({
   id: 't-2', label: 'T2', objectType: 'table', bookingMode: 'whole', capacity: 4,
   sectionLabel: 'Garden', rowLabel: 'T2', ...overrides,
 });
-const cells = (seat: SelectedSeat, inCart = false) =>
-  seatLayerPickerTableCells(seat, translate, inCart)?.map((cell) => [cell.key, cell.value]);
-/** The card's two lines. */
-const card = (seat: SelectedSeat, inCart = false) => {
-  const { place, title } = seatLayerPickerSeatCardNames({ strings: { translate: translate as never } }, [seat], { inCart });
+const cells = (seat: SelectedSeat) =>
+  seatLayerPickerTableCells(seat, translate)?.map((cell) => [cell.key, cell.value]);
+/** The card's two lines. Its guests have a line of their own there. */
+const card = (seat: SelectedSeat, category?: string) => {
+  const { place, title } = seatLayerPickerSeatCardNames({ strings: { translate: translate as never } }, [seat], { category });
   return [place, title];
 };
 
@@ -44,30 +44,17 @@ describe('a table booked as one on the seat card', () => {
       .toEqual([['Guests', '4'], ['Table', 'T2']]);
   });
 
-  it('gives a party table in the cart the party it carries, not its range', () => {
-    const party = table({ bookingMode: 'variable', capacity: 6, minOccupancy: 2, maxOccupancy: 6 });
-    const inCart = (seat: SelectedSeat) => cells(seat, true);
-    expect(inCart({ ...party, quantity: 3 })).toEqual([['Guests', '3'], ['Table', 'T2']]);
-    expect(card({ ...party, quantity: 3 }, true)).toEqual(['Garden · Guests 3', 'Table T2']);
-    // A count outside the range is no party the buyer chose: the range stays.
-    expect(inCart({ ...party, quantity: 1 })).toEqual([['Guests', '2–6'], ['Table', 'T2']]);
-    expect(inCart({ ...party, quantity: 9 })).toEqual([['Guests', '2–6'], ['Table', 'T2']]);
-    // A whole table keeps its size whatever count it carries.
-    expect(inCart(table({ quantity: 1 }))).toEqual([['Guests', '4'], ['Table', 'T2']]);
-  });
-
-  it('keeps the range before the buyer chooses, though the runtime sends the least as the count', () => {
+  it('keeps the range whatever count the runtime sends with it', () => {
     // At the first tap the runtime sends a party table with quantity = minOccupancy.
     const pending = table({ bookingMode: 'variable', capacity: 6, minOccupancy: 2, maxOccupancy: 6, quantity: 2 });
     expect(cells(pending)).toEqual([['Guests', '2–6'], ['Table', 'T2']]);
-    expect(card(pending)).toEqual(['Garden · Guests 2–6', 'Table T2']);
-    // The 3D caption never asks about a line in the cart.
+    expect(card(pending)).toEqual(['Garden', 'Table T2']);
     expect(seatLayerPickerConfirmIdentity(pending, undefined, translate)).toBe('Garden · Guests 2–6 · Table T2');
     expect(seatLayerPickerConfirmIdentity({ ...pending, quantity: 3 }, undefined, translate)).toBe('Garden · Guests 2–6 · Table T2');
   });
 
   it('keeps the table name where the chart named no section', () => {
-    expect(card(table({ sectionLabel: undefined }))).toEqual(['Guests 4', 'Table T2']);
+    expect(card(table({ sectionLabel: undefined }))).toEqual(['', 'Table T2']);
   });
 
   it('falls back to the display label for the name', () => {
@@ -75,8 +62,8 @@ describe('a table booked as one on the seat card', () => {
       .toEqual([['Guests', '4'], ['Table', 'Table two']]);
   });
 
-  it('says the same on the card and in the 3D caption', () => {
-    expect(card(table())).toEqual(['Garden · Guests 4', 'Table T2']);
+  it('says its place and its category on the card, and its guests in the 3D caption', () => {
+    expect(card(table(), 'VIP')).toEqual(['Garden · VIP', 'Table T2']);
     expect(seatLayerPickerConfirmIdentity(table(), undefined, translate)).toBe('Garden · Guests 4 · Table T2');
   });
 

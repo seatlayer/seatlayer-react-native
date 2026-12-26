@@ -11,7 +11,7 @@ import {
 } from './a11y';
 import { ordered, underDialog } from './adaptiveOrder';
 import { useSeatLayerPickerAdaptiveInteraction } from './adaptiveInteraction';
-import { useSeatLayerPickerAdaptivePrompts } from './adaptivePrompts';
+import { seatLayerPickerSeatCardIsReadyMade, useSeatLayerPickerAdaptivePrompts } from './adaptivePrompts';
 import {
   planSeatLayerPickerAdaptiveLayout,
   planSeatLayerPickerPhoneBands,
@@ -596,6 +596,7 @@ export function SeatLayerPickerAdaptiveLayout({
     : null;
   const cartList = ticketPanelVisible
     ? part(builders, scope, 'cartList', <SeatLayerCartList
+      changesGuests={seatLayerPickerSeatCardIsReadyMade(plan.options, builders)}
       onSeatRemoved={onSeatRemoved === undefined ? undefined : (line) =>
         invokeSeatLayerPickerCallback(onSeatRemoved, line.label, scope.reportError)}
     />)
@@ -687,7 +688,7 @@ export function SeatLayerPickerAdaptiveLayout({
             {floorSelector === null ? null : <SeatLayerPickerControlsWhileAsking asking={cardUp} style={[styles.floorSelectorRail, { bottom: levelButtonFoot }]}>{floorSelector}</SeatLayerPickerControlsWhileAsking>}
           </View>}
           {/* Over the controls as well: they rest with the map while a card asks. */}
-          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={placesActive ? undefined : cardSeat?.screenPoint} seatId={placesActive ? undefined : cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit)} visible={(cardActive || placesActive) && !venueMode} />}
+          {wide ? null : <SpotlightGlass anchorDy={anchorDy} focusPoints={scope.controller.focusPoints} screenPoint={placesActive ? undefined : cardSeat?.screenPoint} seatId={placesActive ? undefined : cardSeat?.id} span={seatLayerPickerSpotlightSpan(lit[0], lit, cardSeat?.objectType === 'table' && Boolean(cardSeat.bookingMode))} visible={(cardActive || placesActive) && !venueMode} />}
           {/* §4.10 — the dock is its own rung, so it is never read between two
               halves of the map's chrome. It is absolutely positioned either
               way, so lifting it out of the overlay stack paints identically. */}

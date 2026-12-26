@@ -4,6 +4,7 @@ import { Animated } from 'react-native';
 import { seatLayerPickerBezier } from './cardPresence';
 import { resolveSeatLayerPickerMotion } from './motion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
+import { seatLayerPickerTokens } from './tokens.g';
 
 /** How the light on the pressed seat takes in the other seats the card asks about. */
 export interface SeatLayerPickerSpotlightSpan {
@@ -17,6 +18,8 @@ export interface SeatLayerPickerSpotlightSpan {
 type Point = Readonly<{ x: number; y: number }>;
 
 const oneSeat: SeatLayerPickerSpotlightSpan = Object.freeze({ dx: 0, dy: 0, spread: 0 });
+/** A table that is sold as one stands round its point, with its chairs. */
+const wholeTable: SeatLayerPickerSpotlightSpan = Object.freeze({ dx: 0, dy: 0, spread: seatLayerPickerTokens.size.confirmTableLight });
 
 /**
  * One circle over all the seats: its middle is that of the box around their
@@ -27,9 +30,10 @@ const oneSeat: SeatLayerPickerSpotlightSpan = Object.freeze({ dx: 0, dy: 0, spre
  * without a point is left out, and with fewer than two the light is as for one.
  */
 export function seatLayerPickerSpotlightSpan(
-  pressed: Point | undefined, asked: readonly (Point | undefined)[],
+  pressed: Point | undefined, asked: readonly (Point | undefined)[], table = false,
 ): SeatLayerPickerSpotlightSpan {
   if (!placed(pressed)) return oneSeat;
+  if (table) return wholeTable;
   const points = [pressed, ...asked.filter(placed)];
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);

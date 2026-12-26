@@ -532,7 +532,7 @@ builders={{
 | `seatConfirmation` | without `confirmCard` | yes | The card that asks about a seat to add. |
 | `confirmCard` | yes | to remove a seat | The card that asks about a seat, to add or to remove. The wide layout asks about a seat to add with `seatConfirmation`. |
 | `generalAdmissionPrompt` | yes | yes | How many tickets for a standing area. |
-| `tablePrompt` | yes | yes | How many guests at a table. |
+| `tablePrompt` | yes | yes | How many guests at a table. The ready-made seat card asks it itself; this is for a card of your own. |
 | `suiteRequest` | yes | yes | The card of a suite sold on request. |
 | `cartSheet` | yes | no | A phone's whole cart, with the five parts below in it. The wide layout has a side panel, whose parts are replaced one by one. |
 | `cartList` or `selectionTray` | yes | yes | The tickets in the cart. |

@@ -66,6 +66,13 @@ export interface SeatLayerPickerAdaptivePrompts {
   readonly pendingKey: string | undefined;
 }
 
+/** Whether the picker's own card asks about a seat, on both widths. */
+export function seatLayerPickerSeatCardIsReadyMade(
+  options: SeatLayerPickerResolvedOptions, builders: SeatLayerPickerBuilders | undefined,
+): boolean {
+  return options.chrome.confirmCard && builders?.confirmCard === undefined && builders?.seatConfirmation === undefined;
+}
+
 export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptivePromptsInput): SeatLayerPickerAdaptivePrompts {
   const { area, builders, options, panoramaUp, removalSeat, safeAreaInsets, scope, venueMode, wide } = input;
   const { snapshot } = scope;
@@ -89,7 +96,11 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   const suiteCard = useSeatLayerSuiteRequestLayout(scope, builders, suite, suite === null ? {} : {
     ...looks, onBandChange: input.onBandChange, safeAreaInsets,
   });
-  const tableActive = mayAsk && !gaActive && suite === null && tableCandidate !== undefined;
+  // The seat card asks for the guests at a table as well. A card of the host's own
+  // knows nothing of that, and a table cannot be bought without a number: it keeps
+  // its own card there, where there is no seat card, and where the host draws it.
+  const tableActive = mayAsk && !gaActive && suite === null && tableCandidate !== undefined
+    && (builders?.tablePrompt !== undefined || !options.confirmSelection || !seatLayerPickerSeatCardIsReadyMade(options, builders));
   // §3.8/§3.8.4a — the card asks one of two questions about one seat. The add
   // is a pending confirmation; the remove is a retap of a carted seat, which
   // has no pending confirmation at all, so gating the card on one hid it.

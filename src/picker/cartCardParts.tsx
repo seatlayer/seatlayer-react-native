@@ -185,6 +185,40 @@ export function SeatLayerCartAction({ disabled = false, glyph, iconSize = size.c
   );
 }
 
+/** "Change", behind the guests of a table: a small outlined button in a whole target. */
+export function SeatLayerCartChange({ disabled, label, onPress, theme, words }: Readonly<{
+  disabled: boolean;
+  label: string;
+  onPress: () => void;
+  theme: Theme;
+  words: string;
+}>): React.ReactElement {
+  const { cartText } = seatLayerPickerTokens.type;
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ justifyContent: 'center', minHeight: size.minimumHitTarget, paddingHorizontal: changePad }}
+      testID="seatlayer-cart-card-change"
+    >
+      <View style={{ borderColor: theme.colors.divider, borderRadius: 999, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <Text
+          maxFontSizeMultiplier={seatLayerPickerTypeScaleClamp('sheet')}
+          style={{
+            color: theme.colors.text, fontFamily: theme.fontFamily, fontSize: cartText.size - 1, fontWeight: seatLayerPickerBold(600),
+          }}
+        >{words}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** The room beside "Change", which takes a press as well. */
+const changePad = 7;
+
 /** How wide the two marks at the head of a card are drawn. */
 const dotSize = 9;
 const lockSize = 17;

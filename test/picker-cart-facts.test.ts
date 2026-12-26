@@ -26,7 +26,8 @@ const words: Record<string, string> = {
   guestsWord: 'Guests', placeWord: 'PLACE', rowWord: 'Row', seatWord: 'Seat', tableWord: 'Table',
 };
 const translate = (key: string, options?: { count?: number }) =>
-  key === 'ticketCount' ? `${options?.count} tickets` : words[key] ?? key;
+  key === 'ticketCount' ? `${options?.count} tickets`
+    : key === 'guestCount' ? `${options?.count} guests` : words[key] ?? key;
 
 /** What the card of a cart line says: its name, then its facts. */
 function said(line: object, seat?: object, suite?: SeatLayerPickerSuite): [string, string[]] {
@@ -69,7 +70,7 @@ describe('what a cart card says', () => {
 
   it('names a table booked as one, and says its guests', () => {
     expect(said({ objectType: 'table', quantity: 4, rowLabel: 'T2', sectionLabel: 'Floor' }, { bookingMode: 'whole' }))
-      .toEqual(['Table T2', ['Guests 4']]);
+      .toEqual(['Table T2', ['4 guests']]);
   });
 
   it('names a standing area, and says how many tickets it holds', () => {

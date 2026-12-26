@@ -145,7 +145,7 @@ describe('deterministic native picker visual fixtures', () => {
     expect(ga.root.findAllByProps({ accessibilityRole: 'radiogroup' })).toHaveLength(1);
 
     const table = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'variable-table' }));
-    expect(table.root.findAllByType(SeatLayerPickerTablePrompt)).toHaveLength(1);
+    expect(table.root.findAllByType(SeatLayerConfirmCard)).toHaveLength(1);
     expect(table.root.findAllByProps({ testID: 'seatLayerPlacesCount' }).length).toBeGreaterThan(0);
 
     const suite = await render(React.createElement(SeatLayerPickerVisualFixture, { mode: 'light', scenario: 'suite-form' }));

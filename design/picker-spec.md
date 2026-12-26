@@ -1625,11 +1625,14 @@ stand `size.confirmBodyGap` apart.
    row with its section prefix stripped**, or the card reads "Row Stalls D C".
 
    **A table booked as one** (`objectType` table with a `bookingMode`) is
-   "Table T2", and its party stands with where it is: "Gallery · Guests 2–6"
-   (`capacity` for a whole table, `minOccupancy`–`maxOccupancy` for a party
-   table). The 3D view's caption says the same facts.
+   "Table T2": `strings.tableWord` with the table's own name, or that name alone
+   where it starts with the word already. Its guests have a part of their own
+   (item 7). The 3D view's caption says them with the name, "Gallery · Guests
+   2–6 · Table T2" (`capacity` for a whole table, `minOccupancy`–`maxOccupancy`
+   for a party table).
 
-   The price is that of the chosen ticket type.
+   The price is that of the chosen ticket type. A table's is the one of all its
+   guests, with `strings.priceEach` over it.
 5. **Seat notes**: §3.8.9.
 6. **Ticket types**, where the seat has more than one: a row each, at least
    `size.confirmTierHeight`, `size.confirmTierGap` apart, with a mark of
@@ -1638,13 +1641,15 @@ stand `size.confirmBodyGap` apart.
    accent does not reach 3:1. `strings.ticketType` is only spoken. One type alone
    is no choice: only its guidance is said (`strings.tierCompanionGuidance` and
    its kin).
-7. **The passport** (§3.8.7), the **host's own words** (§3.8.3b) and **Seats
-   together** (§3.8.3a), in that order.
+7. **The passport** (§3.8.7), the **host's own words** (§3.8.3b), **the guests of
+   a table** (§3.13.12) and **Seats together** (§3.8.3a), in that order.
 8. **The answers**, `size.confirmActionHeight` tall:
    - **Add seat**, the accent, `radius.confirmPrimary`, at
      `size.confirmPrimaryFontSize` w700. Copy: `strings.addSeat` for a seat,
-     `strings.select` for a booth, table or general-admission unit,
-     `strings.addSeats` for several. **No price on the button.**
+     `strings.select` for a booth or a general-admission unit,
+     `strings.addSeats` for several, `strings.addTable` for a table sold whole and
+     `strings.addTableFor` ("Add table for 4") for a party. **No price on the
+     button.**
    - **The way to look**, one and only one. Where the seat can be flown to in 3D
      and the buyer is not at it yet it is `strings.lookAround`, with a cube.
      Otherwise it is `strings.viewFromHere`, with an eye, spoken as
@@ -1856,12 +1861,21 @@ is no ticket type to choose either; where there was, the one that was bought sta
 with where the seat is: "Stalls · Standard · Adult".
 On the wide layout it stands beside its seat as the add card does (§3.8.3).
 
+**A table that a party of another size could have** is asked about differently:
+the guests stand on the card, at the number the cart has, and the answer on the
+accent is `strings.keepGuests` ("Keep 4 guests") until the buyer chooses another
+number, and then `strings.changeGuests` ("Change to 5 guests"). It sends
+`picker.setTableQuantity`, and the host hears of no seat selected or removed.
+`strings.removeTable` stands beside it on the quiet ground. A table sold whole has
+that one answer alone.
+
 - **Primary** reads `strings.removeSeat` ("Remove seat", the runtime's own
   `picker.removeSeat`, so both pickers say it the same way in every locale). It
   stands on the quiet ground, not on the accent: taking a seat back is nothing
   the card recommends.
   Pressing it takes the seat back out down the **same path the cart's ✕ uses**
-  (`picker.removeCartLine`), and the seat is then answered for.
+  (`picker.removeCartLine`), and the seat is then answered for. The host hears of
+  it as of the ✕: `onSeatRemoved`, once for each seat that goes.
 - **Cancel keeps the seat.** So does the tap outside, the downward drag and the
   platform's back gesture: they are ways out of the question, not answers to
   it. A stray press on the map must never be the thing that empties a cart.
@@ -2345,13 +2359,22 @@ two facts.
 | The line is | The name | The facts |
 | --- | --- | --- |
 | a seat alone in its row | its section | `Row D`, `Seat 6` |
-| a table booked as one | `Table T2` | `Guests 4`, the guests on the line |
+| a table booked as one | `Table T2` | `4 guests` (`strings.guestCount`), the guests on the line |
 | a whole suite (§3.13.17) | its name | `guestsText`, `kindText`, and `placeText` on a line of its own |
 | a standing area | the area's name | the number of tickets, `strings.ticketCount` |
 
 A ticket type the buyer had a choice of ends the facts (`Row D · Seat 6 ·
 Child`). The category's own name is not drawn: its colour leads the card. It is
 read out before the name, unless it is the name.
+
+**A table whose guests can be changed has `strings.changeWord`** behind them,
+"Table V6 · 4 guests · Change": a small button with a hairline border and round
+ends, its word a point smaller than the line, in a target of
+`size.minimumHitTarget`. It raises the seat card about
+that table (§3.8.4a), as a second press on it in the map does. Its spoken name is the
+word with the table's own line. It is there where the ready-made seat card is: a host
+with a seat card of its own, or a cart on its own, says so
+(`changesGuests`).
 
 **Standing tickets that are the same are one line**: the same area, category,
 ticket type and price, and on the hold or not. Nothing tells one from another, so
@@ -3073,23 +3096,36 @@ veil, with the card at the foot of a phone and in the middle of a larger window.
 
 #### 3.13.12 Guests at a table
 
-`SeatLayerPickerTablePrompt`, for a table whose party can choose its number
-(`bookingMode` `variable`, capability `table-quantity-v1`). The card of §3.13.11,
-with these words:
+**A table that is sold as one has the seat card**, with its view, its name and the
+price of all its guests (§3.8.3), and the light on the map takes in the table with
+its chairs: `size.confirmTableLight` more on every side than one seat.
 
-- The small line is the table's category, the name `strings.tableWord` with the
-  table's own ("Table V6"; a name that starts with the word already is left as it
-  is), the price `strings.perGuestPrice`.
-- `strings.numberOfGuests` with `strings.chooseMinMaxGuests` under it, and the keys
-  `strings.fewerGuests` and `strings.moreGuests`.
-- The answer is `strings.selectTable` with the total, "Select table · €50". For a
-  table the buyer holds already it is `strings.updateTable`, and a second key,
-  `strings.removeWord`, stands beside it and gives the table back.
+**Sold whole** (`bookingMode` `whole`) it has a box in place of a question, as the
+host's own words have (§3.8.3b): `strings.wholeTable` over `strings.wholeTableNote`,
+"6 guests. Nobody else sits here." The answer is `strings.addTable`.
 
+**For a party of any size it has room for** (`bookingMode` `variable`, capability
+`table-quantity-v1`) it asks for the guests on the line of §3.8.3a:
+`strings.guestsWord`, under it `strings.atThisTable` ("2 to 6 at this table"), and
+the keys `strings.fewerGuests` and `strings.moreGuests`.
+
+- The number starts at the count the page sends with the table, which is the fewest
+  it takes, and goes to `maxOccupancy`. Where the order takes fewer tickets than the
+  table has chairs, the last number is the one that still fits beside the rest of the
+  cart, and the small line says why (`strings.maxTicketsForOrder`).
+- Nothing is sent while the buyer counts. The answer, `strings.addTableFor`, sends
+  `picker.setTableQuantity` and then takes the table. A refusal leaves the card up
+  with its number.
+- In the cart: §3.8.4a and §3.10.2.
+
+**The card on its own.** `SeatLayerPickerTablePrompt` asks for the guests on the card
+of §3.13.11, with the same words and no view. The ready-made layouts use it only
+where they have no seat card of their own to ask: the host replaces that card, has
+switched it or the question about a seat off, or gives a table prompt of its own.
+While it is up the seat card does not ask about that table. Its answer is
+`strings.addTableFor`; for a table the buyer holds already it is
+`strings.keepGuests` or `strings.changeGuests`, with `strings.removeTable` beside it.
 The way out gives back the table that was pressed.
-
-A table that is sold whole asks nothing: it has the seat card, whose price is the
-one of all its guests, with `strings.priceEach` over it.
 
 #### 3.13.13 Seats already in checkout
 
