@@ -126,9 +126,9 @@ describe('immersive venue and panorama chrome', () => {
     const setBuyerView = vi.fn().mockResolvedValue(undefined);
     await dispatchSeatLayerVenue3DAction({ setBuyerView }, recentre);
     expect(setBuyerView).toHaveBeenCalledWith('venue3d', { flyToSeatId: 'seat-2', resetView: true });
-    const setVenue3DNavigationMode = vi.fn().mockResolvedValue(undefined);
-    await dispatchSeatLayerVenue3DNavigationMode({ setVenue3DNavigationMode }, 'pan');
-    expect(setVenue3DNavigationMode).toHaveBeenCalledWith('pan');
+    const set3DNavigationMode = vi.fn().mockResolvedValue(undefined);
+    await dispatchSeatLayerVenue3DNavigationMode({ set3DNavigationMode }, 'pan');
+    expect(set3DNavigationMode).toHaveBeenCalledWith('pan');
     const openSeatView = vi.fn().mockResolvedValue(undefined);
     await dispatchSeatLayerVenue3DSeatView({ openSeatView }, 'seat-2');
     expect(openSeatView).toHaveBeenCalledWith('seat-2');

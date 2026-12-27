@@ -35,6 +35,7 @@ export function seatLayerPickerConfidenceDetail(
   return modelled !== undefined && modelled.length > 0 ? modelled : confidence.reality;
 }
 
+/** @deprecated Internal; goes away in 2.0. */
 export function ConfidenceTeaser({
   confidence, disabled, onOpen, passportLabel, theme,
 }: ConfidenceTeaserProps & Readonly<{ disabled?: boolean }>): React.ReactElement | null {

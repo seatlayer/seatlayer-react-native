@@ -53,9 +53,9 @@ function setup(value = snapshot()) {
       supportsPickerCommand: (value: string) => ['picker.holdGA', 'picker.setTableQuantity', 'picker.setSeatTier', 'picker.removeCartLine'].includes(value),
       supportsPickerEvent: (value: string) => value === 'ga.click',
     },
-    holdGA: async (...args: unknown[]) => { commands.push(args); },
+    setGeneralAdmissionQuantity: async (...args: unknown[]) => { commands.push(args); },
     setTableQuantity: async (...args: unknown[]) => { commands.push(args); },
-    removeCartLine: async (...args: unknown[]) => { commands.push(args); },
+    removeObject: async (...args: unknown[]) => { commands.push(args); },
     setSeatTier: async (...args: unknown[]) => { commands.push(args); },
   };
   scope = {
@@ -116,7 +116,7 @@ describe('picker decision prompt renderer', () => {
   it('says the places were taken and keeps the prompt while the area has others', async () => {
     const runtime = setup(); let renderer!: ReactTestRenderer;
     scope.reportError = vi.fn();
-    runtime.controller.holdGA = async () => { throw refused(); };
+    runtime.controller.setGeneralAdmissionQuantity = async () => { throw refused(); };
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt)); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'addTickets' }).props.onPress(); await Promise.resolve(); });
     expect(renderer.root.findAllByType('Text' as any).map((node) => node.props.children)).toContain('seatsJustTaken');
@@ -127,7 +127,7 @@ describe('picker decision prompt renderer', () => {
     const runtime = setup(); let renderer!: ReactTestRenderer;
     const report = vi.fn();
     scope.reportError = report;
-    runtime.controller.holdGA = async () => {
+    runtime.controller.setGeneralAdmissionQuantity = async () => {
       runtime.setSnapshot(snapshot({ generalAdmissionAreas: [{ id: 'ga', label: 'GA', available: 0 }] }));
       throw refused();
     };
@@ -148,7 +148,7 @@ describe('picker decision prompt renderer', () => {
 
   it('does not let an old GA flight clear a newer typed click epoch', async () => {
     const runtime = setup(); const observations: string[] = []; let resolve!: () => void;
-    runtime.controller.holdGA = () => new Promise<void>((done) => { resolve = done; });
+    runtime.controller.setGeneralAdmissionQuantity = () => new Promise<void>((done) => { resolve = done; });
     let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt, { onDismiss: () => observations.push('dismiss'), onConfirm: () => observations.push('confirm') })); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'addTickets' }).props.onPress(); await Promise.resolve(); });
@@ -196,7 +196,7 @@ describe('picker decision prompt renderer', () => {
 
   it('reports a successful command once even if its prompt lease is concurrently lost', async () => {
     const runtime = setup(); const calls: string[] = []; let resolve!: () => void; let renderer!: ReactTestRenderer;
-    runtime.controller.holdGA = () => new Promise<void>((done) => { resolve = done; });
+    runtime.controller.setGeneralAdmissionQuantity = () => new Promise<void>((done) => { resolve = done; });
     await act(async () => { renderer = create(React.createElement(SeatLayerPickerGAPrompt, { onDismiss: () => calls.push('dismiss'), onConfirm: () => calls.push('confirm') })); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'addTickets' }).props.onPress(); await Promise.resolve(); });
     runtime.clearPrompt(); resolve();

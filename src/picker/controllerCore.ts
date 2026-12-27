@@ -222,7 +222,7 @@ export class SeatLayerPickerControllerCore {
   clearSelection(): Promise<SeatLayerPickerSnapshot | undefined> {
     return this.mutation('picker.clearSelection');
   }
-  removeCartLine(label: string): Promise<SeatLayerPickerSnapshot | undefined> {
+  removeObject(label: string): Promise<SeatLayerPickerSnapshot | undefined> {
     return this.guard(
       validateNonEmpty('label', label),
       () => this.mutation('picker.removeCartLine', { label }),
@@ -310,12 +310,12 @@ export class SeatLayerPickerControllerCore {
       () => this.mutation('picker.setCategoryFilter', payload),
     );
   }
-  setLimitedViewFilter(
-    on: boolean,
+  setLimitedViewHidden(
+    hidden: boolean,
   ): Promise<SeatLayerPickerSnapshot | undefined> {
     return this.guard(
-      validateBoolean('on', on),
-      () => this.mutation('picker.setLimitedViewFilter', { on }),
+      validateBoolean('hidden', hidden),
+      () => this.mutation('picker.setLimitedViewFilter', { on: hidden }),
     );
   }
   setAccessibilityFilter(
@@ -393,7 +393,7 @@ export class SeatLayerPickerControllerCore {
         this.optionalSurface('seat-view-v1', 'picker.openSeatView', { seatId }),
     );
   }
-  setVenue3DNavigationMode(
+  set3DNavigationMode(
     mode: string,
   ): Promise<SeatLayerPickerSnapshot | undefined> {
     return this.guard(
@@ -437,7 +437,8 @@ export class SeatLayerPickerControllerCore {
       () => this.mutation('picker.setTableQuantity', payload),
     );
   }
-  rejectHandoff(holdId: string): Promise<SeatLayerPickerSnapshot | undefined> {
+  rejectCheckoutHandoff(handoff: Pick<SeatLayerPickerCheckoutHandoff, 'holdId'>): Promise<SeatLayerPickerSnapshot | undefined> {
+    const holdId = handoff?.holdId;
     return this.guard(
       validateNonEmpty('holdId', holdId),
       () => this.mutation('picker.rejectHandoff', { holdId }),
@@ -499,15 +500,15 @@ export class SeatLayerPickerControllerCore {
       () => this.mutation('picker.bestAvailable', payload),
     );
   }
-  holdGA(
+  setGeneralAdmissionQuantity(
     areaId: string,
-    qty: number,
+    quantity: number,
     options: { tierId?: string | null; ttlMs?: number } = {},
   ): Promise<SeatLayerPickerSnapshot | undefined> {
     const optionsError = validateOptions(options);
     if (optionsError) return Promise.reject(optionsError);
     const error = validateNonEmpty('areaId', areaId) ??
-      validatePositiveInteger('qty', qty) ??
+      validatePositiveInteger('quantity', quantity) ??
       (options.tierId === undefined || options.tierId === null
         ? undefined
         : validateNonEmpty('tierId', options.tierId)) ??
@@ -516,7 +517,7 @@ export class SeatLayerPickerControllerCore {
         : validatePositiveInteger('ttlMs', options.ttlMs));
     const payload = {
       areaId,
-      qty,
+      qty: quantity,
       ...(Object.prototype.hasOwnProperty.call(options, 'tierId')
         ? { tierId: options.tierId ?? null }
         : {}),
@@ -559,7 +560,7 @@ export class SeatLayerPickerControllerCore {
       : { mode, mapTheme: mapTheme as JsonObject | null };
     return this.presentation('picker.setThemeMode', payload);
   }
-  setInteractionEnabled(enabled: boolean): Promise<void> {
+  setMapInteractionEnabled(enabled: boolean): Promise<void> {
     if (this.disposed) return Promise.reject(SeatLayerError.destroyed());
     const error = validateBoolean('enabled', enabled);
     if (error) return Promise.reject(error);

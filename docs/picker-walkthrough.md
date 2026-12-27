@@ -96,8 +96,7 @@ There is no section dock by default on any width: the pinch and the one corner
 control are the way back out to the venue. A host that wants it sets
 `chrome.showDockBar`, and gets a bar that names the section the buyer is in,
 steps to its neighbours, and says how many of the seats left there match the
-buyer's accessibility filter. The older `chrome.dock` is a deprecated alias for
-the same switch.
+buyer's accessibility filter.
 
 Every control drawn over the map reports its own rectangle to the runtime, so a
 tap on a control is not also a tap on the seat underneath it, and a rectangle

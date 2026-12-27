@@ -150,7 +150,7 @@ describe('the first view', () => {
         venueSketch: { ground: '#ffffff' },
       },
     });
-    const page: BundleInfo = { version: '1.7.19', protocol: { min: 1, max: 2 }, capabilities, commands: [], events: [], raw: undefined };
+    const page: BundleInfo = { version: '1.8.0', protocol: { min: 1, max: 2 }, capabilities, commands: [], events: [], raw: undefined };
     return seatLayerEventInit({ event: 'ev' }, profile, page).config;
   }
 

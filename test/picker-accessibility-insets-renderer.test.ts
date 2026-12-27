@@ -27,7 +27,7 @@ function setup() {
     getSnapshot: () => snapshot,
     setAccessibilityFilter: async (keys: readonly string[]) => { calls.push(keys); },
     setRung: async (rung: string) => { calls.push({ rung }); snapshot.map.rung = rung; },
-    setLimitedViewFilter: async () => {}, setColorblindSafe: async () => {},
+    setLimitedViewHidden: async () => {}, setColorblindSafe: async () => {},
     mapController: {
       isReady: true,
       supportsPickerCapability: (key: string) => key === 'native-chrome-contract-v1' || key === 'access-needs-v1',

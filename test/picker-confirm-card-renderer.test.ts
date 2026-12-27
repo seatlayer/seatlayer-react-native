@@ -95,7 +95,7 @@ describe('pulling the card down', () => {
     expect(card.words('seatLayerConfirmPrimary')).toBe('Remove seat');
     await pull(card, [[600, 0], [690, 400]]);
     expect(card.up).toBe(false);
-    expect(page.asked('removeCartLine')).toEqual([]);
+    expect(page.asked('removeObject')).toEqual([]);
   });
 });
 
@@ -257,7 +257,7 @@ describe('the way out', () => {
     expect(card.up).toBe(true);
     await card.act(() => holder.current?.());
     expect(card.up).toBe(false);
-    expect(page.asked('removeCartLine')).toEqual([]);
+    expect(page.asked('removeObject')).toEqual([]);
   });
 });
 
@@ -301,7 +301,7 @@ describe('the same card asks whether to remove a seat', () => {
     const { card, page } = await asks(undefined, { onAction: (event: { action: string }) => actions.push(event.action) });
     await card.press('seatLayerConfirmPrimary');
     await card.draw();
-    expect(page.commands).toEqual([['focus', 'seat-a'], ['removeCartLine', 'label-seat-a'], ['focus', null]]);
+    expect(page.commands).toEqual([['focus', 'seat-a'], ['removeObject', 'label-seat-a'], ['focus', null]]);
     expect(actions).toEqual(['confirm']);
     expect(page.cues).toEqual(['cardArrived', 'ticketRemoved']);
     expect(card.up).toBe(false);
@@ -317,7 +317,7 @@ describe('the same card asks whether to remove a seat', () => {
   it('and keeps the seat where the buyer closes it', async () => {
     const { card, page } = await asks();
     await card.press('seatLayerConfirmCancel');
-    expect(page.asked('removeCartLine')).toEqual([]);
+    expect(page.asked('removeObject')).toEqual([]);
     expect(card.up).toBe(false);
   });
 

@@ -52,7 +52,7 @@ More from SeatLayer:
 
 ## Install
 
-> **Latest release:** 0.11.0 on [npm](https://www.npmjs.com/package/@seatlayer/react-native).
+> **Latest release:** 1.0.0 on [npm](https://www.npmjs.com/package/@seatlayer/react-native).
 > Pin the version you tested, and test your event, checkout hand-off and target
 > devices before release.
 
@@ -416,8 +416,7 @@ Behaviour options worth knowing:
   `false`. It composes with `chrome.holdPill`: the pill appears only where both
   are on.
 - `chrome.showDockBar` shows the section dock bar. It is off by default on every
-  width; set it to `true` to show it. The older `chrome.dock` name still works,
-  and `showDockBar` wins when both are set.
+  width; set it to `true` to show it.
 - `chrome.sectionNavigator` lists the venue's sections in the tablet's side
   panel. It is off by default. Your own `sectionNavigator` builder is drawn
   without it, and while a screen reader is on the list is always there.
@@ -657,12 +656,18 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `dismissBookedOverlay()` | Puts "You're all set" away, so the map is there again. `getBookedHandoff()` has no sale after it. |
 | `retry()` | Loads the map again in a new page. The scope's `retry()` is the same. |
 | `releaseHandoffAndChangeSeats()` | Gives a handed-off hold back so the seats go on sale again and the buyer picks afresh. Answers `false` where there is no handoff or the runtime does not offer the reject. |
+| `removeObject(label)` / `removeCartLines(labels)` | Takes one line off the cart, or several at once. |
+| `setGeneralAdmissionQuantity(areaId, quantity, { tierId })` | Holds so many tickets of a standing area. |
+| `setLimitedViewHidden(hidden)` | Leaves out the seats with a limited view, or shows them again. |
+| `set3DNavigationMode(mode)` | In the 3D venue, what one finger does: `'orbit'` or `'pan'`. |
+| `setMapInteractionEnabled(enabled)` | Lets the map take touches, or not. |
+| `rejectCheckoutHandoff(handoff)` | Gives the hold of one handoff back, such as when your order could not be made. |
 | `releasePickerOwnedHold()` | Releases a picker-owned hold after earlier queued mutations have settled. |
 | `refreshAvailability()` / `holdSelection({ ttlMs })` | Re-reads live availability; holds the current selection. |
 
 Each command is gated on what the loaded runtime advertises, and the matching
 getter says so before you call: `supportsSelectionFocus`,
-`supportsBlockedRegions`, `supportsFrameSeat`, `supportsAccessibilityFocus`,
+`supportsBlockedRegions`, `supportsSeatFraming`, `supportsAccessibilityFocus`,
 `supportsAccessibleSectionTour`, `supportsHandoffReject`,
 `supportsAvailabilityRefresh`, `supportsHoldSelection`, `supportsJoinLine`,
 `supportsSeatView`, `supportsSeatStill`. A command the runtime
@@ -670,10 +675,13 @@ does not offer resolves with nothing rather than rejecting: a capability the
 runtime does not advertise is a feature this host does not offer, never a
 failure.
 
-`SeatLayerPickerBlockedRegionSurface`, `SeatLayerPickerBlockedRegion` and
+`SeatLayerPickerBlockedRegionSurface`, `SeatLayerPickerBlockedRegionView` and
 `useSeatLayerPickerBlockedRegionCover` measure and report those rectangles for
 you when you compose your own chrome, including the 600 ms a rectangle keeps
 guarding after its control has gone.
+
+Seven of these had [another name before 1.0](#moving-from-0x-to-10). The old names
+work until 2.0.
 
 ### Events with a waiting line
 
@@ -861,6 +869,51 @@ It takes no room and shows nothing. It starts the system's web engine and loads 
 venue map's files into its cache, so the picker opens without waiting for them. It
 hears nothing about the event or the buyer, and its web view is gone two seconds
 after the page has come.
+
+## What 1.x promises
+
+An app that builds with one 1.x version also builds with every later one. Public names stay, and a setting keeps its meaning. A name that gets a better one is marked as deprecated and works until 2.0.
+
+What can come in any update:
+
+- New values in lists of values, such as error codes, notices and busy states. Keep a default case where you handle them.
+- New settings. Pass settings by name, not by position.
+- Changes to how the ready-made picker looks and moves. Your own theme, styles and parts stay as you set them.
+
+Each version of the SDK loads one fixed version of the map page. That page changes only when you update the SDK.
+
+## Moving from 0.x to 1.0
+
+1.0 is 0.11 without what did nothing, and with the command names of the other
+SeatLayer SDKs. An app that uses `SeatLayerPicker` with its options, theme and
+callbacks builds as it is. npm does not take 1.0 by itself:
+
+```bash
+npm install @seatlayer/react-native@^1.0.0
+```
+
+Seven names of the picker's controller are new. The old ones work until 2.0, and your
+editor strikes them through:
+
+| Before | Now |
+| --- | --- |
+| `removeCartLine(label)` | `removeObject(label)` |
+| `holdGA(areaId, qty, options)` | `setGeneralAdmissionQuantity(areaId, quantity, options)` |
+| `setLimitedViewFilter(on)` | `setLimitedViewHidden(hidden)` |
+| `setVenue3DNavigationMode(mode)` | `set3DNavigationMode(mode)` |
+| `setInteractionEnabled(enabled)` | `setMapInteractionEnabled(enabled)` |
+| `rejectHandoff(holdId)` | `rejectCheckoutHandoff(handoff)` |
+| `supportsFrameSeat` | `supportsSeatFraming` |
+
+Delete these, they drew or changed nothing: `SeatLayerPickerAttribution` and the
+styles `attributionContainer`, `attributionText` and `attributionMark`,
+`chrome.showExtendHoldPrompt` and `seatLayerBundledWebVersion`. `chrome.dock` is
+`chrome.showDockBar`.
+
+Helpers that measure, animate and word the ready-made parts, such as
+`resolveSeatLayerPickerLayout` and `seatLayerPickerSeatNoteRows`, are not public any
+more. Some that a layout of your own may have used stay until 2.0, marked as
+deprecated.
 
 ## Commands
 

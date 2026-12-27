@@ -82,7 +82,7 @@ export function seatCardPage(options: SeatCardPageOptions = {}) {
       return focusAnswer?.() ?? Promise.resolve();
     },
     setSeatTier: async (id: string, tierId: string) => { commands.push(['tier', id, tierId]); },
-    removeCartLine: async (label: string) => { commands.push(['removeCartLine', label]); },
+    removeObject: async (label: string) => { commands.push(['removeObject', label]); },
     openSeatView: async (id: string) => { commands.push(['seatView', id]); page.covers(id); },
     setBuyerView: async (view: string, more: Raw) => { commands.push(['venue3d', more.flyToSeatId]); page.says({ map: { buyerView: view } }); },
     subscribeSeatRetap: (listener: (value: unknown) => void) => { retapped.add(listener); return () => retapped.delete(listener); },

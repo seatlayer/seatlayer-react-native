@@ -35,7 +35,11 @@ export function assertSeatLayerPickerMotionBudget(): void {
   }
 }
 
-/** Resolves the current accessibility preference without caching it between renders. */
+/**
+ * Resolves the current accessibility preference without caching it between renders.
+ *
+ * @deprecated Internal; goes away in 2.0.
+ */
 export function resolveSeatLayerPickerMotion(
   effect: SeatLayerPickerMotionEffect,
   reducedMotion: boolean,

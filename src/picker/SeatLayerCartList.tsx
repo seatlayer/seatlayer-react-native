@@ -173,7 +173,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
       // Inventory mutations are serialised by the controller, so a Continue
       // pressed during a removal is sent after it.
       if (standing.length > 1) await before.controller.removeCartLines(started.intent.labels);
-      else await before.controller.removeCartLine(started.intent.labels[0]!);
+      else await before.controller.removeObject(started.intent.labels[0]!);
       if (!mounted.current || !isSeatLayerCartActionCurrent(lease, current.current)) return;
       // A reply that left the line standing is not a removal; the card comes
       // back rather than staying faded for good.
@@ -211,7 +211,7 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
    */
   const showSeat = (seatId: string) => {
     const before = current.current;
-    if (!before.controller.supportsFrameSeat) return;
+    if (!before.controller.supportsSeatFraming) return;
     void Promise.resolve(before.controller.frameSeat(seatId, { fraction: seatLayerSheetRestoreFraction }))
       .catch(() => { /* framing is a courtesy, never an error the buyer owns */ });
   };

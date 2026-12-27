@@ -582,7 +582,7 @@ describe('picker scope production lifecycle', () => {
     const retaps = new Set<(seat: never) => void>();
     controller.subscribeSeatRetap = (listener) => { retaps.add(listener as never); return () => { retaps.delete(listener as never); }; };
     const zoomOut = vi.spyOn(controller, 'zoomOut').mockResolvedValue(undefined as never);
-    const remove = vi.spyOn(controller, 'removeCartLine').mockResolvedValue(undefined as never);
+    const remove = vi.spyOn(controller, 'removeObject').mockResolvedValue(undefined as never);
     const seat = { id: 'A-1', label: 'A-1', sectionLabel: 'Stalls' };
     let asked: string | undefined;
     const Question = () => {

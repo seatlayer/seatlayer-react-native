@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.0.0
+
+The picker looks and works as in 0.11, and from here on an update of 1.x builds without
+a change in your app: [what 1.x promises](README.md#what-1x-promises). Few apps have a
+line to change: [moving from 0.x to 1.0](README.md#moving-from-0x-to-10).
+
+**The map: 1.7.19 to 1.8.0**
+
+**Changed**
+
+- **The picker's commands have the names of the other SDKs:** `removeObject`,
+  `setGeneralAdmissionQuantity`, `setLimitedViewHidden`, `set3DNavigationMode`,
+  `setMapInteractionEnabled`, `rejectCheckoutHandoff` and `supportsSeatFraming`. The old
+  names work until 2.0.
+
+**Removed**
+
+- `SeatLayerPickerAttribution` and its three styles, `chrome.showExtendHoldPrompt` and
+  `seatLayerBundledWebVersion`, which did nothing, and `chrome.dock`, the old name of
+  `chrome.showDockBar`.
+- Helpers that measure, animate and word the ready-made parts are not public any more.
+
+**Fixed**
+
+- **The checkout button keeps its colour while the map steps back.** It turned pale for
+  the length of one Back press.
+- **`onChartLoad` is called.** The page reports the load it drew just before it says it
+  is ready, and the report was thrown away.
+- **The view from a seat in 3D looks at the part above the card.** What the buyer wants
+  to see stood behind it.
+- **A press on a section shows no seat's name first.** The name of the seat under the
+  finger stood there for a moment.
+- **A turned tablet keeps the seat of an open card in sight.**
+- **The whole venue stays in the 3D picture** when the buyer presses a stand, a price or a
+  ticket.
+- **A Season or a run on a phone:** the number of tickets in the cart is never cut, and a
+  long date fits on its button.
+
 ## 0.11.0
 
 **The map: 1.7.16 to 1.7.19**

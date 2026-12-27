@@ -166,7 +166,7 @@ describe('picker profile and action guards', () => {
     await expect(picker.bestAvailable(0)).rejects.toMatchObject({
       code: 'bad_payload',
     });
-    await expect(picker.holdGA('', 1)).rejects.toMatchObject({
+    await expect(picker.setGeneralAdmissionQuantity('', 1)).rejects.toMatchObject({
       code: 'bad_payload',
     });
     await expect(picker.setTableQuantity('line', 0)).rejects.toMatchObject({
@@ -191,7 +191,7 @@ describe('picker profile and action guards', () => {
       code: 'bad_payload',
     });
     await expect(
-      picker.setInteractionEnabled('true' as unknown as boolean),
+      picker.setMapInteractionEnabled('true' as unknown as boolean),
     ).rejects.toMatchObject({ code: 'bad_payload' });
     await expect(
       picker.setThemeMode('dark', [] as unknown as Record<string, never>),

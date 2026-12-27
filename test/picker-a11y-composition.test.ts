@@ -71,7 +71,7 @@ function scope(overrides: Record<string, unknown> = {}): any {
   return {
     controller: {
       mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     },
     sessionId: 1, snapshot: undefined, pendingSeat: null, isReady: true, error: undefined, readOnly: false,

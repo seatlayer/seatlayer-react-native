@@ -317,11 +317,6 @@ export function seatLayerPickerSeatNoteToneColors(
   });
 }
 
-/** Retained for source compatibility; nothing reads it: no line stands between two notes. */
-export function seatLayerPickerSeatNoteHairline(divider: string): string {
-  return divider;
-}
-
 function freezeRow(row: SeatLayerPickerSeatNote): SeatLayerPickerSeatNote {
   return Object.freeze(row);
 }

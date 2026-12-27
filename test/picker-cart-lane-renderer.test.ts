@@ -75,9 +75,9 @@ function setupScope(over: Record<string, unknown> = {}) {
   };
   const controller: Record<string, any> = {
     getSnapshot: () => snapshot,
-    removeCartLine: async (...args: unknown[]) => { removed.push(args); },
+    removeObject: async (...args: unknown[]) => { removed.push(args); },
     bestAvailable: async () => {},
-    supportsFrameSeat: false,
+    supportsSeatFraming: false,
     frameSeat: async () => ({ dy: 0 }),
     openSeatView: async () => {},
     mapController: {
@@ -319,7 +319,7 @@ describe('§3.10.2 cart cards', () => {
     const runtime = setupScope();
     row(runtime, [{}, {}]);
     const taken: unknown[] = [];
-    runtime.controller.removeCartLine = (label: unknown) => { taken.push(label); return new Promise<void>(() => {}); };
+    runtime.controller.removeObject = (label: unknown) => { taken.push(label); return new Promise<void>(() => {}); };
     const renderer = await render(React.createElement(SeatLayerCartList));
     const cross = () => renderer.root.findAll((node: any) => node.type === 'Pressable' && node.props.testID === 'seatlayer-cart-card-remove');
     await act(async () => { cross()[1]!.props.onPress(); });
@@ -368,10 +368,10 @@ describe('§3.10.2 cart cards', () => {
     const runtime = setupScope();
     runtime.snapshot.cartLines = [line()];
     let fail = false;
-    runtime.controller.removeCartLine = async () => { if (fail) throw new Error('server'); };
+    runtime.controller.removeObject = async () => { if (fail) throw new Error('server'); };
     const renderer = await render(React.createElement(SeatLayerCartList));
     let resolve!: () => void;
-    runtime.controller.removeCartLine = () => new Promise<void>((done) => { resolve = () => done(); });
+    runtime.controller.removeObject = () => new Promise<void>((done) => { resolve = () => done(); });
     await act(async () => { renderer.root.findByProps({ testID: 'seatlayer-cart-card-remove' }).props.onPress(); });
     const removing = renderer.root.findByProps({ testID: 'seatlayer-cart-card-removing' });
     expect((removing.props.style as any[])[0]).toMatchObject({
@@ -409,7 +409,7 @@ describe('§3.10.2 cart cards', () => {
     const framed: unknown[][] = [];
     const sheet: unknown[] = [];
     const runtime = setupScope({ setPresentation: (event: unknown) => sheet.push(event) });
-    runtime.controller.supportsFrameSeat = true;
+    runtime.controller.supportsSeatFraming = true;
     runtime.controller.frameSeat = async (...args: unknown[]) => { framed.push(args); };
     runtime.snapshot.cartLines = [line({ seatId: 'seat-1' })];
     runtime.snapshot.selection = [{ id: 'seat-1', label: 'A-1' }];
@@ -425,7 +425,7 @@ describe('§3.10.2 cart cards', () => {
 
   it("leaves the card's keys outside its one spoken node (§4.10)", async () => {
     const runtime = setupScope();
-    runtime.controller.supportsFrameSeat = true;
+    runtime.controller.supportsSeatFraming = true;
     runtime.controller.frameSeat = async () => undefined;
     runtime.snapshot.cartLines = [line({ seatId: 'seat-1' })];
     runtime.snapshot.selection = [{ id: 'seat-1', label: 'A-1' }];

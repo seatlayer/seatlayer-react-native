@@ -144,10 +144,10 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
   private readonly reloadListeners = new Set<() => void>();
   private reloadFlight: Promise<void> | undefined;
   private availabilityRefreshFlight: Promise<SeatLayerPickerLifecycleResult | undefined> | undefined;
+  /** Asks the page's hello: the page reports the load it drew just before it is ready. */
   private readonly chartLoads = new SeatLayerPickerChartLoadSubscriptions(
-    () => this.mapController.isReady &&
-      this.mapController.supportsPickerCapability('chart-load-trace-v1') &&
-      this.mapController.supportsPickerEvent('telemetry.chartLoad'),
+    () => this.mapController.bundleCapabilities.includes('chart-load-trace-v1') &&
+      this.mapController.bundleEvents.includes('telemetry.chartLoad'),
   );
   private readonly seatRetapListeners = new Set<SeatLayerPickerSeatRetapListener>();
   private readonly booked = new SeatLayerPickerBookedSale();
@@ -467,7 +467,7 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
     if (handoff === undefined || !this.supportsHandoffReject) {
       return Promise.resolve(false);
     }
-    return this.rejectHandoff(handoff.holdId).then(() => {
+    return this.rejectCheckoutHandoff(handoff).then(() => {
       this.booked.released();
       return true;
     });
@@ -602,10 +602,13 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
       this.mapController.supportsPickerCommand(seatLayerSetBlockedRegionsCommand);
   }
 
-  get supportsFrameSeat(): boolean {
+  get supportsSeatFraming(): boolean {
     return this.mapController.isReady &&
       this.mapController.supportsPickerCommand(seatLayerFrameSeatCommand);
   }
+
+  /** @deprecated Use `supportsSeatFraming`. Works until 2.0. */
+  get supportsFrameSeat(): boolean { return this.supportsSeatFraming; }
 
   /** `accessibility-focus-v1` announces both camera commands. */
   get supportsAccessibilityFocus(): boolean {
@@ -653,7 +656,7 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
     const error = validateNonEmpty('seatId', seatId) ?? validateOptions(options) ??
       frameSeatError(options);
     if (error) return Promise.reject(error);
-    if (!this.supportsFrameSeat) return Promise.resolve(undefined);
+    if (!this.supportsSeatFraming) return Promise.resolve(undefined);
     return this.serial(async () => decodeSeatLayerPickerFrameSeatResult(
       await this.command(seatLayerFrameSeatCommand, {
         seatId,
@@ -674,6 +677,9 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
    * points; for a card of your own. A seat the buyer pressed there comes out
    * over the card, a seat in sight stays. Call it once the card has its height
    * and when that changes: the view goes to a seat once for its press.
+   *
+   * The view from a seat looks at the part over the card. Call it again when the
+   * buyer goes to that view or comes back, and with 0 once the card is gone.
    */
   seatOverCard3D(seatId: string, covered: number): Promise<void> {
     if (this.disposed) return Promise.reject(SeatLayerError.destroyed());

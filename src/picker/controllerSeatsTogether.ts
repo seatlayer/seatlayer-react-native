@@ -59,6 +59,6 @@ export class SeatLayerPickerSeatsTogetherController extends SeatLayerPickerSeatS
       this.mapController.supportsPickerCapability(seatLayerCartLinesRemoveCapability)) {
       return this.mutation('picker.removeCartLine', { labels: [...labels] });
     }
-    return others.reduce((before, label) => before.then(() => this.removeCartLine(label)), this.removeCartLine(first));
+    return others.reduce((before, label) => before.then(() => this.removeObject(label)), this.removeObject(first));
   }
 }

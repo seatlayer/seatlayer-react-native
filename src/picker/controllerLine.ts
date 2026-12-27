@@ -6,7 +6,7 @@ import {
 } from '../bridge/protocol';
 import { SeatLayerError } from '../errors';
 import { asObject } from '../json';
-import { SeatLayerPickerControllerCore } from './controllerCore';
+import { SeatLayerPickerRenamedController } from './controllerRenamed';
 import {
   decodeSeatLayerPickerNotice,
   decodeSeatLayerWaitingLine,
@@ -18,7 +18,7 @@ import {
 export type SeatLayerPickerNoticeListener = (notice: SeatLayerPickerNotice) => void;
 
 /** The waiting line (`waiting-line-v1`) and the page's messages. */
-export class SeatLayerPickerLineController extends SeatLayerPickerControllerCore {
+export class SeatLayerPickerLineController extends SeatLayerPickerRenamedController {
   private readonly waitingLine = new SeatLayerWaitingLineStore();
   private joinInFlight: Promise<boolean> | undefined;
   private readonly noticeListeners = new Set<SeatLayerPickerNoticeListener>();

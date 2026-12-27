@@ -96,7 +96,7 @@ async function dispatchMapAction(scope: SeatLayerPickerScopeValue, action: MapAc
   else if (action === 'toggleView') {
     await controller.setBuyerView(live.map.buyerView === 'venue3d' ? 'map' : 'venue3d');
   } else if (action === 'navigation') {
-    await controller.setVenue3DNavigationMode(live.map.view3DNavigationMode === 'pan' ? 'orbit' : 'pan');
+    await controller.set3DNavigationMode(live.map.view3DNavigationMode === 'pan' ? 'orbit' : 'pan');
   } else if (action === 'colorblind') {
     await controller.setColorblindSafe(!live.map.colorblindSafe);
   }

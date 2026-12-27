@@ -371,7 +371,11 @@ export function translateSeatLayerPickerString(
   return translate(key, options);
 }
 
-/** Creates an immutable lookup layer for picker scope and standalone chrome. */
+/**
+ * Creates an immutable lookup layer for picker scope and standalone chrome.
+ *
+ * @deprecated Internal; goes away in 2.0.
+ */
 export function createSeatLayerPickerStringResolver(
   options: Pick<SeatLayerPickerTranslationOptions, 'locale' | 'overrides'> = {},
 ): SeatLayerPickerStringResolver {

@@ -118,6 +118,8 @@ export interface SeatLayerPickerHoldLapseTelling {
  * The same sentence twice: a toast for a buyer looking at the map, and the
  * persistent line in the cart sheet, because a toast is gone in four seconds
  * and the tickets are what the buyer will look at. Neither blocks.
+ *
+ * @deprecated Internal; goes away in 2.0.
  */
 export function seatLayerPickerHoldLapseTelling(
   lapse: SeatLayerPickerHoldLapse,

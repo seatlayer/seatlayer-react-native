@@ -2,12 +2,15 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
+import { pickerBridgeProfile } from '../src/bridge/profile';
 import {
   SeatLayerChartLoadAttempt,
   decodeSeatLayerChartLoadEvent,
   decodeSeatLayerChartLoadTrace,
+  type SeatLayerChartLoad,
 } from '../src/picker/chartLoad';
 import { SeatLayerPickerController } from '../src/picker/controller';
+import { seatLayerPickerSnapshotSchema } from '../src/picker/models';
 import { SeatLayerPickerScope } from '../src/picker/SeatLayerPickerScope';
 
 vi.mock('react-native', () => ({
@@ -20,9 +23,9 @@ vi.mock('react-native', () => ({
 type UnknownListener = (value: { name: string; payload: unknown }) => void;
 
 class ChartLoadMapHost {
-  isReady = true;
-  capabilities = true;
-  events = true;
+  isReady = false;
+  bundleCapabilities: readonly string[] = ['chart-load-trace-v1'];
+  bundleEvents: readonly string[] = ['telemetry.chartLoad'];
   private readonly unknownListeners = new Set<UnknownListener>();
 
   on(name: string, listener: unknown): () => void {
@@ -30,11 +33,12 @@ class ChartLoadMapHost {
     return () => this.unknownListeners.delete(listener as UnknownListener);
   }
 
+  // As the real map controller: nothing is supported before the page is ready.
   supportsPickerCapability(name: string): boolean {
-    return this.capabilities && name === 'chart-load-trace-v1';
+    return this.isReady && this.bundleCapabilities.includes(name);
   }
   supportsPickerEvent(name: string): boolean {
-    return this.events && name === 'telemetry.chartLoad';
+    return this.isReady && this.bundleEvents.includes(name);
   }
   supportsPickerCommand(): boolean { return false; }
   emit(name: string, payload: unknown): void {
@@ -98,6 +102,37 @@ describe('picker chart-load visibility', () => {
     controller.dispose();
   });
 
+  it('reports the load of a page that names it before it is ready, through the bridge', async () => {
+    const config = { enable3D: false, enableSeatView: false };
+    const profile = pickerBridgeProfile({ config });
+    const controller = new SeatLayerPickerController();
+    const loads: SeatLayerChartLoad[] = [];
+    controller.subscribeChartLoad((load) => loads.push(load));
+    controller.beginChartLoadAttempt();
+    const started = controller.beginHandshake({ send: () => undefined }, { event: 'ev' }, { config });
+    const page = (k: string, t: string, n: number, p: unknown) =>
+      controller.mapController.ingestRaw({ sl: 1, k, t, n, p });
+    page('hello', 'hello', 0, {
+      protocol: { min: 2, max: 2 },
+      capabilities: [...profile.requiredCapabilities, 'chart-load-trace-v1'],
+      commands: [...profile.requiredCommands],
+      events: [...profile.requiredEvents, 'telemetry.chartLoad'],
+    });
+    page('evt', 'telemetry.chartLoad', 1, { trace: fullTrace });
+    expect(loads).toHaveLength(0);
+    page('evt', 'sys.ready', 2, {
+      protocol: 2,
+      snapshot: {
+        schema: seatLayerPickerSnapshotSchema, sessionId: 'session', revision: 1, event: { key: 'ev', currency: 'USD' },
+        branding: {}, catalog: {}, map: {}, selection: { seats: [] }, cart: { items: [] }, hold: {}, access: {},
+      },
+    });
+    controller.markChartLoadReady(await started);
+    expect(loads).toHaveLength(1);
+    expect(loads[0]).toMatchObject({ trace: { seats: 3628 }, tapToReadyMs: expect.any(Number) });
+    controller.dispose();
+  });
+
   it('drops malformed or hostile trace containers without invoking accessors', () => {
     const accessor = Object.create(null, {
       trace: { enumerable: true, get: () => { throw new Error('accessed'); } },
@@ -140,8 +175,8 @@ describe('picker chart-load visibility', () => {
   it('requires both the advertised capability and exact event before broadcasting', () => {
     for (const [capabilities, events, expected] of [[false, false, 0], [true, false, 0], [false, true, 0], [true, true, 1]] as const) {
       const host = new ChartLoadMapHost();
-      host.capabilities = capabilities;
-      host.events = events;
+      if (!capabilities) host.bundleCapabilities = [];
+      if (!events) host.bundleEvents = [];
       const controller = controllerFor(host);
       const listener = vi.fn();
       controller.subscribeChartLoad(listener);

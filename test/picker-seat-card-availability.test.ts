@@ -90,7 +90,7 @@ function setup(snapshot = pickerSnapshot(), options: { thumbnails?: boolean; ret
     },
     supportsSelectionFocus: true,
     setSelectionFocus: async (seatId: string | null) => { commands.push(['focus', seatId]); },
-    removeCartLine: async (label: string) => { commands.push(['removeCartLine', label]); },
+    removeObject: async (label: string) => { commands.push(['removeObject', label]); },
     subscribeSeatRetap: (listener: (seat: unknown) => void) => {
       if (options.retap === false) return () => undefined;
       retapListeners.add(listener);

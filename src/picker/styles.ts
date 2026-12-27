@@ -65,12 +65,6 @@ export interface SeatLayerPickerStyles {
   statusActionText?: StyleProp<TextStyle>;
   errorContainer?: StyleProp<ViewStyle>;
   errorText?: StyleProp<TextStyle>;
-  /** @deprecated Nothing is drawn with it. */
-  attributionContainer?: StyleProp<ViewStyle>;
-  /** @deprecated Nothing is drawn with it. */
-  attributionText?: StyleProp<TextStyle>;
-  /** @deprecated Nothing is drawn with it. */
-  attributionMark?: StyleProp<ViewStyle>;
 }
 
 export type SeatLayerPickerThemeStyles = Readonly<SeatLayerPickerStyles>;
@@ -94,8 +88,7 @@ const styleSlotKeys: readonly (keyof SeatLayerPickerStyles)[] = Object.freeze([
   "immersiveChromeContainer", "immersiveChromeButton", "immersiveChromeButtonText",
   "seatViewChromeContainer", "seatViewChromeButton", "seatViewChromeButtonText",
   "statusContainer", "statusText", "statusAction", "statusActionText",
-  "errorContainer", "errorText", "attributionContainer", "attributionText",
-  "attributionMark",
+  "errorContainer", "errorText",
 ]);
 
 // Layout and ownership are SDK invariants. These are intentionally visual-only
@@ -120,7 +113,7 @@ const textSlots = new Set<keyof SeatLayerPickerStyles>([
   'bestSeatsButtonText', 'mapControlLabel', 'accessibilityControlLabel',
   'accessibilityNeedText', 'accessibilityActionText', 'floorChipText',
   'immersiveChromeButtonText', 'seatViewChromeButtonText', 'statusText',
-  'statusActionText', 'errorText', 'attributionText',
+  'statusActionText', 'errorText',
 ]);
 
 function boundedNumber(value: unknown, low: number, high: number): number | undefined {
@@ -416,8 +409,5 @@ export function resolveSeatLayerPickerStyles(
     statusActionText: mergeStyle(themeStyles.statusActionText, componentStyles.statusActionText),
     errorContainer: mergeStyle(themeStyles.errorContainer, componentStyles.errorContainer),
     errorText: mergeStyle(themeStyles.errorText, componentStyles.errorText),
-    attributionContainer: mergeStyle(themeStyles.attributionContainer, componentStyles.attributionContainer),
-    attributionText: mergeStyle(themeStyles.attributionText, componentStyles.attributionText),
-    attributionMark: mergeStyle(themeStyles.attributionMark, componentStyles.attributionMark),
   });
 }

@@ -669,7 +669,7 @@ function fixtureScope(
     setSelectionFocus: asyncNoOp,
     seatStill: async () => fixtureSeatStill,
     supportsNativeSeatViewChrome: true,
-    setInteractionEnabled: asyncNoOp,
+    setMapInteractionEnabled: asyncNoOp,
     setCategoryFilter: async (keys: readonly string[]) => {
       filterValidation?.setCategoryKeys(keys);
     },
@@ -677,7 +677,7 @@ function fixtureScope(
     setAccessibilityFilter: async (keys: readonly string[]) => {
       filterValidation?.setAccessKeys(keys);
     },
-    setLimitedViewFilter: async (on: boolean) => {
+    setLimitedViewHidden: async (on: boolean) => {
       filterValidation?.setLimited(on);
     },
     setColorblindSafe: async (on: boolean) => {
@@ -695,7 +695,7 @@ function fixtureScope(
     setView3DNavigationMode: async (mode: 'orbit' | 'pan') => {
       immersiveValidation?.setNavigationMode(mode);
     },
-    setVenue3DNavigationMode: async (mode: 'orbit' | 'pan') => {
+    set3DNavigationMode: async (mode: 'orbit' | 'pan') => {
       immersiveValidation?.setNavigationMode(mode);
     },
     openSeatView: async (seatId: string) => {
@@ -707,12 +707,12 @@ function fixtureScope(
     overview: asyncNoOp,
     checkout: async () => scenario === 'securing' ? new Promise<never>(() => undefined) : ({ holdId: 'fixture-hold', expiresAt: seatLayerVisualFixtureClock, currency: 'EUR', lineItems: snapshot.cartLines, total: snapshot.cartTotal }),
     bestAvailable: asyncNoOp,
-    holdGA: asyncNoOp,
+    setGeneralAdmissionQuantity: asyncNoOp,
     setSeatTier: async (_seatId: string, tierId: string | null) => {
       if (scenario === 'seat-tier' && (tierId === 'adult' || tierId === 'child')) tierValidation?.setTierId(tierId);
     },
     setTableQuantity: asyncNoOp,
-    removeCartLine: asyncNoOp,
+    removeObject: asyncNoOp,
     undoRemoveCartLine: asyncNoOp,
     selectObjects: asyncNoOp,
   } as unknown as SeatLayerPickerController;
@@ -892,7 +892,7 @@ function SeatLayerPickerVisualFixtureSession({
     setFilterState((current) => Object.freeze({
       ...current,
       limited,
-      trace: `Sent picker.setLimitedViewFilter · ${limited}`,
+      trace: `Sent picker.setLimitedViewHidden · ${limited}`,
     }));
   }, []);
   const setFilterColorblind = useCallback((colorblind: boolean) => {
@@ -933,7 +933,7 @@ function SeatLayerPickerVisualFixtureSession({
     setImmersiveState((current) => Object.freeze({
       ...current,
       navigationMode,
-      trace: `Sent picker.setVenue3DNavigationMode · ${navigationMode}`,
+      trace: `Sent picker.set3DNavigationMode · ${navigationMode}`,
     }));
   }, []);
   const openImmersiveSeatView = useCallback((seatId: string) => {

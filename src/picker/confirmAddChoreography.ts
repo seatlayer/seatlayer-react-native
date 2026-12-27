@@ -31,6 +31,8 @@ export interface SeatLayerPickerConfirmAddChoreography {
  * The card leaves while the chip is in the air, and the lift waits for the chip.
  * A chip that never lands, because nothing could be drawn or the layout has
  * none, does not hold the map for ever: a little after its time the lift goes.
+ *
+ * @deprecated Internal; goes away in 2.0.
  */
 export function useSeatLayerPickerConfirmAddChoreography(
   cardActive: boolean,
