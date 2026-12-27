@@ -57,7 +57,7 @@ describe('the answers of the card', () => {
   it('stand over each other where they do not fit, the answer at the foot under the thumb', async () => {
     seatCardPage({ features: ['venue3d'] });
     const card = await mountSeatCard();
-    await layOut(card, 260, 14);
+    await layOut(card, 230, 14);
     expect(card.style('seatLayerConfirmCardAnswers').flexDirection).toBe('column');
     expect(order(card)).toEqual([look, primary]);
     expect([card.words(look), card.words(primary)]).toEqual(['Look around', 'Add seat']);

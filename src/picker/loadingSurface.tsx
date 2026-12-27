@@ -97,20 +97,22 @@ function VenueSilhouette({ accent }: Readonly<{ accent: string }>): React.ReactE
     <Animated.View
       accessible={false} pointerEvents="none" style={[styles.venue, { opacity: breath }]} testID="seatlayer-loading-venue"
     >
-      {shellScales.map((scale, index) => (
-        <View
-          key={scale}
-          style={[
-            styles.shell,
-            {
-              borderColor: seatLayerPickerColorAlpha(accent, shellOpacities[index]!),
-              top: `${(1 - scale) * 100}%`,
-              width: `${scale * 100}%`,
-            },
-          ]}
-        />
-      ))}
-      <View style={[styles.stage, { backgroundColor: seatLayerPickerColorAlpha(accent, 0.34) }]} />
+      <View style={styles.hall}>
+        {shellScales.map((scale, index) => (
+          <View
+            key={scale}
+            style={[
+              styles.shell,
+              {
+                borderColor: seatLayerPickerColorAlpha(accent, shellOpacities[index]!),
+                top: `${(1 - scale) * 100}%`,
+                width: `${scale * 100}%`,
+              },
+            ]}
+          />
+        ))}
+        <View style={[styles.stage, { backgroundColor: seatLayerPickerColorAlpha(accent, 0.34) }]} />
+      </View>
     </Animated.View>
   );
 }
@@ -167,7 +169,10 @@ const styles = StyleSheet.create({
   slow: { bottom: 24, fontSize: 13, left: 24, lineHeight: 18, position: 'absolute', right: 24, textAlign: 'center' },
   root: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   strip: { left: 0, position: 'absolute', right: 0, top: 0 },
-  venue: { alignItems: 'center', aspectRatio: 2, maxHeight: '70%', maxWidth: 420, overflow: 'hidden', width: '78%' },
+  // Its width is known here before `hall` makes a height of it: on one view the
+  // height would come of 78% also where `maxWidth` cuts that, and show whole rings.
+  venue: { maxHeight: '70%', maxWidth: 420, overflow: 'hidden', width: '78%' },
+  hall: { alignItems: 'center', aspectRatio: 2, overflow: 'hidden', width: '100%' },
   shell: { aspectRatio: 1, borderRadius: 999, borderWidth: 16, position: 'absolute' },
   stage: { borderRadius: 4, bottom: 0, height: 14, position: 'absolute', width: '24%' },
 });
