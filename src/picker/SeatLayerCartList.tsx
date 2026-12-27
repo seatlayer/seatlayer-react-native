@@ -1,14 +1,19 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { I18nManager, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import type { SeatLayerPickerThemeData } from './theme';
+import type { SelectedSeat } from '../types';
+import { seatLayerPickerAskAgain } from './seatConfirmationRemoval';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { CartRemovalMarkCoordinator } from './cartRemovalUndoState';
+import { SeatLayerCartPlaces } from './cartPlaces';
+import { SeatLayerCartPlaceView } from './cartPlace';
 import { SeatLayerCartRowArrival, SeatLayerCartSwipeToRemove } from './cartRowMotion';
-import { SeatLayerCartCard, seatLayerCartCardSpokenLabel } from './cartCard';
-import { seatLayerCartCardName, seatLayerCartFacts, seatLayerCartFactText } from './cartFacts';
-import { seatLayerPickerFactSeparator, seatLayerPickerSeatSectionId } from './confirmCardIdentity';
-import { chartSeatLayerPickerColor } from './chartColor';
+import { SeatLayerCartCard } from './cartCard';
+import type { SeatLayerCartCardSlots } from './cartCardParts';
+import { SeatLayerCartRowCard, seatLayerCartRowIsListed } from './cartRowCard';
+import { seatLayerCartCards } from './cartRows';
+import { describeSeatLayerCartTicket, seatLayerCartSoldWith, type SeatLayerCartTicket } from './cartTickets';
+import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { supportsSeatLayerPickerSurface } from './surfaces';
 import { resolveSeatLayerPickerStyles, sanitizeSeatLayerPickerStyle, type SeatLayerPickerStyles } from './styles';
 import { seatLayerPickerTokens } from './tokens.g';
@@ -20,21 +25,24 @@ import {
   projectSeatLayerCartSheet,
 } from './cartSheetUi';
 import { seatLayerSheetRestoreFraction } from './sheetDrag';
-import { seatLayerPickerCartNotes, type SeatLayerPickerSeatNote } from './seatNotes';
-
-const emptySeatNotes: readonly SeatLayerPickerSeatNote[] = Object.freeze([]);
 import { type SeatLayerTicketLine } from './cartLines';
 import {
   seatLayerPickerCartLineKeepsRemove, seatLayerPickerHoldOwnershipStore,
 } from './holdOwnership';
-import type { SeatLayerPickerCartLine, SeatLayerPickerSelectedSeat } from './models';
-import { seatLayerPickerSuiteOf, seatLayerSuiteIdOf, seatLayerSuitesOnce } from './suites';
+import type { SeatLayerPickerCartLine } from './models';
+import { seatLayerStandingKey, seatLayerStandingLike, seatLayerStandingTogether } from './standingTickets';
+import { seatLayerSuiteIdOf, seatLayerSuitesOnce } from './suites';
 
 export interface SeatLayerCartListProps {
   readonly style?: StyleProp<ViewStyle>;
   readonly slots?: Pick<SeatLayerPickerStyles,
     'cartCardContainer' | 'cartCardText' | 'cartCardActionButton' | 'cartCardActionButtonText'>;
   readonly onSeatRemoved?: (line: Readonly<SeatLayerPickerCartLine>) => unknown;
+  /**
+   * Puts "Change" on a table that a party of another size could have. It raises
+   * `SeatLayerConfirmCard` about that table, so it is for a layout that has the card.
+   */
+  readonly changesGuests?: boolean;
   readonly children?: ReactNode;
 }
 
@@ -46,19 +54,14 @@ function observe(callback: unknown, value: unknown): void {
 }
 
 /**
- * The buyer's tickets, ONE CARD EACH — and the same card on every width
- * (spec §3.10.2).
- *
- * The phone used to draw a second cart: a bordered plate of hairline-divided
- * lines with consecutive seats folded into runs behind a `+N more`. It saved
- * real pixels and it cost the sheet its coherence. The run model, the fold and
- * the `+N more` are gone; the collapsed sheet caps the list at three cards and
- * a sliver and scrolls instead.
+ * The buyer's tickets: the seats of one row on one card, every other ticket on
+ * a card of its own, and the same cards on every width (spec §3.10.2).
  *
  * Nothing is said when a card goes: the press is answered by the card itself,
  * which fades to `opacity.removing`, goes inert and stops being swipeable until
- * the snapshot that no longer carries it arrives. A removal that FAILS restores
- * the card and states itself through the inline action error.
+ * the snapshot that no longer carries it arrives, and then its place closes. A
+ * removal that FAILS restores the card and states itself through the inline
+ * action error.
  */
 export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
@@ -71,6 +74,12 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   }));
   const revision = useRef(-1);
   const seen = useRef(new Set<string>());
+  // Another event starts without the cards that were closing.
+  const places = useMemo(
+    () => new SeatLayerCartPlaces<SeatLayerCartTicket>(({ line }) => arrivalKey(line)),
+    [scope.controller, scope.sessionId, scope.snapshot?.sessionId],
+  );
+  const reducedMotion = useSeatLayerPickerReducedMotion();
   useLayoutEffect(() => {
     current.current = scope;
     observers.current = { onSeatRemoved: props.onSeatRemoved };
@@ -97,8 +106,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   // A seat the card is still asking about is not in the cart yet: it is in the
   // runtime's selection, and listing it before the buyer has said yes shows
   // them a ticket they have not taken.
-  // The lines of a whole suite are one card, where the first of them stood.
-  const lines = projectSeatLayerCartLines(scope.snapshot, seatLayerSuitesOnce(projection.confirmed.items));
+  // The lines of a whole suite are one card, where the first of them stood. So
+  // are the standing tickets that are the same.
+  const lines = projectSeatLayerCartLines(
+    scope.snapshot, seatLayerStandingTogether(seatLayerSuitesOnce(projection.confirmed.items)),
+  );
   const styles = resolveSeatLayerPickerStyles(scope.styles, props.slots);
   const theme = scope.resolvedTheme;
   // Arrivals are decided before the early return so a cart that empties and
@@ -106,7 +118,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   const arrivals = lines.map(arrivalKey)
     .filter((key) => key.length > 0 && !seen.current.has(key));
   seen.current = new Set(lines.map(arrivalKey));
-  if (!lines.length) return null;
+  if (!lines.length) {
+    // A card that was closing is gone with the others, and must not come back with the next ticket.
+    places.of([], true);
+    return null;
+  }
   // §3.13.13 — the card keeps its × while the host owns the hold. Removing it
   // is refused by the runtime, and that refusal is what raises the notice: a
   // control the buyer can press and be told about beats one that has gone.
@@ -138,8 +154,9 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     // them gives back them all.
     const suiteId = seatLayerSuiteIdOf(line.item);
     // So do the seats that are sold only together.
-    const together = soldWith(line);
-    const taken = suiteId === undefined
+    const together = seatLayerCartSoldWith(line);
+    const standing = seatLayerStandingLike(line.item, live.cartLines);
+    const taken = standing.length > 1 ? standing : suiteId === undefined
       ? [line.item, ...live.cartLines.filter((item) => item.seatId !== line.item.seatId && together.includes(item.seatId ?? ''))]
       : [line.item, ...live.cartLines.filter((item) => item.suiteId === suiteId && item.label !== line.item.label)];
     const started = marks.current.beginMany(taken, before.sessionId);
@@ -153,11 +170,10 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     before.setBusyAction('removingCartLine');
     before.clearError();
     try {
-      for (const label of taken.length === 1 ? started.intent.labels : started.intent.labels.slice(0, 1)) {
-        // Inventory mutations are serialised by the controller, so a Continue
-        // pressed during a removal is sent after it.
-        await before.controller.removeCartLine(label);
-      }
+      // Inventory mutations are serialised by the controller, so a Continue
+      // pressed during a removal is sent after it.
+      if (standing.length > 1) await before.controller.removeCartLines(started.intent.labels);
+      else await before.controller.removeCartLine(started.intent.labels[0]!);
       if (!mounted.current || !isSeatLayerCartActionCurrent(lease, current.current)) return;
       // A reply that left the line standing is not a removal; the card comes
       // back rather than staying faded for good.
@@ -166,6 +182,11 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     } catch (error) {
       if (mounted.current && isSeatLayerCartActionCurrent(lease, current.current)) {
         marks.current.release(token);
+        // One after the other, some may have gone before the one that stayed.
+        const left = lease.controller.getSnapshot()?.cartLines ?? [];
+        for (const item of taken) {
+          if (!left.some(({ label }) => label === item.label)) observe(observers.current.onSeatRemoved, Object.freeze({ ...item }));
+        }
         // A hold the host already owns is not a command failure; it is the
         // "already in checkout" state, told once, in its own notice.
         const raised = seatLayerPickerHoldOwnershipStore(before.controller)
@@ -202,30 +223,118 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
     });
   };
 
+  const cardSlots: SeatLayerCartCardSlots = {
+    cartCardActionButton: styles.cartCardActionButton,
+    cartCardActionButtonText: styles.cartCardActionButtonText,
+    cartCardContainer: styles.cartCardContainer,
+    cartCardText: styles.cartCardText,
+  };
+  const locateLabel = scope.strings.translate('viewFromHere');
+  const cards = places.of(
+    seatLayerCartCards(lines.map((line) => describeSeatLayerCartTicket(scope, line))), reducedMotion,
+  );
+  const closed = (key: string, ticket?: SeatLayerCartTicket) => {
+    places.closed(key, ticket);
+    if (mounted.current) setVersion((value) => value + 1);
+  };
+  const isRemoving = ({ line }: SeatLayerCartTicket) => marks.current.isRemoving(line.item);
+  const onLocate = ({ hasView, seatId }: SeatLayerCartTicket) =>
+    canLocate && hasView && seatId ? () => locate(seatId) : undefined;
+  const onPress = ({ seatId }: SeatLayerCartTicket) => (seatId ? () => showSeat(seatId) : undefined);
+  const onChange = ({ changeLabel, line }: SeatLayerCartTicket) => {
+    const seat = line.selection;
+    return !props.changesGuests || changeLabel === undefined || seat === null || !canRemove ? undefined : () => { seatLayerPickerAskAgain(current.current, seat as SelectedSeat); };
+  };
+  const onRemove = ({ line }: SeatLayerCartTicket) => (canRemove ? () => { void remove(line); } : undefined);
+  const arriving = ({ line }: SeatLayerCartTicket, drawn: ReactNode) => (
+    <SeatLayerCartRowArrival index={arrivals.indexOf(arrivalKey(line))}>{drawn}</SeatLayerCartRowArrival>
+  );
+  const single = (ticket: SeatLayerCartTicket, gone: boolean) => {
+    const removing = gone || isRemoving(ticket);
+    const removal = onRemove(ticket);
+    // A held card is never swiped: those seats belong to a hold the host owns,
+    // and the card says so with a lock.
+    return arriving(ticket, (
+      <SeatLayerCartSwipeToRemove
+        enabled={removal !== undefined && !ticket.held}
+        onRemove={removal ?? (() => {})}
+        plateColor={theme.colors.error}
+        radius={seatLayerPickerTokens.size.cartCardRadius}
+        removing={removing}
+      >
+        <SeatLayerCartCard
+          accessibilityLabel={ticket.spoken}
+          amountText={ticket.amountText}
+          categoryColor={ticket.categoryColor}
+          changeLabel={ticket.changeLabel}
+          changeWords={scope.strings.translate('changeWord')}
+          facts={ticket.facts}
+          held={ticket.held}
+          locateLabel={locateLabel}
+          name={ticket.name}
+          notes={ticket.notes}
+          offer={ticket.line.offer}
+          onChange={onChange(ticket)}
+          onLocate={onLocate(ticket)}
+          onPress={onPress(ticket)}
+          onRemove={removal}
+          place={ticket.place}
+          position=""
+          removeLabel={ticket.removeLabel}
+          removing={removing}
+          slots={cardSlots}
+          theme={theme}
+          unheld={ticket.unheld}
+        />
+      </SeatLayerCartSwipeToRemove>
+    ));
+  };
+
+  const cardGap = seatLayerPickerSheetLayout(theme).cartCardGap;
+  const isGone = ({ gone, tickets }: (typeof cards)[number]) => gone.size === tickets.length;
+  // The first card that stays has no gap over it, also while the one that stood
+  // over it goes.
+  const top = cards.findIndex((card) => !isGone(card));
+
   return (
     <View style={[sanitizeSeatLayerPickerStyle(props.style), { direction: I18nManager.isRTL ? 'rtl' : 'ltr' }]}>
-      {lines.map((line, index) => {
-        const suiteId = seatLayerSuiteIdOf(line.item);
-        const key = JSON.stringify(suiteId === undefined ? [
-          line.identity.lineKey, line.identity.removalLabel, line.identity.objectId, line.identity.seatId,
-        ] : ['suite', suiteId]);
-        const lineKey = arrivalKey(line);
+      {cards.map((card, index) => {
+        const { gone, key, tickets } = card;
+        const whole = isGone(card);
+        const hasGone = ({ line }: SeatLayerCartTicket) => !whole && gone.has(arrivalKey(line));
+        const count = whole ? tickets.length : tickets.length - gone.size;
+        const here = tickets.filter((ticket) => !hasGone(ticket));
+        // The card goes along with a line that closes. Chips may stand on fewer
+        // lines while one of them closes, and the card goes to that height.
+        const holds = seatLayerCartRowIsListed(here, onLocate) ? tickets : here;
         return (
-          <View key={key} style={index === 0 ? undefined : { marginTop: seatLayerPickerSheetLayout(theme).cartCardGap }}>
-            <SeatLayerCartRowArrival index={arrivals.indexOf(lineKey)}>
-              <CartCardRow
-                canLocate={canLocate}
-                canRemove={canRemove}
-                line={line}
-                marks={marks.current}
-                onLocate={locate}
-                onRemove={remove}
-                onShowSeat={showSeat}
-                slots={styles}
-                theme={theme}
-              />
-            </SeatLayerCartRowArrival>
-          </View>
+          <SeatLayerCartPlaceView
+            gone={whole}
+            holds={holds.map(({ line }) => arrivalKey(line)).join()}
+            key={key}
+            onClosed={() => closed(key)}
+          >
+            <View style={{ paddingBottom: index < top ? cardGap : 0, paddingTop: index > top ? cardGap : 0 }}>
+              {tickets.length > 1
+                ? (
+                  <SeatLayerCartRowCard
+                    arriving={arriving}
+                    countText={scope.strings.translate('seatsFree', { count, values: { count } })}
+                    hasGone={hasGone}
+                    isRemoving={(ticket) => whole || isRemoving(ticket)}
+                    locateLabel={locateLabel}
+                    onClosed={(ticket) => closed(key, ticket)}
+                    onLocate={onLocate}
+                    onPress={onPress}
+                    onRemove={onRemove}
+                    slots={cardSlots}
+                    theme={theme}
+                    tickets={tickets}
+                  />
+                )
+                : single(tickets[0]!, whole)}
+            </View>
+          </SeatLayerCartPlaceView>
         );
       })}
       {props.children}
@@ -233,94 +342,10 @@ export function SeatLayerCartList(props: SeatLayerCartListProps): React.ReactEle
   );
 }
 
-/** The ids of the seats that are sold only together, this line's own among them; none for any other line. */
-function soldWith(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): readonly string[] {
-  return line.selection?.resale?.seatIds ?? [];
-}
-
 /** What tells a card that has just arrived from one that was there. */
 function arrivalKey(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): string {
+  const standing = seatLayerStandingKey(line.item);
+  if (standing !== undefined) return `standing:${standing}`;
   const suiteId = seatLayerSuiteIdOf(line.item);
   return suiteId === undefined ? line.identity.lineKey ?? line.identity.removalLabel ?? '' : `suite:${suiteId}`;
-}
-
-function CartCardRow({ canLocate, canRemove, line, marks, onLocate, onRemove, onShowSeat, slots, theme }: Readonly<{
-  canLocate: boolean;
-  canRemove: boolean;
-  line: SeatLayerTicketLine<SeatLayerPickerCartLine>;
-  marks: CartRemovalMarkCoordinator<SeatLayerPickerCartLine>;
-  onLocate: (seatId: string) => void;
-  onRemove: (line: SeatLayerTicketLine<SeatLayerPickerCartLine>) => void;
-  onShowSeat: (seatId: string) => void;
-  slots: SeatLayerPickerStyles;
-  theme: SeatLayerPickerThemeData;
-}>): React.ReactElement {
-  const scope = useSeatLayerPickerScope();
-  const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
-  // A whole suite is its own name, the page's words and the page's price; what
-  // the organizer said about one of its seats is not about the suite.
-  const suite = seatLayerPickerSuiteOf(scope.snapshot, line.item);
-  const total = suite === undefined ? line.total : suite.price;
-  const currency = suite === undefined ? line.currency : suite.currency;
-  const amount = total === null || !currency ? '' : scope.formatMoney(total, currency);
-  const translate: typeof scope.strings.translate = (key, options) => scope.strings.translate(key, options);
-  const name = seatLayerCartCardName(line, suite, translate);
-  const facts = seatLayerCartFacts(line, suite, seatLayerPickerSeatSectionId(scope, { sectionLabel: line.section }), translate);
-  const number = facts.find((fact) => fact.value !== '' && fact.value === line.seatLabel)?.value;
-  // The type is read out only where it is not already the name of the card.
-  const typeIsName = suite !== undefined || line.categoryLabel.toLowerCase() === name.toLowerCase();
-  const category = scope.snapshot?.categories.find((item) => item.key === line.categoryKey);
-  const categoryColor = chartSeatLayerPickerColor(category?.color, theme.colors.accent);
-  // A line without its selected seat (a hold's line for a seat the buyer has
-  // since dropped) simply says no notes; the row model itself takes a seat.
-  const notes = seat === null || suite !== undefined ? emptySeatNotes : seatLayerPickerCartNotes(seat, scope.strings);
-  const together = soldWith(line).length;
-  const removing = marks.isRemoving(line.item);
-  const seatId = seat?.id;
-  const card = (
-    <SeatLayerCartCard
-      accessibilityLabel={seatLayerCartCardSpokenLabel({
-        amountText: amount,
-        ...(typeIsName ? {} : { categoryLabel: line.categoryLabel }),
-        identity: [name, ...facts.map(seatLayerCartFactText), suite?.placeText].filter(Boolean).join(seatLayerPickerFactSeparator),
-        notes,
-        ...(line.offer?.name ? { offerName: line.offer.name } : {}),
-      })}
-      amountText={amount}
-      categoryColor={categoryColor}
-      facts={facts}
-      held={line.held}
-      name={name}
-      notes={notes}
-      offer={line.offer}
-      onLocate={canLocate && suite === undefined && seatId && seat?.seatViewThumb ? () => onLocate(seatId) : undefined}
-      onPress={seatId ? () => onShowSeat(seatId) : undefined}
-      onRemove={canRemove ? () => onRemove(line) : undefined}
-      place={suite?.placeText ?? undefined}
-      position={facts.map(seatLayerCartFactText).join(seatLayerPickerFactSeparator)}
-      removeLabel={together > 1 ? translate('removeSeats', { count: together }) : suite === undefined
-        ? [translate('removeSeat'), name, number].filter(Boolean).join(' ')
-        : `${suite.removeText || scope.strings.translate('removeSeat')} ${suite.name}`}
-      removing={removing}
-      locateLabel={scope.strings.translate('viewFromHere')}
-      slots={{
-        cartCardActionButton: slots.cartCardActionButton,
-        cartCardActionButtonText: slots.cartCardActionButtonText,
-        cartCardContainer: slots.cartCardContainer,
-        cartCardText: slots.cartCardText,
-      }}
-      theme={theme}
-    />
-  );
-  // A held card is never swiped: those seats belong to a hold the host owns,
-  // and the card says so with a lock.
-  return (
-    <SeatLayerCartSwipeToRemove
-      enabled={canRemove && !line.held && !removing}
-      onRemove={() => onRemove(line)}
-      plateColor={theme.colors.error}
-      plateInk={theme.colors.onAccent}
-      radius={seatLayerPickerTokens.size.cartCardRadius}
-    >{card}</SeatLayerCartSwipeToRemove>
-  );
 }

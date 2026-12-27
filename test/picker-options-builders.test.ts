@@ -106,6 +106,21 @@ describe('ready-made picker options and part builders', () => {
     expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false })).not.toHaveProperty('prepare3D');
   });
 
+  it('names the size a hall opens in 3D from, where it has 3D', () => {
+    expect(seatLayerPickerBridgeConfigFromOptions({ open3DFromSeats: 500 })).toMatchObject({ open3DFromSeats: 500 });
+    for (const options of [{}, { open3DFromSeats: 0 }, { open3DFromSeats: '500' }, { enable3D: false, open3DFromSeats: 500 }]) {
+      expect(seatLayerPickerBridgeConfigFromOptions(options)).not.toHaveProperty('open3DFromSeats');
+    }
+  });
+
+  it('leaves slow 3D only where the host asks for it, and has 3D', () => {
+    expect(seatLayerPickerBridgeConfigFromOptions({ leaveSlow3D: true })).toMatchObject({ leaveSlow3D: true });
+    expect(seatLayerPickerBridgeConfigFromOptions({})).not.toHaveProperty('leaveSlow3D');
+    expect(seatLayerPickerBridgeConfigFromOptions({ leaveSlow3D: 'yes' })).not.toHaveProperty('leaveSlow3D');
+    expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, leaveSlow3D: true }))
+      .not.toHaveProperty('leaveSlow3D');
+  });
+
   it('opens on the chart\'s own choice, and an app can say another', () => {
     expect(resolveSeatLayerPickerOptions({}).initialBuyerView).toBe('chart');
     expect(seatLayerPickerBridgeConfigFromOptions({}).initialBuyerView).toBe('chart');

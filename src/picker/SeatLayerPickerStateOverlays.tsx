@@ -8,6 +8,7 @@ import { isSeatLayerPickerSoldOut } from "./emptyState";
 import { seatLayerPickerColorAlpha } from "./colors";
 import { seatLayerPickerHoldOwnershipStore } from "./holdOwnership";
 import { useSeatLayerPickerScope } from "./SeatLayerPickerScope";
+import { seatLayerStandingTogether } from "./standingTickets";
 import { seatLayerPickerCheckoutCount, seatLayerSuitesOnce } from "./suites";
 import { sanitizeSeatLayerPickerStyle } from "./styles";
 import { seatLayerPickerTokens } from "./tokens.g";
@@ -142,7 +143,7 @@ export function SeatLayerPickerBookedOverlay(
         }`}
       </Text>
       <ScrollView contentContainerStyle={styles.pills}>
-        {seatLayerSuitesOnce(booked.lineItems).map((line) => (
+        {seatLayerStandingTogether(seatLayerSuitesOnce(booked.lineItems)).map((line) => (
           <View
             key={line.suiteId ?? line.lineKey}
             style={[styles.pill, {
@@ -157,7 +158,8 @@ export function SeatLayerPickerBookedOverlay(
                 fontFamily: theme.fontFamily,
               }]}
             >
-              {line.suite?.name ?? line.displayLabel ?? line.label}
+              {[line.suite?.name ?? line.displayLabel ?? line.label, line.objectType === "ga" && line.quantity > 1 ? `× ${line.quantity}` : ""]
+                .filter(Boolean).join(" ")}
             </Text>
           </View>
         ))}

@@ -3,6 +3,7 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { seatLayerPickerReadingOrderId, seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerAdaptiveStyles as styles } from './adaptiveStyles';
+import { projectSeatLayerCartSheet } from './cartSheetUi';
 import { SeatLayerPickerSalesClosedStatement } from './SeatLayerPickerAccessPanel';
 import { SeatLayerPickerWideLineNote } from './SeatLayerPickerLineNote';
 import { SeatLayerPickerOfferBanner } from './SeatLayerPickerOfferBanner';
@@ -10,6 +11,7 @@ import { seatLayerPickerAllFree } from './priceLines';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerSheetLayout } from './sheetLayout';
 import { SeatLayerPickerWideSummary } from './SeatLayerPickerWideSummary';
+import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
 import {
   SeatLayerBestSeatsBesideProvider, SeatLayerPickerWidePanelHeading, SeatLayerPickerWidePanelLoading,
 } from './widePanelParts';
@@ -46,7 +48,11 @@ export function SeatLayerPickerWidePanel(props: SeatLayerPickerWidePanelProps): 
   const large = fontScale > seatLayerPickerTypeScaleClamp('rail');
   // As far from the best-seats card as the tickets are from each other.
   const ticketsTop = seatLayerPickerSheetLayout(theme).cartCardGap;
-  const seats = props.tickets || Boolean(props.bestAvailable);
+  // While sales are closed an empty cart stays empty, and has no heading.
+  const lineSpeaks = useSeatLayerWaitingLineSpeaks(scope.controller);
+  const closed = scope.snapshot?.event.salesClosed === true && !lineSpeaks &&
+    projectSeatLayerCartSheet(scope.snapshot, null).totals.quantity === 0;
+  const seats = !closed && (props.tickets || Boolean(props.bestAvailable));
   const above = <>
     {scope.snapshot?.offer === undefined ? null : <View style={styles.wideOffer}><SeatLayerPickerOfferBanner /></View>}
     {props.legend ? <>

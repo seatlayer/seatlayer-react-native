@@ -82,6 +82,7 @@ export const seatLayerVisualFixtureScenarios = Object.freeze([
   'long-total',
   'securing',
   'secured',
+  'sales-not-open',
   'sales-closed',
   'sales-closed-held',
   'sold-out',
@@ -464,7 +465,10 @@ function fixtureSnapshot(
           ? 'المسرح الكبير'
         : 'SeatLayer venue',
       startsAtLabel: 'Sat 27 Aug 2027, 19:30',
-      salesClosed: scenario === 'sales-closed' || scenario === 'sales-closed-held',
+      salesClosed: scenario.startsWith('sales-'),
+      ...(scenario.startsWith('sales-')
+        ? { salesState: scenario === 'sales-not-open' ? 'testable' : 'paused', venueSelling: true }
+        : {}),
     }),
     branding: Object.freeze({
       attributionRequired: true,

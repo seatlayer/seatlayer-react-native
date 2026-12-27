@@ -96,7 +96,7 @@ function setup(options: {
           accessJumpFirstSection: english.accessJumpFirstSection,
           accessJumpNextSection: english.accessJumpNextSection,
         };
-        if (key === 'accessFreeCount') return `${o?.count} free`;
+        if (key === 'accessFreeCount') return `${o?.count} available`;
         if (key === 'accessibleStep') return `${o?.values?.index} of ${o?.values?.total}`;
         if (key === 'accessibleSections') return `${o?.values?.count} sections`;
         return table[key] ?? key;
@@ -180,7 +180,7 @@ describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
     const runtime = setup();
     const renderer = await openSheet();
     const jump = renderer.root.findByProps({
-      accessibilityLabel: `wheelchair, 12 free, ${english.accessJumpFirstSection}`,
+      accessibilityLabel: `wheelchair, 12 available, ${english.accessJumpFirstSection}`,
     });
     await act(async () => {
       jump.props.onPress();
@@ -197,7 +197,7 @@ describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
     setup({ tour: false });
     const renderer = await openSheet();
     expect(renderer.root.findAllByProps({
-      accessibilityLabel: `wheelchair, 12 free, ${english.accessJumpFirstSection}`,
+      accessibilityLabel: `wheelchair, 12 available, ${english.accessJumpFirstSection}`,
     })).toHaveLength(0);
   });
 

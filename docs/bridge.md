@@ -80,6 +80,13 @@ An event can sell a section as one: all of its seats go to one buyer.
   its hold when it has one. `picker.deselectObjects` gives back only a suite
   that is not held yet.
 
+### Several lines off the cart at once: `cart-lines-remove-v1`
+
+`picker.removeCartLine` takes `{ labels: ['…', '…'] }` as well as `{ label: '…' }`, and
+gives the tickets back as one change: a hold is made again once for what is left. The
+picker sends it for the standing tickets that share a line. To a page without the
+capability it sends the command once for each ticket.
+
 ### A suite without a price: `suite-ask-v1`
 
 An organizer can let buyers ask for a suite instead of selling it online. The page
@@ -203,6 +210,15 @@ the venue's own (`seatViewThumb`), the page draws the picture.
   its cart, its count and its total until the buyer has answered.
 - `seatId: null` answers for all of them: they stay. `picker.deselectObjects` with
   the pressed seat gives them all back.
+
+### The map behind the card of a table: `table-card-v1`
+
+- For a table that is sold to a party, the `count` of `picker.setSelectionFocus` is
+  its guests: the page marks as many of its chairs. The number the table is sold for
+  changes with `picker.setTableQuantity` only.
+- `picker.frameSeat` moves the map aside as well, until all of the table is in sight.
+- `screenSize: { w, h }` in `selection.seats[]` is what the table takes of the map
+  round its `screenPoint`, its chairs included.
 
 ### Seats that their holders sell on: `resale-together-v1`
 

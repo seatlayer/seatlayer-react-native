@@ -34,9 +34,6 @@ vi.mock('../src/picker/SeatLayerConfirmCard', () => ({ SeatLayerConfirmCard: 'co
 vi.mock('../src/picker/SeatLayerSuiteRequestCard', () => ({ SeatLayerSuiteRequestCard: 'suite-request' }));
 vi.mock('../src/picker/SpotlightGlass', () => ({ SpotlightGlass: 'spotlight' }));
 vi.mock('../src/picker/SeatLayerPickerSeatConfirmation', () => ({ SeatLayerPickerSeatConfirmation: 'wide-confirm' }));
-vi.mock('../src/picker/SeatLayerPickerPromptTransition', () => ({
-  SeatLayerPickerPromptTransition: (props: { prompt: React.ReactNode }) => React.createElement('prompt-transition', props, props.prompt),
-}));
 vi.mock('../src/picker/cardTransition', () => ({
   SeatLayerPickerCardTransition: (props: { card: React.ReactNode }) => React.createElement('card-transition', props, props.card),
 }));
@@ -410,16 +407,16 @@ describe('adaptive picker composition', () => {
     });
     state.scope = tableScope;
     let tree!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false, ...noSeatCard } })); });
     expect(tree.root.findAllByType('table-prompt' as any)).toHaveLength(1);
     expect(tree.root.findAllByType('ga-prompt' as any)).toHaveLength(0);
     const tableEpoch = tree.root.findByType('table-prompt' as any).props.candidate.epoch;
     tableSnapshot.revision = 4;
-    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
+    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false, ...noSeatCard } })); });
     expect(tree.root.findByType('table-prompt' as any).props.candidate.epoch).toBe(tableEpoch);
     const gaCandidate = Object.freeze({ areaId: 'ga', clickEpoch: 2 });
     state.scope = scope({ pendingSeat: { id: 'table-1' }, snapshot: tableSnapshot, controller: { ...tableScope.controller, getGACandidate: () => gaCandidate } });
-    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
+    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false, ...noSeatCard } })); });
     expect(tree.root.findAllByType('ga-prompt' as any)).toHaveLength(1);
     expect(tree.root.findAllByType('table-prompt' as any)).toHaveLength(0);
     expect(state.scope.controller.setInteractionEnabled).toHaveBeenCalledWith(false);
@@ -646,9 +643,11 @@ describe('adaptive picker composition', () => {
     expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(current.calls).not.toContainEqual({ type: 'setSheet', sheet: 'collapsed' });
     expect(tree.root.findByType('card-transition' as any).props.card).toBeNull();
-    expect(tree.root.findByType('prompt-transition' as any).props.prompt).toBeNull();
     await act(async () => { tree.unmount(); });
   });
+
+  // The seat card asks for the guests at a table; without it the table has its own card.
+  const noSeatCard = { chrome: { confirmCard: false } };
 
   function pendingTableScope(overrides: Record<string, unknown> = {}): any {
     const snapshot = { sessionId: 'runtime', revision: 2, hold: { active: false }, capabilities: [], categories: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' }, selection: [{ id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 }] };
@@ -660,12 +659,12 @@ describe('adaptive picker composition', () => {
     return scope({ pendingSeat: { id: 'table-3', label: 'T3' }, controller, snapshot, cancelPending: vi.fn(() => Promise.resolve(true)), ...overrides });
   }
 
-  it('answers the pending table from its prompt: Update keeps it, Remove and a dismissal take it back', async () => {
+  it('answers the pending table from its own card where there is no seat card: Update keeps it, Remove and a dismissal take it back', async () => {
     state.width = 320;
     const current = pendingTableScope();
     state.scope = current;
     let tree!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: noSeatCard })); });
     const prompt = () => tree.root.findByType('table-prompt' as any).props;
     expect(current.confirmPending).not.toHaveBeenCalled();
     await act(async () => { prompt().onConfirm({ decision: { kind: 'table' } }); });
@@ -684,12 +683,12 @@ describe('adaptive picker composition', () => {
     const open = pendingTableScope({ presentation: { prompt: { kind: 'tableDecision', context: {} }, sheet: 'collapsed' } });
     state.scope = open;
     let tree!: TestRenderer.ReactTestRenderer;
-    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+    await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: noSeatCard })); });
     expect(open.controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
     // Update has run and closed the lease; the snapshot still carries the
     // table as the unanswered seat until the prompt's answer lands.
     state.scope = { ...open, presentation: { prompt: null, sheet: 'collapsed' } };
-    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
+    await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: noSeatCard })); });
     await act(async () => { vi.runAllTimers(); });
     expect(open.controller.setInteractionEnabled).toHaveBeenLastCalledWith(true);
     expect(open.confirmPending).not.toHaveBeenCalled();
@@ -904,7 +903,7 @@ describe('adaptive picker composition', () => {
     expect(tree.root.findAllByType('floors' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('floor-selector' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('dock' as any)).toHaveLength(0);
-    expect(tree.root.findAllByType('prompt-transition' as any)).toHaveLength(0);
+    expect(tree.root.findAllByType('card-transition' as any)).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'seatlayer-chart-owner' }).props.pointerEvents).toBe('auto');
     expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(current.confirmPending).not.toHaveBeenCalled();
@@ -1453,7 +1452,7 @@ describe('a seat asked about inside the 3D venue', () => {
     const { tree } = await draw(width);
     await act(async () => { page.look('A-1'); });
     expect(all(tree, 'confirm')).toHaveLength(0);
-    for (const asks of ['card-transition', 'prompt-transition']) expect(all(tree, asks)).toHaveLength(0);
+    expect(all(tree, 'card-transition')).toHaveLength(0);
     expect(state.scope.confirmPending).not.toHaveBeenCalled();
     await act(async () => { page.look(undefined); });
     expect(all(tree, 'confirm')).toHaveLength(1);
@@ -1539,16 +1538,17 @@ describe('a seat asked about inside the 3D venue', () => {
     const table = { id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 };
     page.change({ pendingSeat: table, snapshot: { ...state.scope.snapshot, selection: [table] } });
     const { tree, again } = await draw(320);
-    expect(all(tree, 'table-prompt')).toHaveLength(1);
-    expect(all(tree, 'confirm')).toHaveLength(0);
-    // Such a prompt has its own ground, and there is no card beside which to tap.
-    expect(layer(tree)).toMatchObject({ card: null, onOutsidePress: undefined });
-    expect(all(tree, 'prompt-transition')[0]!.props.scrimColor).toBe('transparent');
+    // The seat card asks for the guests at a table.
+    expect(all(tree, 'table-prompt')).toHaveLength(0);
+    expect(all(tree, 'confirm')).toHaveLength(1);
+    expect(layer(tree).card).not.toBeNull();
     page.change({ pendingSeat: null });
     const click = { areaId: 'lawn', clickEpoch: 1 };
     page.controller.getGACandidate = () => click as never;
     await again();
     expect(all(tree, 'ga-prompt')).toHaveLength(1);
+    expect(all(tree, 'table-prompt')).toHaveLength(0);
+    expect(all(tree, 'card-transition')).toHaveLength(1);
     await act(async () => { tree.unmount(); });
   });
 });

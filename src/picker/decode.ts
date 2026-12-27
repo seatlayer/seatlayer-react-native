@@ -156,6 +156,14 @@ function decodeScreenPoint(
   return x === undefined || y === undefined ? undefined : freeze({ x, y });
 }
 
+/** `table-card-v1`: what a table takes of the map round its point. */
+function decodeScreenSize(value: unknown): Readonly<{ width: number; height: number }> | undefined {
+  const item = asObject(value);
+  const width = asFiniteNumber(item?.w);
+  const height = asFiniteNumber(item?.h);
+  return width === undefined || height === undefined || width <= 0 || height <= 0 ? undefined : freeze({ height, width });
+}
+
 /**
  * `seat-view-thumbnail-v1`. The only `kind` the contract defines is `'real'`;
  * anything else is a newer runtime saying something this host cannot honestly
@@ -207,12 +215,14 @@ function decodePickerSelectedSeat(
   if (seat === undefined) return undefined;
   const item = asObject(value);
   const screenPoint = decodeScreenPoint(item?.screenPoint);
+  const screenSize = decodeScreenSize(item?.screenSize);
   const seatViewThumb = decodeSeatViewThumb(item?.seatViewThumb);
   const sightlineMetres = asFiniteNumber(item?.sightlineMetres);
   const seatViewConfidence = decodeSeatConfidence(item?.seatViewConfidence);
   return freeze({
     ...seat,
     ...(screenPoint === undefined ? {} : { screenPoint }),
+    ...(screenSize === undefined ? {} : { screenSize }),
     ...(seatViewThumb === undefined ? {} : { seatViewThumb }),
     ...(sightlineMetres === undefined || sightlineMetres < 0
       ? {}
@@ -276,6 +286,7 @@ function decodeCartLine(value: unknown): SeatLayerPickerCartLine | undefined {
     ]),
     ...(suiteId === undefined ? {} : { suiteId }),
     ...(suite === undefined ? {} : { suite }),
+    ...(typeof item?.held === 'boolean' ? { held: item.held } : {}),
   });
 }
 
@@ -505,11 +516,12 @@ export function decodeSeatLayerPickerSnapshot(
       name: asString(event?.name) ?? key,
       mode: asString(event?.mode) ?? 'live',
       currency: asString(event?.currency) ?? 'USD',
-      ...optionalStrings(event, ['venue', 'timezone', 'locale', 'posterUrl', 'startsAtLabel']),
+      ...optionalStrings(event, ['venue', 'timezone', 'locale', 'posterUrl', 'startsAtLabel', 'salesState']),
       ...(asFiniteNumber(event?.startsAt) === undefined
         ? {}
         : { startsAt: asFiniteNumber(event?.startsAt) }),
       salesClosed: asBoolean(event?.salesClosed) ?? false,
+      ...(asBoolean(event?.venueSelling) === true ? { venueSelling: true } : {}),
     },
     branding: decodeSeatLayerPickerBranding(root?.branding),
     categories,

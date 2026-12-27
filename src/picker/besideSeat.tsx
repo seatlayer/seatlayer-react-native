@@ -21,13 +21,25 @@ const windowShare = 0.72;
 /** Laid-out sizes come back rounded, and a card as tall as its room still fits it. */
 const slack = 0.5;
 
+/** How far from the middle of a seat, or of a table that takes `table` of the map, its card stands. */
+function gaps(table: Extent | undefined): Readonly<{ x: number; y: number }> {
+  const least = size.confirmCardWideSeatGap;
+  const beyond = (length = 0) => Math.max(least, length / 2 + size.confirmCardTopInset);
+  return { x: beyond(table?.width), y: beyond(table?.height) };
+}
+
 /**
  * The most height a card beside the seat `at` may take, so that it fits over
  * or under it, or undefined where neither side has room worth scrolling in.
+ * At the side of a table the whole height of the map is free.
  */
-export function seatLayerPickerBesideSeatRoom(at: Point, map: Extent): number | undefined {
-  const room = Math.max(at.y, map.height - at.y) - size.confirmCardWideSeatGap - size.confirmCardTopInset;
-  return room < size.confirmCardWideMinHeight ? undefined : room;
+export function seatLayerPickerBesideSeatRoom(at: Point, map: Extent, table?: Extent): number | undefined {
+  const edge = size.confirmCardTopInset;
+  const gap = gaps(table);
+  if (table !== undefined && Math.max(at.x, map.width - at.x) - gap.x - edge >= size.confirmCardWideMaxWidth) return map.height - 2 * edge;
+  const room = Math.max(at.y, map.height - at.y) - gap.y - edge;
+  if (room >= size.confirmCardWideMinHeight) return room;
+  return table === undefined ? undefined : seatLayerPickerBesideSeatRoom(at, map);
 }
 
 /**
@@ -35,26 +47,34 @@ export function seatLayerPickerBesideSeatRoom(at: Point, map: Extent): number | 
  * where the map has no room above, or at the side of it with more room where
  * the card is too tall for both. The card never covers the seat; where no side
  * has the room, it stands in the middle of the map.
+ *
+ * `table` is what a table takes of the map round `at`: its card leaves the
+ * chairs free as well, where the map has the room for that.
  */
-export function seatLayerPickerBesideSeat({ at, card, map }: Readonly<{ at: Point; card: Extent; map: Extent }>): Readonly<{ left: number; top: number }> {
-  const gap = size.confirmCardWideSeatGap;
+export function seatLayerPickerBesideSeat({ at, card, map, table }: Readonly<{
+  at: Point; card: Extent; map: Extent; table?: Extent;
+}>): Readonly<{ left: number; top: number }> {
+  const gap = gaps(table);
   const edge = size.confirmCardTopInset;
   const left = Math.max(edge, Math.min(at.x - card.width / 2, map.width - edge - card.width));
-  const above = at.y - gap - card.height;
+  const above = at.y - gap.y - card.height;
   if (above >= edge - slack) return { left, top: Math.max(edge, above) };
-  const below = at.y + gap;
+  const below = at.y + gap.y;
   if (below + card.height <= map.height - edge + slack) return { left, top: below };
-  const side = at.x <= map.width / 2 ? at.x + gap : at.x - gap - card.width;
+  const side = at.x <= map.width / 2 ? at.x + gap.x : at.x - gap.x - card.width;
   if (side >= edge && side + card.width <= map.width - edge) {
     return { left: side, top: Math.max(edge, Math.min(at.y - card.height / 2, map.height - edge - card.height)) };
   }
+  if (table !== undefined) return seatLayerPickerBesideSeat({ at, card, map });
   return { left: (map.width - card.width) / 2, top: Math.max(0, (map.height - card.height) / 2) };
 }
 
 /** Places its child beside a seat, and follows the seat as the page reports it. */
-export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId }: Readonly<{
+export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId, table }: Readonly<{
   /** The seat's centre when the card opened, in the map's own pixels. */
   at: Point;
+  /** What a table takes of the map round that point. */
+  table?: Extent;
   children: React.ReactNode;
   focusPoints?: SeatLayerPickerFocusPoints;
   seatId?: string;
@@ -64,8 +84,8 @@ export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId }:
   const live = useSeatLayerPickerFocusPoint(focusPoints, seatId);
   const window = useWindowDimensions();
   const seat = live ?? at;
-  const place = map === undefined || card === undefined ? undefined : seatLayerPickerBesideSeat({ at: seat, card, map });
-  const free = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map);
+  const place = map === undefined || card === undefined ? undefined : seatLayerPickerBesideSeat({ at: seat, card, map, table });
+  const free = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map, table);
   const room = free === undefined ? undefined : Math.floor(Math.min(free, window.height * windowShare));
   return <View
     onLayout={(event) => setMap((current) => extent(event, current))}

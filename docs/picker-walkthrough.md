@@ -235,7 +235,7 @@ The designed full states are:
 | State | What the buyer sees |
 | --- | --- |
 | Sold out | An overlay saying so, over the map. |
-| Sales closed | A statement in the tray, and a pill in the header — not an error and not a toast. |
+| Sales closed | A statement in the tray, and a pill in the header — not an error and not a toast. A press on the map is given back, and only that says it in a message. |
 | Buyer session expired or unavailable, or sales paused | An access panel with its own retry, over a veiled picker. |
 | Hold lapsed | A counted sentence with an action, matching what the toast said. |
 | Seats already in checkout | `Your seats are already in checkout`, with `Release and change seats` — which gives the hold back so the seats go on sale again and the buyer picks afresh. The cart line keeps its `×` throughout. |

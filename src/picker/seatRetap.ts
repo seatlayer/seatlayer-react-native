@@ -112,6 +112,11 @@ export class SeatLayerPickerSeatRemovalStore {
     };
   };
 
+  /** Raises the question about a seat of the cart, as a press on it on the map does. */
+  ask = (seat: SelectedSeat): void => {
+    if (seatLayerPickerAcceptsSeatRetap(seat, this.policy())) this.publish(seat);
+  };
+
   /** Put the question away without answering it; the seat is left alone. */
   dismiss = (): void => {
     this.publish(null);
@@ -134,10 +139,7 @@ export class SeatLayerPickerSeatRemovalStore {
     // A controller that predates `seat.retap` simply never raises the
     // question; there is nothing here for the card to fall over on.
     if (typeof this.source?.subscribeSeatRetap !== 'function') return;
-    this.stopSource = this.source.subscribeSeatRetap((seat) => {
-      if (!seatLayerPickerAcceptsSeatRetap(seat, this.policy())) return;
-      this.publish(seat);
-    });
+    this.stopSource = this.source.subscribeSeatRetap(this.ask);
   }
 
   private stop(): void {

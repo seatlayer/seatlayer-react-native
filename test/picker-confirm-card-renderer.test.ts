@@ -307,11 +307,11 @@ describe('the same card asks whether to remove a seat', () => {
     expect(card.up).toBe(false);
   });
 
-  it('naming the party of a party table', async () => {
+  it('saying what the whole party of a table pays', async () => {
     const { card } = await asks(seatOf('seat-a', {
       objectType: 'table', bookingMode: 'variable', rowLabel: 'T3', seatNumber: undefined, minOccupancy: 2, maxOccupancy: 6, capacity: 6, quantity: 3,
     }));
-    expect(card.texts().slice(0, 4)).toEqual(['Orchestra · Gold · Guests 3', '$42 each', 'Table T3', '$126']);
+    expect(card.texts().slice(0, 4)).toEqual(['Orchestra · Gold', '$42 each', 'Table T3', '$126']);
   });
 
   it('and keeps the seat where the buyer closes it', async () => {

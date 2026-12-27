@@ -30,6 +30,8 @@ export function seatLayerPickerScreenSides(
  * right-to-left interface a text with room beside it stood on the far side.
  */
 export const seatLayerPickerLineStart: Readonly<{ textAlign: 'left' }> = { textAlign: 'left' };
+/** The end of the line, with the same swap. */
+export const seatLayerPickerLineEnd: Readonly<{ textAlign: 'right' }> = { textAlign: 'right' };
 
 /** Hebrew and Arabic script, and Arabic presentation forms. */
 const rightToLeft = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;

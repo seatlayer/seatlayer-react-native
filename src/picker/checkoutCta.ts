@@ -1,5 +1,6 @@
 import type { SeatLayerPickerStringResolver } from './locale';
 import type { SeatLayerPickerSnapshot } from './models';
+import { seatLayerClosedForThisBuyer, seatLayerSalesClosedWords } from './salesClosed';
 import { seatLayerWaitingLineSpeaks, type SeatLayerWaitingLine } from './waitingLine';
 
 /**
@@ -106,9 +107,12 @@ export function seatLayerCheckoutCtaState(
   }
 
   // 1. Nothing else is worth saying about an event that has stopped selling,
-  //    except to a buyer who still holds seats in it: they may pay for them.
+  //    except to a buyer who still holds seats in it: they may pay for them
+  //    until the event has ended.
   //    A sale the line's note speaks of has not opened yet, which is not closed.
-  if (snapshot?.event.salesClosed === true && !holdActive && !seatLayerWaitingLineSpeaks(line)) return reason(strings.translate('salesClosedCta'));
+  if (seatLayerClosedForThisBuyer(snapshot) && !seatLayerWaitingLineSpeaks(line)) {
+    return reason(seatLayerSalesClosedWords(snapshot, strings).button);
+  }
 
   // 2. A prompt the buyer has not answered.
   if (input.generalAdmissionPending === true) return reason(strings.translate('confirmYourTickets'));

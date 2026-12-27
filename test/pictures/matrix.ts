@@ -56,6 +56,7 @@ const scenarios: readonly SeatLayerVisualFixtureScenario[] = [
   'cart-dense',
   'held',
   'long-total',
+  'sales-not-open',
   'sales-closed',
   'best-seats',
   'venue-3d',
@@ -108,7 +109,9 @@ const main: Cell['scenario'][] = ['overview', 'confirmation', 'table-card', 'car
 /** The cells that are drawn and compared. */
 export const pictureCells: readonly Cell[] = [
   ...cells(pick('390'), [1], {
-    only: [...main, 'floors', 'seat-view', 'best-seats', 'error', 'action-error', 'general-admission', 'empty'],
+    only: [
+      ...main, 'floors', 'seat-view', 'best-seats', 'error', 'action-error', 'general-admission', 'empty', 'sales-not-open',
+    ],
   }),
   ...cells(pick('390'), [1], { mode: 'dark', only: main }),
   ...cells(pick('320'), [1], { only: main }),
@@ -132,6 +135,7 @@ export const pictureCells: readonly Cell[] = [
   ...cells([tablet], [1], { only: ['overview', 'cart-expanded'] }),
   ...cells([...pick('390'), tablet], [1], { only: ['offer'] }),
   ...cells([...pick('390'), tablet], [1], { mode: 'dark', only: ['offer'] }),
+  ...cells([tablet], [1], { only: ['sales-closed'] }),
   ...cells([...pick('390'), tablet], [1], { only: ['venue-places'] }),
   ...cells([...pick('390'), tablet], [1], { levels: true, only: ['venue-places'] }),
   ...cells(pick('390'), [1], { levels: true, mode: 'dark', rtl: true, only: ['venue-places'] }),

@@ -10,7 +10,7 @@ import {
 
 describe('runtime metadata', () => {
   it('keeps the hosted version and immutable page in lockstep', () => {
-    expect(seatLayerHostedWebVersion).toBe('1.7.18');
+    expect(seatLayerHostedWebVersion).toBe('1.7.19');
     expect(seatLayerMobilePageUrl).toBe(
       `https://cdn.seatlayer.io/seatlayer-js@${seatLayerHostedWebVersion}/mobile.html`,
     );
@@ -139,6 +139,8 @@ describe('SeatLayerController', () => {
     const transport = new RecordingTransport();
     const ready = controller.beginHandshake(transport, {
       event: 'fixture-event-private',
+      selectableObjects: ['A-1', 'A-2'],
+      unselectableAsUnavailable: true,
       numberOfPlacesToSelect: 2,
       selectionValidators: [{ type: 'consecutiveSeats' }],
       buyerAccessTokenProvider: async ({ reason }) => ({
@@ -168,6 +170,8 @@ describe('SeatLayerController', () => {
         config: {
           event: 'fixture-event-private',
           nativeAccessProvider: true,
+          selectableObjects: ['A-1', 'A-2'],
+          unselectableAsUnavailable: true,
           numberOfPlacesToSelect: 2,
           selectionValidators: [{ type: 'consecutiveSeats' }],
         },

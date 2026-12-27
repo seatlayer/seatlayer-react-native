@@ -95,6 +95,8 @@ export function applyPendingConfirmationSnapshot(
   state: PendingConfirmationState,
   snapshot: PickerSelectionSnapshotLike,
   policy: PendingConfirmationPolicy = enabledPendingConfirmationPolicy,
+  /** The pending seat has been answered, and the answer is still on its way: a newer seat waits. */
+  answering = false,
 ): PendingConfirmationState {
   const confirmationEnabled = policy.confirmationEnabled === true;
   if (state.sessionId === snapshot.sessionId && state.revision !== null) {
@@ -124,6 +126,11 @@ export function applyPendingConfirmationSnapshot(
     agreed: sessionChanged ? emptyCart : state.agreed,
   } as const;
   if (!confirmationEnabled) return settled({ ...next, pending: null });
+  if (answering && !sessionChanged && state.pending !== null) {
+    const key = selectionKey(state.pending);
+    const asked = key === null || answered.includes(key) ? undefined : selection.find((seat) => selectionKey(seat) === key);
+    if (asked !== undefined && (!holdActive || state.holdActive)) return settled({ ...next, pending: asked });
+  }
   if (!holdActive || (!sessionChanged && state.holdActive)) return withPending(next);
 
   // The seats a hold ARRIVES with were not asked about here (a session resumed

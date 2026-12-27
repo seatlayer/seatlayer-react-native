@@ -365,8 +365,12 @@ The customization layers have distinct ownership:
   ready, so that it opens at once; `options.prepare3D: false` waits for the press
   and saves a download of about 330 kB for buyers who never open it.
   A chart whose author chose "Opens in 3D" in the Designer opens in 3D. Set
-  `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app. Where
-  3D cannot be shown the map stays.
+  `options.initialBuyerView: 'map'` or `'venue3d'` to decide it in the app.
+  `options.open3DFromSeats: 500` opens a chart left on Automatic in 3D from 500
+  seats on; it needs a page that names `first-view-by-size-v1`. Where 3D cannot be
+  shown the map stays. `options.leaveSlow3D: true` takes a picker that
+  opened in 3D back to the map, with a message, on a device that draws 3D too
+  slowly; it needs a page that names `leave-slow-3d-v1`.
   With a map page that names `seat-list-v1` the buyer can choose from a list too:
   the sections, the rows of the one that is open, and a button for every free seat.
   It is a third part of `Map | 3D`; `setBuyerView('list')` opens it from a button of
@@ -487,6 +491,11 @@ await controller.markBooked({ holdId: handoff.holdId });
 
 It answers false, and changes nothing, for another hold or no hold.
 
+**Only some seats.** `selectableObjects: ['A-1', 'A-2']` in the configuration lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
+
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.
 
@@ -523,7 +532,7 @@ builders={{
 | `seatConfirmation` | without `confirmCard` | yes | The card that asks about a seat to add. |
 | `confirmCard` | yes | to remove a seat | The card that asks about a seat, to add or to remove. The wide layout asks about a seat to add with `seatConfirmation`. |
 | `generalAdmissionPrompt` | yes | yes | How many tickets for a standing area. |
-| `tablePrompt` | yes | yes | How many guests at a table. |
+| `tablePrompt` | yes | yes | How many guests at a table. The ready-made seat card asks it itself; this is for a card of your own, which ends with `scope.confirmPending()` or `scope.cancelPending()`. |
 | `suiteRequest` | yes | yes | The card of a suite sold on request. |
 | `cartSheet` | yes | no | A phone's whole cart, with the five parts below in it. The wide layout has a side panel, whose parts are replaced one by one. |
 | `cartList` or `selectionTray` | yes | yes | The tickets in the cart. |
@@ -610,7 +619,9 @@ lists, hold-lapse recovery, loading/error/empty states, venue 3D,
 panorama chrome, the card and the form of a suite sold on request
 (`SeatLayerSuiteRequestCard`), the waiting line's note (`SeatLayerPickerLineNote`)
 and the ticket offer that runs, or the next one (`SeatLayerPickerOfferBanner`).
-`SeatLayerCartSheet` already draws the last two. Custom ticket trays can reuse the exported
+`SeatLayerCartSheet` already draws the last two. `SeatLayerConfirmCard` also asks how
+many guests come to a table that is sold to a party of any size; where your layout asks
+that itself, give the card `asksForGuests={false}`. Custom ticket trays can reuse the exported
 `resolveSeatLayerTicketLines` helper instead of reimplementing the ticket-line
 rules: it turns cart items into lines with their section, row, seat, category,
 price and quantity.

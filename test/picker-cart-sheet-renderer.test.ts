@@ -18,6 +18,7 @@ vi.mock('react-native', () => ({
     },
     delay: () => ({ start: () => {}, stop: () => {} }),
     loop: () => ({ start: () => {}, stop: () => {} }),
+    parallel: () => ({ start: () => {}, stop: () => {} }),
     sequence: () => ({ start: () => {}, stop: () => {} }),
     spring: () => ({ start: () => {}, stop: () => {} }),
     timing: (...args: unknown[]) => { timings.push(args); return { start: () => {}, stop: () => { stopped.push(args); } }; },
@@ -489,7 +490,49 @@ describe('cart checkout renderer', () => {
       .toContain('$40');
   });
 
-  it('draws one card per seat and does not repeat the category on the line', async () => {
+  it('never draws a ticket again that was on its way out when the cart emptied, or when the event changed', async () => {
+    setup();
+    const line = (label: string) => ({ lineKey: label, label, objectId: label, quantity: 1, unitPrice: 20, currency: 'USD' });
+    /** How many cards there are in each frame. */
+    const frames: number[] = [];
+    let renderer: ReturnType<typeof create> | undefined;
+    const nodes = (test: (props: Record<string, any>) => boolean) =>
+      renderer?.root.findAll((node) => (node.type as unknown) === 'View' && test(node.props)) ?? [];
+    const cart = async (sessionId: string, ...labels: string[]) => {
+      const { revision } = scope.snapshot;
+      scope = { ...scope, snapshot: { ...scope.snapshot, cartLines: labels.map(line), revision: revision + 1, sessionId } };
+      frames.length = 0;
+      const drawn = () => nodes(({ testID }) => testID === 'seatlayer-cart-card' || testID === 'seatlayer-cart-card-removing').length;
+      const list = React.createElement(React.Profiler, { id: 'cart', onRender: () => { frames.push(drawn()); } }, React.createElement(SeatLayerCartList));
+      if (renderer === undefined) renderer = await render(list);
+      else await act(async () => { renderer!.update(list); });
+      return [...new Set(frames)];
+    };
+    await cart('s', 'A-1', 'B-1');
+    await act(async () => {
+      for (const place of nodes(({ collapsable }) => collapsable === false)) {
+        place.props.onLayout?.({ nativeEvent: { layout: { height: 52, width: 300 } } });
+      }
+    });
+    // The place of the first one is still closing.
+    expect(await cart('s', 'B-1')).toEqual([2]);
+    expect(await cart('s')).toEqual([0]);
+    expect(await cart('s', 'C-1')).toEqual([1]);
+    expect(await cart('s', 'C-1', 'D-1')).toEqual([2]);
+    expect(await cart('another', 'E-1')).toEqual([1]);
+  });
+
+  it('keeps a row and a table of the same number on cards of their own', async () => {
+    const runtime = setup();
+    runtime.snapshot.cartLines = ['seat', 'seat', 'table', 'table'].map((objectType, index) => ({
+      currency: 'USD', label: `H-${index}`, lineKey: `line-${index}`, objectId: `seat-${index}`, objectType,
+      quantity: 1, rowLabel: '5', seatNumber: String(index + 1), sectionLabel: 'Hall', unitPrice: 20,
+    }));
+    const renderer = await render(React.createElement(SeatLayerCartList));
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-row' })).toHaveLength(2);
+  });
+
+  it('draws the seats of one row on one card and does not repeat the category on a seat', async () => {
     const runtime = setup();
     runtime.snapshot.categories = [{ key: 'guest', label: 'Guest tables', color: '#D45C87' }];
     runtime.snapshot.cartLines = [1, 2, 3].map((number) => ({
@@ -499,7 +542,9 @@ describe('cart checkout renderer', () => {
       sectionLabel: 'Guest Tables', unitPrice: 20,
     }));
     const renderer = await render(React.createElement(SeatLayerCartList));
-    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-card' })).toHaveLength(3);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-row' })).toHaveLength(1);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-seat' })).toHaveLength(3);
+    expect(renderer.root.findAllByProps({ testID: 'seatlayer-cart-card' })).toHaveLength(0);
     // The type is not repeated where it is already the name of the card: on a
     // chart whose section and category read the same, hearing both is a
     // spoken stutter.

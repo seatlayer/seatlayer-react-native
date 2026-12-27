@@ -1,9 +1,11 @@
 import {
+  seatLayerCartLinesRemoveCapability,
   seatLayerSeatsTogetherCapability,
   seatLayerSetSelectionFocusCommand,
 } from '../bridge/protocol';
 import { SeatLayerError } from '../errors';
 import { SeatLayerPickerSeatStillController } from './controllerSeatStill';
+import type { SeatLayerPickerSnapshot } from './models';
 
 /** The seat a card asks about, and the free seats beside it (`seats-together-v1`). */
 export class SeatLayerPickerSeatsTogetherController extends SeatLayerPickerSeatStillController {
@@ -44,5 +46,19 @@ export class SeatLayerPickerSeatsTogetherController extends SeatLayerPickerSeatS
       seatId,
       ...(seatId === null || count === undefined || !this.supportsSeatsTogether ? {} : { count }),
     }).then(() => undefined);
+  }
+
+  /**
+   * Takes several lines off the cart, such as the standing tickets of one area.
+   * The server holds the rest again once for all of them; a page without
+   * `cart-lines-remove-v1` does it once for each line.
+   */
+  removeCartLines(labels: readonly string[]): Promise<SeatLayerPickerSnapshot | undefined> {
+    const [first = '', ...others] = labels;
+    if (others.length > 0 && labels.every((label) => label.trim()) &&
+      this.mapController.supportsPickerCapability(seatLayerCartLinesRemoveCapability)) {
+      return this.mutation('picker.removeCartLine', { labels: [...labels] });
+    }
+    return others.reduce((before, label) => before.then(() => this.removeCartLine(label)), this.removeCartLine(first));
   }
 }

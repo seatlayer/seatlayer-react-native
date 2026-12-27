@@ -37,8 +37,8 @@ const declared: Readonly<Record<string, number>> = Object.freeze({
   'SeatLayerHoldLapseNotice.tsx': 1,
   'actionError.tsx': 1,
   'status.tsx': 1,
-  // The answer to a press inside a prompt the buyer has open.
-  'SeatLayerPickerDecisionPrompts.tsx': 1,
+  // The answer to a press inside a question the buyer has open.
+  'placesCard.tsx': 1,
   // The count the stepper changes under the buyer's own finger.
   'SeatLayerBestSeatsForm.tsx': 1,
 });

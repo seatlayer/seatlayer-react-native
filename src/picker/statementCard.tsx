@@ -13,11 +13,9 @@ import { seatLayerPickerTokens } from './tokens.g';
  * A plain statement about the event, on a neutral text-tinted ground: a title
  * and the lines under it (§3.13.4). A text that is empty is left out.
  */
-export function SeatLayerPickerStatementCard({ centred = false, lines, style, testID, theme, title }: Readonly<{
+export function SeatLayerPickerStatementCard({ lines, style, testID, theme, title }: Readonly<{
   title: string;
   lines: readonly (string | undefined)[];
-  /** Whether the lines stand in the middle rather than under the title's start. */
-  centred?: boolean;
   theme: SeatLayerPickerThemeData;
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -38,7 +36,7 @@ export function SeatLayerPickerStatementCard({ centred = false, lines, style, te
         <Text
           accessibilityRole="header"
           maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
-          style={[styles.title, centred ? undefined : seatLayerPickerLineStart, { color: theme.colors.text, fontFamily: theme.fontFamily }]}
+          style={[styles.title, seatLayerPickerLineStart, { color: theme.colors.text, fontFamily: theme.fontFamily }]}
         >
           {title}
         </Text>
@@ -47,7 +45,7 @@ export function SeatLayerPickerStatementCard({ centred = false, lines, style, te
         <Text
           key={index}
           maxFontSizeMultiplier={seatLayerPickerStateScaleClamp}
-          style={[styles.body, centred ? styles.centred : seatLayerPickerLineStart, { color: theme.colors.mutedText, fontFamily: theme.fontFamily }]}
+          style={[styles.body, seatLayerPickerLineStart, { color: theme.colors.mutedText, fontFamily: theme.fontFamily }]}
         >
           {line}
         </Text>
@@ -60,5 +58,4 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
   statement: { padding: 14, gap: 6 },
   title: { fontSize: 15, fontWeight: '800' },
   body: { fontSize: 13.5, lineHeight: 19 },
-  centred: { textAlign: 'center' },
 }));

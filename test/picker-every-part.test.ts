@@ -14,6 +14,8 @@ vi.mock('react-native-webview', async () => (await import('./fixtures/wholePicke
 import type { SeatLayerPickerBuilders, SeatLayerPickerPartBuilder, SeatLayerPickerPartContext } from '../src/picker/builders';
 import { SeatLayerPickerAccessibilityFilters } from '../src/picker/accessibility';
 import { SeatLayerBestSeatsForm } from '../src/picker/SeatLayerBestSeatsForm';
+import { SeatLayerConfirmCard } from '../src/picker/SeatLayerConfirmCard';
+import { SeatLayerPickerSeatConfirmation } from '../src/picker/SeatLayerPickerSeatConfirmation';
 import { SeatLayerPickerHoldCountdown } from '../src/picker/SeatLayerPickerHoldCountdown';
 import { SeatLayerPickerBookedOverlay } from '../src/picker/SeatLayerPickerStateOverlays';
 import { wholePicker, wholePickerCatalog, wholePickerSeat as seat, wholePickerTicket as ticket } from './fixtures/wholePicker';
@@ -104,6 +106,7 @@ async function refused(): Promise<void> {
 useWholePickerStage();
 
 const layouts = ['phone', 'wide'] as const;
+const seatCards = { phone: SeatLayerConfirmCard, wide: SeatLayerPickerSeatConfirmation };
 const cases = Object.entries(scenes).flatMap(([slot, scene]) =>
   layouts.flatMap((layout) => scene[layout] === undefined ? [] : [{ slot: slot as Slot, layout, scene: scene[layout]! }]));
 
@@ -154,9 +157,11 @@ describe('every part an app can replace', () => {
     }
     await again();
 
-    // Without a builder the part is there; the app's own stands in its place.
+    // Without a builder the part is there; the app's own stands in its place. The
+    // guests at a table are a question of the seat card, until an app has a card of
+    // its own for them.
     await open(layout, scene);
-    for (const type of drawn) expect(count(type)).toBeGreaterThan(0);
+    for (const type of slot === 'tablePrompt' ? [seatCards[layout]] : drawn) expect(count(type)).toBeGreaterThan(0);
     await again();
 
     const builder = vi.fn(() => own(slot));

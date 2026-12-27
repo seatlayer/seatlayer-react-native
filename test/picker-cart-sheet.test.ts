@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CartRemovalMarkCoordinator } from '../src/picker/cartRemovalUndoState';
-import { projectSeatLayerCartSheet } from '../src/picker/cartSheetUi';
+import { projectSeatLayerCartSheet, seatLayerCartUnheldCount } from '../src/picker/cartSheetUi';
 import type { SeatLayerPickerSnapshot } from '../src/picker/models';
 import { CartSheetMeasurementCoordinator } from '../src/picker/cartSheetState';
 
@@ -33,6 +33,21 @@ describe('cart sheet projections', () => {
     })) ), null);
     // ONE CARD PER TICKET: the run model, the fold and the `+N more` are gone.
     expect(result.lines).toHaveLength(6);
+  });
+
+  it('counts the tickets that the running hold does not keep', () => {
+    const lines = [
+      { held: true, label: 'A-1', quantity: 1 }, { held: false, label: 'A-2', quantity: 1 },
+      { held: false, label: 'Table-1', quantity: 4 }, { label: 'A-3', quantity: 1 },
+    ];
+    const held = snapshot(lines);
+    expect(seatLayerCartUnheldCount(held, held.cartLines)).toBe(5);
+    expect(seatLayerCartUnheldCount({ ...held, hold: { active: false } }, held.cartLines)).toBe(0);
+    expect(projectSeatLayerCartSheet(held, null).lines.map((line) => [line.held, line.unheld]))
+      .toEqual([[false, false], [false, true], [false, true], [false, false]]);
+    const handed = { ...held, hold: { active: true, owner: 'host' as const } };
+    expect(projectSeatLayerCartSheet(handed, null).lines.map((line) => [line.held, line.unheld]))
+      .toEqual([[true, false], [false, false], [false, false], [true, false]]);
   });
 });
 

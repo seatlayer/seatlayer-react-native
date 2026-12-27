@@ -62,6 +62,15 @@ export const seatLayerPickerUiGlyphs = Object.freeze({
         'M10 5.55a.95.95 0 1 0 0 1.9.95.95 0 0 0 0-1.9Z',
     ]),
   }),
+  // Beside the words about closed sales.
+  padlock: Object.freeze({
+    box: 24,
+    paths: Object.freeze([
+      'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z',
+      'M8 11V7.5a4 4 0 0 1 8 0V11',
+    ]),
+    stroke: 2.2,
+  }),
   // The two marks of a ticket offer, in the boxes the web picker draws them in.
   offer: Object.freeze({
     box: 24,

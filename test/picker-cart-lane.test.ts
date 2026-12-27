@@ -246,13 +246,12 @@ describe('§3.9 the collapsed sheet says what it holds', () => {
     expect(seatLayerCartSheetCeilings(800, 10_000, true).body).toBe(0);
   });
 
-  it('draws three whole cards and a sliver of the fourth behind the handle', () => {
-    // The cap is generated, never transcribed: the tray padding, three cards,
-    // the gap after each of them, and five points of the fourth showing.
+  it('stops in the fourth card, so the cut says that there is more', () => {
     const { cartPeekMaxHeight, cartCardMinHeight, cartCardGap, cartTrayPadTop } =
       seatLayerPickerTokens.size;
-    expect(cartPeekMaxHeight)
-      .toBe(cartTrayPadTop + (3 * cartCardMinHeight) + (3 * cartCardGap) + 5);
+    const endOf = (cards: number) => cartTrayPadTop + (cards * cartCardMinHeight) + ((cards - 1) * cartCardGap);
+    expect(cartPeekMaxHeight).toBeGreaterThan(endOf(3) + cartCardGap);
+    expect(cartPeekMaxHeight).toBeLessThan(endOf(4));
   });
 });
 

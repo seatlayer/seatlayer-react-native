@@ -34,6 +34,8 @@ export interface SeatLayerCartLineLike {
   readonly seatNumber?: string | null;
   /** The suite this line is one seat of, where the event sells it as one. */
   readonly suiteId?: string | null;
+  /** While a hold runs, whether the line is on it. */
+  readonly held?: boolean | null;
 }
 
 export interface SeatLayerSelectedSeatLike {
@@ -73,6 +75,7 @@ export interface SeatLayerTicketDisplay {
 }
 
 export interface ResolveSeatLayerTicketLineOptions {
+  /** Whether the hold that runs has been handed to the host. */
   readonly held?: boolean;
   readonly display?: SeatLayerTicketDisplay;
   readonly offer?: Readonly<SeatLayerPriceOffer> | null;
@@ -99,7 +102,13 @@ export interface SeatLayerTicketLine<T extends SeatLayerCartLineLike = SeatLayer
   readonly currency: string | null;
   readonly quantity: number;
   readonly total: number | null;
+  /** Whether the line is on a hold that has been handed to the host. */
   readonly held: boolean;
+  /**
+   * Whether the picker keeps other tickets of the cart and not this one: the
+   * buyer chose it after the hold. It has a dashed outline.
+   */
+  readonly unheld: boolean;
   /** The ticket offer that sets the price of the ticket; the card has its mark after the name. */
   readonly offer: Readonly<SeatLayerPriceOffer> | null;
 }
@@ -186,7 +195,10 @@ export function resolveSeatLayerTicketLine<T extends SeatLayerCartLineLike>(
     currency,
     quantity,
     total,
-    held: options.held === true,
+    held: options.held === true && item.held !== false,
+    // With a hold of the host's the lock says which lines are on it, and the
+    // others need no mark.
+    unheld: options.held !== true && item.held === false,
     offer: options.offer ?? null,
   };
 }

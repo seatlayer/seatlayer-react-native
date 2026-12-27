@@ -318,7 +318,7 @@ function AccessRowGlyph(props: Readonly<{
   return <SeatLayerPickerAccessIcon color={props.color} size={props.size} variant="iso" />;
 }
 
-/** The count column at its narrowest, right-aligned, wide enough for "999 free". */
+/** The count column at its narrowest, right-aligned, and wider where the words are longer. */
 const countColumn = 68;
 /** The ⓘ column. */
 const noteColumn = 36;

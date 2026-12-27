@@ -328,6 +328,15 @@ export function decodeGAArea(value: unknown): GAArea | undefined {
     ...(asString(object?.label) === undefined
       ? {}
       : { label: asString(object?.label) }),
+    ...(asString(object?.displayLabel) === undefined
+      ? {}
+      : { displayLabel: asString(object?.displayLabel) }),
+    ...(asString(object?.displayType) === undefined
+      ? {}
+      : { displayType: asString(object?.displayType) }),
+    ...(asString(object?.entrance) === undefined
+      ? {}
+      : { entrance: asString(object?.entrance) }),
     ...(asInteger(object?.capacity) === undefined
       ? {}
       : { capacity: asInteger(object?.capacity) }),

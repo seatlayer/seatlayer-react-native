@@ -43,6 +43,7 @@ import { seatLayerPickerBold, seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import { seatLayerPickerLineStart } from './drawnShape';
 import { SeatLayerPickerUiGlyph } from './uiGlyph';
+import { seatLayerSalesClosedWords } from './salesClosed';
 
 type HeaderSlots = Pick<
   SeatLayerPickerStyles,
@@ -486,27 +487,17 @@ export function SeatLayerPickerHeaderView(
             <View
               accessible
               testID="seatlayer-header-sales-closed-pill"
-              style={[styles.pill, {
+              style={[styles.pill, styles.closedPill, {
                 backgroundColor: seatLayerPickerColorAlpha(ground.foreground, .08),
               }]}
               accessibilityLabel={props.salesClosedLabel}
             >
-              <Text
-                accessible={false}
-                allowFontScaling={false}
-                style={[styles.pillText, {
-                  color: ground.foreground,
-                  fontFamily: theme.fontFamily,
-                  marginEnd: 4,
-                }]}
-              >
-                {"\u{1F512}"}
-              </Text>
+              <SeatLayerPickerUiGlyph color={ground.foreground} name="padlock" size={13} style={styles.padlock} />
               <Text
                 accessible={false}
                 allowFontScaling={false}
                 numberOfLines={1}
-                style={[styles.pillText, {
+                style={[styles.pillText, styles.closedText, {
                   color: ground.foreground,
                   fontFamily: theme.fontFamily,
                 }]}
@@ -623,7 +614,7 @@ export function SeatLayerPickerHeader(
       reportError={scope.reportError}
       reportInset={reportInset}
       salesClosed={scope.snapshot?.event.salesClosed === true && !lineSpeaks}
-      salesClosedLabel={scope.strings.translate("salesClosedPill")}
+      salesClosedLabel={seatLayerSalesClosedWords(scope.snapshot, scope.strings).pill}
       sessionId={scope.sessionId}
       theme={theme}
       themeStyles={scope.styles}
@@ -690,6 +681,10 @@ const styles = seatLayerPickerBoldStyles(StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 9,
   },
+  // The event's name keeps the other half; the cart says the words in full.
+  closedPill: { maxWidth: "50%" },
+  closedText: { flexShrink: 1 },
+  padlock: { marginEnd: 4 },
   dot: { width: 6, height: 6, borderRadius: 3, marginEnd: 5 },
   pillText: {
     fontSize: seatLayerPickerTokens.type.pill.size,

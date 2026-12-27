@@ -8,12 +8,14 @@ import {
   captureSeatLayerCartActionLease,
   isSeatLayerCartActionCurrent,
   projectSeatLayerCartSheet,
+  seatLayerCartUnheldCount,
 } from './cartSheetUi';
 import { seatLayerCheckoutCtaState, type SeatLayerCheckoutCtaState } from './checkoutCta';
 import { isSeatLayerPickerSoldOut } from './emptyState';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import type { SeatLayerPickerCheckoutHandoff } from './models';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
+import { seatLayerClosedForThisBuyer } from './salesClosed';
 import { useSeatLayerSheetFinder } from './sheetFinder';
 import {
   resolveSeatLayerPickerStyles,
@@ -62,7 +64,7 @@ function checkoutAllowed(scope: Scope): boolean {
   // Outside the buyer's turn the button is the line's.
   if (snapshot?.hold.active !== true && scope.controller.getLine?.()?.button) return false;
   return snapshot !== undefined && scope.isReady && !scope.readOnly && !scope.blocksCheckout &&
-    scope.pendingSeat === null && (!snapshot.event.salesClosed || snapshot.hold.active) &&
+    scope.pendingSeat === null && !seatLayerClosedForThisBuyer(snapshot) &&
     snapshot.selectionValidity?.isValid !== false &&
     projectSeatLayerCartSheet(snapshot, null).confirmed.items.length > 0 &&
     supportsSeatLayerPickerSurface(scope.controller, ['checkout-handoff-v1'], ['picker.continue']);
@@ -156,8 +158,6 @@ export function useSeatLayerCheckoutCta(
   const line = useSeatLayerWaitingLine();
   const joining = useSeatLayerWaitingLineJoining(scope.controller);
   const projection = projectSeatLayerCartSheet(scope.snapshot, scope.pendingSeat);
-  // No runtime field distinguishes a held line from a freshly picked one, so
-  // `Secure more` stays unreachable until one does — exactly as in Flutter.
   return seatLayerCheckoutCtaState({
     canCheckout: checkoutAllowed(scope),
     canJoinLine: scope.isReady && !scope.readOnly && !joining && scope.controller.supportsJoinLine,
@@ -166,7 +166,7 @@ export function useSeatLayerCheckoutCta(
     handoffInFlight,
     label: scope.strings.translate('holdAndCheckout'),
     line,
-    pendingCount: 0,
+    pendingCount: seatLayerCartUnheldCount(scope.snapshot, projection.confirmed.items),
     seatCardOpen: scope.pendingSeat !== null,
     snapshot: scope.snapshot,
     strings: scope.strings,

@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from './json';
 export const seatLayerSdkVersion = '0.11.0';
-export const seatLayerHostedWebVersion = '1.7.18';
+export const seatLayerHostedWebVersion = '1.7.19';
 /** @deprecated Production uses the hosted runtime; use seatLayerHostedWebVersion. */
 export const seatLayerBundledWebVersion = seatLayerHostedWebVersion;
 export const seatLayerMobileOrigin = 'https://cdn.seatlayer.io';
@@ -25,6 +25,12 @@ export interface SeatLayerConfiguration {
   maxSelection?: number;
   selectedObjects?: string[];
   selectableObjects?: string[] | null;
+  /**
+   * Whether the free seats left out of `selectableObjects` show as unavailable.
+   * They look free otherwise, and a press on one does nothing. Default false.
+   * Needs a page that names `unselectable-unavailable-v1`.
+   */
+  unselectableAsUnavailable?: boolean;
   numberOfPlacesToSelect?: number;
   selectionValidators?: SelectionValidator[];
   /** BCP 47 UI locale. Built-in bundles currently include en, es, de and fr. */
@@ -304,6 +310,11 @@ export interface BestAvailableResult extends HoldResult {
 export interface GAArea {
   id: string;
   label?: string;
+  /** What the buyer reads: the area's own name and kind, where the organizer gave them. */
+  displayLabel?: string;
+  displayType?: string;
+  /** The way in to the area ("Door 4"), or to its section. */
+  entrance?: string;
   capacity?: number;
   available?: number;
   categoryKey?: string;
