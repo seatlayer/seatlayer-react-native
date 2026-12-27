@@ -34,9 +34,11 @@ export interface SeatLayerPickerBlockedRegionLease {
  * A control that has left keeps its guard for this long. The runtime's guard is
  * the only thing standing between a departing control's last tap and the seat
  * underneath it, and a rect withdrawn on the same frame as the unmount loses
- * that race exactly as a pointer-down guard does.
+ * that race exactly as a pointer-down guard does. Such a tap was seen to arrive
+ * some 134 ms late. Much longer, and the next press of a buyer who closes a
+ * card and goes on at once is lost.
  */
-export const seatLayerPickerBlockedRegionLingerMs = 600;
+export const seatLayerPickerBlockedRegionLingerMs = 300;
 
 function finite(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;

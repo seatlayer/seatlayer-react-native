@@ -93,7 +93,7 @@ export interface SeatLayerPickerBlockedRegionBinding {
 
 /**
  * Measured every drawn frame the control lays out on, and again whenever the
- * caller asks. The rectangle lingers 600 ms after the control leaves.
+ * caller asks. The rectangle lingers 300 ms after the control leaves.
  */
 export function useSeatLayerPickerBlockedRegion(
   enabled = true,

@@ -132,7 +132,7 @@ describe('blocked-region registry', () => {
     expect(host.draw.pending()).toBe(1);
   });
 
-  it('keeps a departed control’s rectangle for 600 ms, then drops it', async () => {
+  it('keeps a departed control’s rectangle for 300 ms, then drops it', async () => {
     const host = registry();
     host.instance.setSurface(surface);
     const disc = host.instance.claim();
