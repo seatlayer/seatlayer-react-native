@@ -73,6 +73,9 @@
 
 **Fixed**
 
+- **A seat nobody has is "available" in English, never "free".** "Free" is the word for
+  a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
+  words after a hold has ended.
 - **The picker says why tickets can not be bought.** An event that has not opened
   yet reads "Sales haven't opened yet", one whose online sales are over "Online
   sales have closed" with the box office where it sells on, and a past one "This

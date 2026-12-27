@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: cfc5b66154712873afc47bc2a5fc20c31a30c935900d3a4a3e4e4ae6c49be924
+// Canonical token input SHA-256: a57752cbc9b1bcb6d4fbe6abcc9294bcfbf0fcf82c2a71f2e2925d944bab92bb
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = 'cfc5b66154712873afc47bc2a5fc20c31a30c935900d3a4a3e4e4ae6c49be924' as const;
+export const seatLayerPickerTokenSourceSha256 = 'a57752cbc9b1bcb6d4fbe6abcc9294bcfbf0fcf82c2a71f2e2925d944bab92bb' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -420,7 +420,7 @@ export const seatLayerPickerTokens = {
     "accessDesignatedAisle": "Aisle seat",
     "accessExpiredCopy": "Reload the seat map to continue. Seats already in your cart stay held until the timer ends.",
     "accessExpiredTitle": "Your seat session has expired",
-    "accessFreeCount": "{count} free",
+    "accessFreeCount": "{count} available",
     "accessHearing": "Hearing support",
     "accessJumpFirstSection": "Jump to the first section",
     "accessJumpNextSection": "Jump to the next section",
@@ -548,10 +548,10 @@ export const seatLayerPickerTokens = {
     "holdLapsedBody": "They were held for {n} minutes.",
     "holdLapsedBodyOne": "They were held for {count} minute.",
     "holdLapsedBodyOther": "They were held for {count} minutes.",
-    "holdLapsedSomeTakenOne": "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still free.",
-    "holdLapsedSomeTakenOther": "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still free.",
-    "holdLapsedStillFreeOne": "Your hold ended while you were away. That seat is still free.",
-    "holdLapsedStillFreeOther": "Your hold ended while you were away. Those seats are still free.",
+    "holdLapsedSomeTakenOne": "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still available.",
+    "holdLapsedSomeTakenOther": "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still available.",
+    "holdLapsedStillFreeOne": "Your hold ended while you were away. That seat is still available.",
+    "holdLapsedStillFreeOther": "Your hold ended while you were away. Those seats are still available.",
     "holdLapsedTitle": "Your seats were released",
     "holdMinutesLeftOne": "{count} minute left",
     "holdMinutesLeftOther": "{count} minutes left",

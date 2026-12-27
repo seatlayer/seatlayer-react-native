@@ -86,7 +86,7 @@ function setup(options: {
     },
     strings: {
       translate: (key: string, o?: { count?: number }) => {
-        if (key === 'accessFreeCount') return `${o?.count} free`;
+        if (key === 'accessFreeCount') return `${o?.count} available`;
         const table: Record<string, string> = {
           accessibility: english.accessibility,
           accessibilityTitle: english.accessibilityTitle,
