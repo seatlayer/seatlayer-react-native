@@ -79,14 +79,14 @@ describe('the seat over its card in 3D', () => {
     const page = { seatOverCard3D, supportsSeatOverCard3D: false };
     const controller = page as never;
     const gap = seatLayerPickerTokens.size.confirmCardSeatGap;
-    function Probe(props: { mapHeight: number; seatId: string | null; sheet: number }): null {
+    function Probe(props: { looking: boolean; mapHeight: number; seatId: string | null; sheet: number }): null {
       useSeatLayerPickerSeatOverCard3D({ controller, sessionId: 1, ...props });
       return null;
     }
     let renderer!: ReactTestRenderer;
-    const show = async (seatId: string | null, sheet: number, mapHeight = 600) => {
+    const show = async (seatId: string | null, sheet: number, mapHeight = 600, looking = false) => {
       await act(async () => {
-        const next = React.createElement(Probe, { mapHeight, seatId, sheet });
+        const next = React.createElement(Probe, { looking, mapHeight, seatId, sheet });
         if (renderer) renderer.update(next); else renderer = create(next);
       });
     };
@@ -106,8 +106,15 @@ describe('the seat over its card in 3D', () => {
     await show('A-1', 380);
     await frames(5);
     expect(seatOverCard3D).toHaveBeenLastCalledWith('A-1', 380 + gap);
+    // The view from the seat hears it too, and the venue again after it.
+    await show('A-1', 380, 600, true);
+    await frames(5);
+    expect(seatOverCard3D).toHaveBeenCalledTimes(3);
+    await show('A-1', 380);
+    await frames(5);
+    expect(seatOverCard3D).toHaveBeenCalledTimes(4);
     await show(null, 380);
     await frames(5);
-    expect(seatOverCard3D).toHaveBeenCalledTimes(2);
+    expect(seatOverCard3D).toHaveBeenCalledTimes(4);
   });
 });

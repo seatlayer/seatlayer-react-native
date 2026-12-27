@@ -674,6 +674,9 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
    * points; for a card of your own. A seat the buyer pressed there comes out
    * over the card, a seat in sight stays. Call it once the card has its height
    * and when that changes: the view goes to a seat once for its press.
+   *
+   * The view from a seat looks at the part over the card. Call it again when the
+   * buyer goes to that view or comes back, and with 0 once the card is gone.
    */
   seatOverCard3D(seatId: string, covered: number): Promise<void> {
     if (this.disposed) return Promise.reject(SeatLayerError.destroyed());

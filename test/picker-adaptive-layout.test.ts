@@ -1424,10 +1424,11 @@ describe('a seat asked about inside the 3D venue', () => {
     expect(first).toBeGreaterThan(0);
     page.show('venue3d', 'A-1');
     await again();
-    expect(await heard()).toBe(first);
+    const looking = await heard();
+    expect(looking).toBeGreaterThan(first);
     page.show('venue3d');
     await again();
-    expect(await heard()).toBe(first + 1);
+    expect(await heard()).toBeGreaterThan(looking);
     expect(page.controller.seatOverCard3D.mock.lastCall?.[0]).toBe('A-1');
     await act(async () => { tree.unmount(); });
     vi.useRealTimers();
