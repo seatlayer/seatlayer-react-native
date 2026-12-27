@@ -144,10 +144,10 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
   private readonly reloadListeners = new Set<() => void>();
   private reloadFlight: Promise<void> | undefined;
   private availabilityRefreshFlight: Promise<SeatLayerPickerLifecycleResult | undefined> | undefined;
+  /** Asks the page's hello: the page reports the load it drew just before it is ready. */
   private readonly chartLoads = new SeatLayerPickerChartLoadSubscriptions(
-    () => this.mapController.isReady &&
-      this.mapController.supportsPickerCapability('chart-load-trace-v1') &&
-      this.mapController.supportsPickerEvent('telemetry.chartLoad'),
+    () => this.mapController.bundleCapabilities.includes('chart-load-trace-v1') &&
+      this.mapController.bundleEvents.includes('telemetry.chartLoad'),
   );
   private readonly seatRetapListeners = new Set<SeatLayerPickerSeatRetapListener>();
   private readonly booked = new SeatLayerPickerBookedSale();

@@ -26,6 +26,8 @@ line to change: [moving from 0.x to 1.0](README.md#moving-from-0x-to-10).
 
 - **The checkout button keeps its colour while the map steps back.** It turned pale for
   the length of one Back press.
+- **`onChartLoad` is called.** The page reports the load it drew just before it says it
+  is ready, and the report was thrown away.
 - **The view from a seat in 3D looks at the part above the card.** What the buyer wants
   to see stood behind it.
 - **A press on a section shows no seat's name first.** The name of the seat under the
