@@ -101,14 +101,14 @@ export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId, t
   const most = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map, table);
   const room = most === undefined ? undefined : Math.floor(Math.min(most, window.height * windowShare));
   return <View
-    onLayout={(event) => setMap((current) => extent(event, current))}
+    onLayout={(event) => { const next = extent(event); setMap((current) => kept(next, current)); }}
     pointerEvents="box-none"
     // A seat's place is counted from the left in either reading direction.
     style={[StyleSheet.absoluteFill, seatLayerPickerDrawnShape]}
     testID="seatLayerBesideSeat"
   >
     <View
-      onLayout={(event) => setCard((current) => extent(event, current))}
+      onLayout={(event) => { const next = extent(event); setCard((current) => kept(next, current)); }}
       pointerEvents="box-none"
       style={[styles.card, {
         direction: I18nManager.isRTL ? 'rtl' : 'ltr',
@@ -134,11 +134,17 @@ export function useSeatLayerPickerBesideSeatRoom(): number | undefined {
   return useContext(BesideSeatRoomContext);
 }
 
-function extent(event: LayoutChangeEvent, current: Extent | undefined): Extent | undefined {
+/** Read while the event is heard: React takes an event back before a state is worked out from it. */
+function extent(event: LayoutChangeEvent): Extent {
   const { height, width } = event.nativeEvent.layout;
-  if (!(width > 0) || !(height > 0)) return current;
-  return current !== undefined && Math.abs(current.width - width) < .5 && Math.abs(current.height - height) < .5
-    ? current : Object.freeze({ height, width });
+  return { height, width };
+}
+
+/** The new extent, or the current one where it says nothing new. */
+function kept(next: Extent, current: Extent | undefined): Extent | undefined {
+  if (!(next.width > 0) || !(next.height > 0)) return current;
+  return current !== undefined && Math.abs(current.width - next.width) < .5 && Math.abs(current.height - next.height) < .5
+    ? current : next;
 }
 
 const styles = StyleSheet.create({ card: { position: 'absolute' } });

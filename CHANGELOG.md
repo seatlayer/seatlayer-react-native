@@ -76,6 +76,8 @@
 
 **Fixed**
 
+- **On a tablet a press on a seat could end the app.** The card beside the seat read its
+  size after React had taken the event back. In every version since 0.8.0.
 - **Under the total a table is "Table 7".** It said "7", which reads like a row or a
   seat. The cart named it right already.
 - **On a tablet a small hall can be zoomed out again.** `−` stayed off after `+` until a

@@ -71,6 +71,23 @@ describe('where the tablet’s seat card stands', () => {
       .toEqual({ left: 64, top: 30 });
   });
 
+  it('has read a size before React takes its event back', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(React.createElement(SeatLayerPickerBesideSeat, { at: { x: 400, y: 400 }, children: null }));
+    });
+    const outer = tree.root.findByProps({ testID: 'seatLayerBesideSeat' }).props;
+    const inner = tree.root.findByProps({ testID: 'seatLayerBesideSeatCard' }).props;
+    // Two in one go: the second is worked out later, in the render.
+    const events = [outer, outer, inner, inner].map((view, index) => {
+      const event: { nativeEvent: unknown } = { nativeEvent: { layout: index < 2 ? map : card } };
+      return { event, view };
+    });
+    await act(async () => { for (const { event, view } of events) { view.onLayout(event); event.nativeEvent = null; } });
+    const place = Object.assign({}, ...[tree.root.findByProps({ testID: 'seatLayerBesideSeatCard' }).props.style].flat(3));
+    expect(place).toMatchObject({ left: 214, opacity: 1 });
+  });
+
   it('follows the seat as the page reports it, and says where it is before it is drawn', async () => {
     const points = new SeatLayerPickerFocusPoints({ supportsPickerCapability: () => true });
     let told: boolean | undefined;
