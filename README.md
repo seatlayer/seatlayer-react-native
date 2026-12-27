@@ -880,6 +880,18 @@ venue map's files into its cache, so the picker opens without waiting for them. 
 hears nothing about the event or the buyer, and its web view is gone two seconds
 after the page has come.
 
+## What 1.x promises
+
+An app that builds with one 1.x version also builds with every later one. Public names stay, and a setting keeps its meaning. A name that gets a better one is marked as deprecated and works until 2.0.
+
+What can come in any update:
+
+- New values in lists of values, such as error codes, notices and busy states. Keep a default case where you handle them.
+- New settings. Pass settings by name, not by position.
+- Changes to how the ready-made picker looks and moves. Your own theme, styles and parts stay as you set them.
+
+Each version of the SDK loads one fixed version of the map page. That page changes only when you update the SDK.
+
 ## Commands
 
 `hold` · `resumeHold` · `extendHold` · `release` · `releaseLabels` ·
