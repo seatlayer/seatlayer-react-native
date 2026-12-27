@@ -13,11 +13,14 @@ export type SeatLayerPickerBusyAction =
   | 'walkingBack'
   | 'removingCartLine';
 
-/** Whether an in-flight action stands in the way of checkout. */
+/**
+ * Whether an in-flight action stands in the way of checkout. A step back of the
+ * camera changes nothing in the cart, and leaves its button as it is.
+ */
 export function seatLayerPickerBusyBlocksCheckout(
   action: SeatLayerPickerBusyAction | null,
 ): boolean {
-  return action !== null && action !== 'removingCartLine';
+  return action === 'cancellingSeat';
 }
 
 export interface SeatLayerPickerBusyState {
