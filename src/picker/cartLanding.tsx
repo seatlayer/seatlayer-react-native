@@ -21,6 +21,7 @@ export interface SeatLayerCartLandingProviderProps extends PropsWithChildren {
   readonly landing: boolean;
 }
 
+/** @deprecated Internal; goes away in 2.0. */
 export function SeatLayerCartLandingProvider(
   props: SeatLayerCartLandingProviderProps,
 ): React.ReactElement {
@@ -31,7 +32,11 @@ export function SeatLayerCartLandingProvider(
   );
 }
 
-/** `false` where no flight is running, and where no provider is mounted. */
+/**
+ * `false` where no flight is running, and where no provider is mounted.
+ *
+ * @deprecated Internal; goes away in 2.0.
+ */
 export function useSeatLayerCartLanding(): boolean {
   return useContext(SeatLayerCartLandingContext);
 }

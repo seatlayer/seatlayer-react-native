@@ -669,7 +669,7 @@ does not offer resolves with nothing rather than rejecting: a capability the
 runtime does not advertise is a feature this host does not offer, never a
 failure.
 
-`SeatLayerPickerBlockedRegionSurface`, `SeatLayerPickerBlockedRegion` and
+`SeatLayerPickerBlockedRegionSurface`, `SeatLayerPickerBlockedRegionView` and
 `useSeatLayerPickerBlockedRegionCover` measure and report those rectangles for
 you when you compose your own chrome, including the 600 ms a rectangle keeps
 guarding after its control has gone.

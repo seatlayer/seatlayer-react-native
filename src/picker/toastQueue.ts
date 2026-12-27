@@ -11,6 +11,7 @@ import { seatLayerPickerTokens } from './tokens.g';
 
 export type SeatLayerToastTone = 'neutral' | 'error' | 'warning' | 'success';
 
+/** @deprecated Internal; goes away in 2.0. */
 export const seatLayerToastDwellMs =
   seatLayerPickerTokens.motion.durationOutsideBudget.toastDwell;
 /** The card sits this far above the bottom edge, clear of the dock. */

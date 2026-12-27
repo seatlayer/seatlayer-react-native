@@ -174,7 +174,11 @@ export function SeatLayerPickerSalesClosedStatement(
   );
 }
 
-/** The event's own date line, in its own timezone where it reports one. */
+/**
+ * The event's own date line, in its own timezone where it reports one.
+ *
+ * @deprecated Internal; goes away in 2.0.
+ */
 export function seatLayerPickerEventDateLine(
   snapshot: Parameters<typeof seatLayerPickerAccessPanel>[0],
   locale?: string | null,

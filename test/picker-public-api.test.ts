@@ -116,4 +116,24 @@ describe('picker public API', () => {
       expect(source).not.toContain(path);
     }
   });
+
+  it('keeps the helpers of its own parts private', async () => {
+    const source = await readFile(publicIndex, 'utf8');
+    for (const name of [
+      'SeatLayerPickerBlockedRegionRegistry',
+      'SeatLayerPickerResolvedOptions',
+      'SeatLayerPickerSeatLift',
+      'projectCartTotals',
+      'reduceSeatLayerPickerReveal',
+      'resolveSeatLayerPickerOptions',
+      'seatLayerPickerBold',
+      'seatLayerPickerConfirmAddReduce',
+      'seatLayerPickerImmersiveGlass',
+      'seatLayerPickerSeatNotePalette',
+      'seatLayerPickerSpotlightVeil',
+      'seatLayerPickerToastRequest',
+    ]) {
+      expect(source).not.toMatch(new RegExp(`\\b${name}\\b`));
+    }
+  });
 });

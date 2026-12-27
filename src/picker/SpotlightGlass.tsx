@@ -255,7 +255,11 @@ export function seatLayerPickerSpotlightAnchor(
   return Object.freeze({ x: point.x, y: point.y + anchorDy });
 }
 
-/** The map's glass while one seat card is up. Never takes a pointer event. */
+/**
+ * The map's glass while one seat card is up. Never takes a pointer event.
+ *
+ * @deprecated Internal; goes away in 2.0.
+ */
 export function SpotlightGlass(props: SpotlightGlassProps): React.ReactElement | null {
   const platform = useSeatLayerPickerReducedTransparency();
   // The veil's layers reach the farthest corner of THIS surface, so the glass

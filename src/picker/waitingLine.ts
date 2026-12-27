@@ -100,6 +100,8 @@ export function decodeSeatLayerPickerNotice(value: unknown): SeatLayerPickerNoti
 /**
  * Whether the line has words on the button or in the note. The sale has then
  * not opened yet for this buyer, which is not the same as closed.
+ *
+ * @deprecated Internal; goes away in 2.0.
  */
 export function seatLayerWaitingLineSpeaks(line: SeatLayerWaitingLine | null | undefined): boolean {
   return line != null && (line.button !== null || line.note !== null);

@@ -158,6 +158,8 @@ export function seatLayerPickerRemovalSessionKey(scope: SeatLayerPickerScopeValu
 /**
  * Whether a remove card is up, for a reader that draws nothing itself — the
  * layout's spotlight glass and its map-gesture gate both turn on it.
+ *
+ * @deprecated Internal; goes away in 2.0.
  */
 export function useSeatLayerPickerSeatRemovalSeat(): SelectedSeat | null {
   const scope = useSeatLayerPickerScope();

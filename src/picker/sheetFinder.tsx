@@ -22,6 +22,7 @@ export interface SeatLayerSheetFinderProviderProps extends PropsWithChildren {
   readonly onFindBestSeats: (() => void) | undefined;
 }
 
+/** @deprecated Internal; goes away in 2.0. */
 export function SeatLayerSheetFinderProvider(
   props: SeatLayerSheetFinderProviderProps,
 ): React.ReactElement {
@@ -32,6 +33,7 @@ export function SeatLayerSheetFinderProvider(
   );
 }
 
+/** @deprecated Internal; goes away in 2.0. */
 export function useSeatLayerSheetFinder(): (() => void) | undefined {
   return useContext(SeatLayerSheetFinderContext);
 }
