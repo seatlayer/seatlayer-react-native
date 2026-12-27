@@ -117,7 +117,7 @@ describe('picker controller action matrix', () => {
       {
         command: 'picker.removeCartLine',
         payload: { label: 'A-1' },
-        run: () => picker.removeCartLine('A-1'),
+        run: () => picker.removeObject('A-1'),
       },
       {
         command: 'picker.setSeatTier',
@@ -172,7 +172,7 @@ describe('picker controller action matrix', () => {
       {
         command: 'picker.setLimitedViewFilter',
         payload: { on: true },
-        run: () => picker.setLimitedViewFilter(true),
+        run: () => picker.setLimitedViewHidden(true),
       },
       {
         command: 'picker.setAccessibilityFilter',
@@ -214,7 +214,7 @@ describe('picker controller action matrix', () => {
       {
         command: 'picker.setVenue3DNavigationMode',
         payload: { mode: 'orbit' },
-        run: () => picker.setVenue3DNavigationMode('orbit'),
+        run: () => picker.set3DNavigationMode('orbit'),
       },
       { command: 'picker.zoomIn', run: () => picker.zoomIn() },
       { command: 'picker.zoomOut', run: () => picker.zoomOut() },
@@ -227,7 +227,7 @@ describe('picker controller action matrix', () => {
       {
         command: 'picker.rejectHandoff',
         payload: { holdId: 'hold_1' },
-        run: () => picker.rejectHandoff('hold_1'),
+        run: () => picker.rejectCheckoutHandoff({ holdId: 'hold_1' }),
       },
       {
         command: 'picker.lifecycle',
@@ -254,7 +254,7 @@ describe('picker controller action matrix', () => {
       {
         command: 'picker.holdGA',
         payload: { areaId: 'ga-1', qty: 2, tierId: null, ttlMs: 300 },
-        run: () => picker.holdGA('ga-1', 2, { tierId: null, ttlMs: 300 }),
+        run: () => picker.setGeneralAdmissionQuantity('ga-1', 2, { tierId: null, ttlMs: 300 }),
       },
       {
         command: 'picker.resumeHold',
@@ -277,7 +277,7 @@ describe('picker controller action matrix', () => {
         command: 'picker.setInteractionEnabled',
         payload: { enabled: false },
         presentation: true,
-        run: () => picker.setInteractionEnabled(false),
+        run: () => picker.setMapInteractionEnabled(false),
       },
       {
         command: 'picker.setScreenReader',
@@ -351,8 +351,8 @@ describe('picker controller action matrix', () => {
 
   it.each([
     [
-      'removeCartLine',
-      (picker: SeatLayerPickerController) => picker.removeCartLine(' '),
+      'removeObject',
+      (picker: SeatLayerPickerController) => picker.removeObject(' '),
     ],
     [
       'setSeatTier seat',
@@ -414,17 +414,17 @@ describe('picker controller action matrix', () => {
       (picker: SeatLayerPickerController) => picker.openSeatView(' '),
     ],
     [
-      'setVenue3DNavigationMode',
+      'set3DNavigationMode',
       (picker: SeatLayerPickerController) =>
-        picker.setVenue3DNavigationMode(' '),
+        picker.set3DNavigationMode(' '),
     ],
     [
       'setTableQuantity',
       (picker: SeatLayerPickerController) => picker.setTableQuantity(' ', 1),
     ],
     [
-      'rejectHandoff',
-      (picker: SeatLayerPickerController) => picker.rejectHandoff(' '),
+      'rejectCheckoutHandoff',
+      (picker: SeatLayerPickerController) => picker.rejectCheckoutHandoff({ holdId: ' ' }),
     ],
     [
       'setLifecycle',
@@ -441,9 +441,9 @@ describe('picker controller action matrix', () => {
         picker.bestAvailable(1, { zoneId: ' ' }),
     ],
     [
-      'holdGA optional tier',
+      'setGeneralAdmissionQuantity optional tier',
       (picker: SeatLayerPickerController) =>
-        picker.holdGA('ga-1', 1, { tierId: ' ' }),
+        picker.setGeneralAdmissionQuantity('ga-1', 1, { tierId: ' ' }),
     ],
     [
       'resumeHold',
@@ -460,9 +460,9 @@ describe('picker controller action matrix', () => {
         picker.bestAvailable(1, { ttlMs: 0 }),
     ],
     [
-      'holdGA ttl',
+      'setGeneralAdmissionQuantity ttl',
       (picker: SeatLayerPickerController) =>
-        picker.holdGA('ga-1', 1, { ttlMs: 0 }),
+        picker.setGeneralAdmissionQuantity('ga-1', 1, { ttlMs: 0 }),
     ],
     [
       'extendHold ttl',

@@ -147,7 +147,7 @@ describe('a hold that leaves the map is no sale', () => {
 
   it('when the app rejects the checkout, as for a declined payment', async () => {
     const { booked, handoff, picker, transport } = await watched();
-    const flight = picker.rejectHandoff(handoff.holdId);
+    const flight = picker.rejectCheckoutHandoff(handoff);
     await flush();
     reply(picker, transport, { snapshot: snapshot(3, { active: false }) });
     await flight;

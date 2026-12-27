@@ -106,7 +106,7 @@ function useSeatLayerCheckoutFlight(
       const handoff = await before.controller.checkout();
       if (!before.isSessionActive() || !isSeatLayerCartActionCurrent(lease, scopeRef.current)) {
         if (canRejectHandoff(before.controller)) {
-          try { await before.controller.rejectHandoff(handoff.holdId); } catch { /* best effort */ }
+          try { await before.controller.rejectCheckoutHandoff(handoff); } catch { /* best effort */ }
         }
         return;
       }
@@ -118,7 +118,7 @@ function useSeatLayerCheckoutFlight(
         })));
       } catch (error) {
         if (canRejectHandoff(before.controller)) {
-          try { await before.controller.rejectHandoff(handoff.holdId); } catch { /* best effort */ }
+          try { await before.controller.rejectCheckoutHandoff(handoff); } catch { /* best effort */ }
         }
         throw error;
       }

@@ -51,8 +51,8 @@ function setup(input: Parameters<typeof suiteSnapshot>[0] = {}, pending = false)
   const answer = (name: string) => async (...args: unknown[]) => { sent.push([name, ...args]); };
   scope = {
     controller: {
-      getSnapshot: () => scope.snapshot, getCheckoutHandoff: () => undefined, removeCartLine: answer('removeCartLine'),
-      deselectObjects: answer('deselectObjects'), frameSeat: answer('frameSeat'), supportsFrameSeat: true,
+      getSnapshot: () => scope.snapshot, getCheckoutHandoff: () => undefined, removeObject: answer('removeObject'),
+      deselectObjects: answer('deselectObjects'), frameSeat: answer('frameSeat'), supportsSeatFraming: true,
       subscribeSeatRetap: (listener: (seat: unknown) => void) => { retap = listener; return () => { retap = undefined; }; },
       subscribeBooked: () => () => {}, getBookedHandoff: () => scope.booked,
       mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
@@ -182,7 +182,7 @@ describe('a whole suite on screen', () => {
     expect(flat(tree.root.findAll((node) => (node.type as unknown) === 'Pressable' && node.props.testID === 'seatLayerConfirmPrimary')[0]!).backgroundColor)
       .not.toBe(scope.resolvedTheme.colors.error);
     await act(async () => { button(tree, 'Remove suite').props.onPress(); });
-    expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['removeCartLine', 'D-3']]);
+    expect(sent.filter(([name]) => name !== 'frameSeat')).toEqual([['removeObject', 'D-3']]);
     expect(told.map(([action, removed]) => [action, removed?.slice().sort()])).toEqual([['confirm', suiteEntry.labels]]);
   });
 
@@ -202,12 +202,12 @@ describe('a whole suite on screen', () => {
   it('is removed with one command, and faded whole until it is gone', async () => {
     setup();
     let done!: () => void;
-    scope.controller.removeCartLine = (label: string) => { sent.push(['removeCartLine', label]); return new Promise<void>((resolve) => { done = resolve; }); };
+    scope.controller.removeObject = (label: string) => { sent.push(['removeObject', label]); return new Promise<void>((resolve) => { done = resolve; }); };
     const removed: string[] = [];
     const tree = draw(h(SeatLayerCartList, { onSeatRemoved: (line) => { removed.push(line.label); } }));
     const cross = () => button(tree, 'Remove suite Stalls D');
     await act(async () => { cross().props.onPress(); cross().props.onPress(); });
-    expect(sent).toEqual([['removeCartLine', 'D-1']]);
+    expect(sent).toEqual([['removeObject', 'D-1']]);
     expect(cross().props.disabled).toBe(true);
     await act(async () => { done(); });
     expect(sent).toHaveLength(1);

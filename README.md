@@ -656,12 +656,18 @@ venue-map ones. Reach it as `controller` from `useSeatLayerPicker()` inside a
 | `dismissBookedOverlay()` | Puts "You're all set" away, so the map is there again. `getBookedHandoff()` has no sale after it. |
 | `retry()` | Loads the map again in a new page. The scope's `retry()` is the same. |
 | `releaseHandoffAndChangeSeats()` | Gives a handed-off hold back so the seats go on sale again and the buyer picks afresh. Answers `false` where there is no handoff or the runtime does not offer the reject. |
+| `removeObject(label)` / `removeCartLines(labels)` | Takes one line off the cart, or several at once. |
+| `setGeneralAdmissionQuantity(areaId, quantity, { tierId })` | Holds so many tickets of a standing area. |
+| `setLimitedViewHidden(hidden)` | Leaves out the seats with a limited view, or shows them again. |
+| `set3DNavigationMode(mode)` | In the 3D venue, what one finger does: `'orbit'` or `'pan'`. |
+| `setMapInteractionEnabled(enabled)` | Lets the map take touches, or not. |
+| `rejectCheckoutHandoff(handoff)` | Gives the hold of one handoff back, such as when your order could not be made. |
 | `releasePickerOwnedHold()` | Releases a picker-owned hold after earlier queued mutations have settled. |
 | `refreshAvailability()` / `holdSelection({ ttlMs })` | Re-reads live availability; holds the current selection. |
 
 Each command is gated on what the loaded runtime advertises, and the matching
 getter says so before you call: `supportsSelectionFocus`,
-`supportsBlockedRegions`, `supportsFrameSeat`, `supportsAccessibilityFocus`,
+`supportsBlockedRegions`, `supportsSeatFraming`, `supportsAccessibilityFocus`,
 `supportsAccessibleSectionTour`, `supportsHandoffReject`,
 `supportsAvailabilityRefresh`, `supportsHoldSelection`, `supportsJoinLine`,
 `supportsSeatView`, `supportsSeatStill`. A command the runtime
@@ -673,6 +679,19 @@ failure.
 `useSeatLayerPickerBlockedRegionCover` measure and report those rectangles for
 you when you compose your own chrome, including the 600 ms a rectangle keeps
 guarding after its control has gone.
+
+Seven of these had another name before 1.0. The old names work until 2.0, and
+your editor strikes them through:
+
+| Before | Now |
+| --- | --- |
+| `removeCartLine(label)` | `removeObject(label)` |
+| `holdGA(areaId, qty, options)` | `setGeneralAdmissionQuantity(areaId, quantity, options)` |
+| `setLimitedViewFilter(on)` | `setLimitedViewHidden(hidden)` |
+| `setVenue3DNavigationMode(mode)` | `set3DNavigationMode(mode)` |
+| `setInteractionEnabled(enabled)` | `setMapInteractionEnabled(enabled)` |
+| `rejectHandoff(holdId)` | `rejectCheckoutHandoff(handoff)` |
+| `supportsFrameSeat` | `supportsSeatFraming` |
 
 ### Events with a waiting line
 

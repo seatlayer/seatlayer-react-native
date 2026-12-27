@@ -251,7 +251,7 @@ export function SeatLayerPickerAccessibilityFilters(
 
   const onToggle = useCallback((row: SeatLayerPickerAccessSheetRow): void => {
     if (row.key === "limited") {
-      commit(() => scope.controller.setLimitedViewFilter(!row.on));
+      commit(() => scope.controller.setLimitedViewHidden(!row.on));
       return;
     }
     if (row.key === "colorblind") {

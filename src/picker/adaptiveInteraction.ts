@@ -59,7 +59,7 @@ export function useSeatLayerPickerAdaptiveInteraction(
     if (applied && (applied.controller !== next.controller || applied.sessionId !== next.sessionId || applied.runtimeSessionId !== next.runtimeSessionId)) {
       appliedRef.current = undefined;
       if (applied.controller !== next.controller) {
-        void applied.controller.setInteractionEnabled(true).catch(() => undefined);
+        void applied.controller.setMapInteractionEnabled(true).catch(() => undefined);
       } else if (applied.runtimeSessionId === next.runtimeSessionId) {
         appliedRef.current = Object.freeze({ ...applied, sessionId: next.sessionId });
       }
@@ -81,7 +81,7 @@ export function useSeatLayerPickerAdaptiveInteraction(
       const applied = appliedRef.current;
       if (applied?.controller === controller && applied.sessionId === sessionId && applied.runtimeSessionId === runtimeSessionId && applied.enabled === enabled) return;
       appliedRef.current = Object.freeze({ controller, sessionId, runtimeSessionId, enabled });
-      void controller.setInteractionEnabled(enabled).catch(() => undefined);
+      void controller.setMapInteractionEnabled(enabled).catch(() => undefined);
     };
     if (blocked) {
       apply(false);
@@ -108,7 +108,7 @@ export function useSeatLayerPickerAdaptiveInteraction(
     const current = latestRef.current;
     if (applied && !applied.enabled && applied.controller === current.controller && applied.sessionId === current.sessionId && applied.runtimeSessionId === current.runtimeSessionId) {
       appliedRef.current = undefined;
-      void applied.controller.setInteractionEnabled(true).catch(() => undefined);
+      void applied.controller.setMapInteractionEnabled(true).catch(() => undefined);
     }
   }, []);
 }

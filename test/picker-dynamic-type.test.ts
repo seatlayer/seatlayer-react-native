@@ -69,7 +69,7 @@ function scope(): any {
   return {
     controller: {
       mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     },
     sessionId: 1, isReady: true, pendingSeat: null, readOnly: false,

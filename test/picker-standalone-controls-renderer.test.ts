@@ -42,7 +42,7 @@ function setup() {
     openSeatView: vi.fn(async () => undefined),
     setBuyerView: vi.fn(async () => undefined),
     setColorblindSafe: vi.fn(async () => undefined),
-    setVenue3DNavigationMode: vi.fn(async () => undefined),
+    set3DNavigationMode: vi.fn(async () => undefined),
     zoomIn: vi.fn(async () => undefined),
     zoomOut: vi.fn(async () => undefined),
     zoomToFit: vi.fn(async () => undefined),
@@ -226,7 +226,7 @@ describe('standalone picker controls', () => {
     scope = { ...scope, bridgeConfig: { touchNavigation3D: 'classic' } };
     await act(async () => { renderer.update(React.createElement(SeatLayerPicker3DNavigationModeButton, { style: {} })); });
     await act(async () => { renderer.root.findByProps({ accessibilityLabel: 'rotateVenue' }).props.onPress(); });
-    expect(runtime.commands.setVenue3DNavigationMode).toHaveBeenCalledWith('pan');
+    expect(runtime.commands.set3DNavigationMode).toHaveBeenCalledWith('pan');
 
     runtime.update({ capabilities: [], map: { buyerView: 'map' } });
     await act(async () => { renderer.update(React.createElement(SeatLayerPickerColorblindButton)); });

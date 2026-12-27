@@ -239,7 +239,7 @@ describe('0.80.3 command gating', () => {
     ]);
     expect(picker.supportsSelectionFocus).toBe(true);
     expect(picker.supportsBlockedRegions).toBe(true);
-    expect(picker.supportsFrameSeat).toBe(true);
+    expect(picker.supportsSeatFraming).toBe(true);
     expect(picker.supportsAccessibilityFocus).toBe(true);
     expect(picker.supportsAccessibleSectionTour).toBe(true);
 
@@ -307,7 +307,7 @@ describe('0.80.3 command gating', () => {
     const before = transport.frames.length;
     expect(picker.supportsSelectionFocus).toBe(false);
     expect(picker.supportsBlockedRegions).toBe(false);
-    expect(picker.supportsFrameSeat).toBe(false);
+    expect(picker.supportsSeatFraming).toBe(false);
     expect(picker.supportsAccessibilityFocus).toBe(false);
     expect(picker.supportsAccessibleSectionTour).toBe(false);
     await expect(picker.setSelectionFocus('s1')).resolves.toBeUndefined();

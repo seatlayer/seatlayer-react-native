@@ -88,7 +88,7 @@ function scope(overrides: Record<string, unknown> = {}): any {
   return {
     controller: {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     },
     sessionId: 1, snapshot: undefined, pendingSeat: null, isReady: true, error: undefined, readOnly: false,
@@ -227,7 +227,7 @@ describe('adaptive picker composition', () => {
     if (empty !== undefined) expect(tree.root.findAllByType('empty' as any)).toHaveLength(empty);
     expect(tree.root.findAllByType('cart-sheet' as any)).toHaveLength(cart);
     if (width === 920) expect(tree.root.findAllByType('checkout' as any)).toHaveLength(0);
-    expect(current.controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(current.controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     await act(async () => { tree.unmount(); });
   });
 
@@ -401,7 +401,7 @@ describe('adaptive picker composition', () => {
       pendingSeat: { id: 'table-1' }, snapshot: tableSnapshot,
       controller: {
         mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-        setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+        setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => tableSnapshot,
       },
     });
@@ -419,7 +419,7 @@ describe('adaptive picker composition', () => {
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false, ...noSeatCard } })); });
     expect(tree.root.findAllByType('ga-prompt' as any)).toHaveLength(1);
     expect(tree.root.findAllByType('table-prompt' as any)).toHaveLength(0);
-    expect(state.scope.controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(state.scope.controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     await act(async () => { tree.unmount(); });
   });
 
@@ -439,11 +439,11 @@ describe('adaptive picker composition', () => {
     // §3.4/§3.5: the chip sits under the scene's back pill, by the pill's own
     // height and the map anchor gap — not under a rail that is no longer there.
     expect(tree.root.findByType('test-badge' as any).parent?.props.style[1].top).toBe(66);
-    expect(first.controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(first.controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     state.scope = scope({ sessionId: 2 });
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
     await act(async () => { vi.runAllTimers(); });
-    expect(first.controller.setInteractionEnabled).toHaveBeenCalledWith(true);
+    expect(first.controller.setMapInteractionEnabled).toHaveBeenCalledWith(true);
     await act(async () => { tree.unmount(); });
     vi.useRealTimers();
   });
@@ -453,7 +453,7 @@ describe('adaptive picker composition', () => {
     let candidate: Readonly<{ areaId: string; clickEpoch: number }> | undefined;
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: (next: () => void) => { listener = next; return () => { listener = undefined; }; },
       getSnapshot: () => undefined,
     };
@@ -465,7 +465,7 @@ describe('adaptive picker composition', () => {
     candidate = Object.freeze({ areaId: 'standing', clickEpoch: 8 });
     await act(async () => { listener?.(); });
     expect(tree.root.findAllByType('ga-prompt' as any)).toHaveLength(1);
-    expect(controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     await act(async () => { tree.unmount(); });
   });
 
@@ -495,7 +495,7 @@ describe('adaptive picker composition', () => {
     state.width = 320;
     state.scope = scope({ controller: {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => gaCandidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => gaCandidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     } });
     const builders = { generalAdmissionPrompt: () => null };
@@ -511,7 +511,7 @@ describe('adaptive picker composition', () => {
     expect(tree.root.findAllByType('cart-sheet' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('best-seats' as any)).toHaveLength(0);
     expect(tree.root.findByType('haptics' as any).props.adapter).toBe(adapter);
-    expect(state.scope.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
+    expect(state.scope.controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(state.scope.confirmPending).not.toHaveBeenCalled();
     await act(async () => { tree.unmount(); });
   });
@@ -521,7 +521,7 @@ describe('adaptive picker composition', () => {
     state.scope = scope();
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(state.scope.controller.setInteractionEnabled).not.toHaveBeenCalled();
+    expect(state.scope.controller.setMapInteractionEnabled).not.toHaveBeenCalled();
     await act(async () => { tree.unmount(); });
   });
 
@@ -640,7 +640,7 @@ describe('adaptive picker composition', () => {
       builders: { confirmCard: () => null }, onCheckout: checkout, options: { panelInitiallyCollapsed: false },
     })); });
     expect(current.confirmPending).toHaveBeenCalledTimes(1);
-    expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
+    expect(current.controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(current.calls).not.toContainEqual({ type: 'setSheet', sheet: 'collapsed' });
     expect(tree.root.findByType('card-transition' as any).props.card).toBeNull();
     await act(async () => { tree.unmount(); });
@@ -653,7 +653,7 @@ describe('adaptive picker composition', () => {
     const snapshot = { sessionId: 'runtime', revision: 2, hold: { active: false }, capabilities: [], categories: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' }, selection: [{ id: 'table-3', label: 'T3', objectType: 'table', bookingMode: 'variable', minOccupancy: 2, maxOccupancy: 6 }] };
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => snapshot,
     };
     return scope({ pendingSeat: { id: 'table-3', label: 'T3' }, controller, snapshot, cancelPending: vi.fn(() => Promise.resolve(true)), ...overrides });
@@ -684,13 +684,13 @@ describe('adaptive picker composition', () => {
     state.scope = open;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: noSeatCard })); });
-    expect(open.controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
+    expect(open.controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(false);
     // Update has run and closed the lease; the snapshot still carries the
     // table as the unanswered seat until the prompt's answer lands.
     state.scope = { ...open, presentation: { prompt: null, sheet: 'collapsed' } };
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: noSeatCard })); });
     await act(async () => { vi.runAllTimers(); });
-    expect(open.controller.setInteractionEnabled).toHaveBeenLastCalledWith(true);
+    expect(open.controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(true);
     expect(open.confirmPending).not.toHaveBeenCalled();
     // Still mounted, so a dismissal can still reach it.
     expect(tree.root.findAllByType('table-prompt' as any)).toHaveLength(1);
@@ -702,7 +702,7 @@ describe('adaptive picker composition', () => {
     const snapshot = { sessionId: 'runtime', revision: 1, hold: { active: false }, capabilities: [], categories: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' }, selection: [{ id: 'table-1', label: 'Table 1', objectType: 'table', bookingMode: 'variable' }] };
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => snapshot,
     };
     const current = scope({
@@ -715,7 +715,7 @@ describe('adaptive picker composition', () => {
       builders: { tablePrompt: () => false }, onCheckout: checkout,
     })); });
     expect(current.confirmPending).toHaveBeenCalledTimes(1);
-    expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
+    expect(current.controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(false);
     await act(async () => { tree.unmount(); });
   });
 
@@ -750,16 +750,16 @@ describe('adaptive picker composition', () => {
     const candidate = Object.freeze({ areaId: 'ga', clickEpoch: 1 });
     const controller = {
       mapController: { isReady: false, supportsPickerCapability: () => ready, supportsPickerCommand: () => ready },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
     state.scope = scope({ controller });
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(controller.setInteractionEnabled).not.toHaveBeenCalled();
+    expect(controller.setMapInteractionEnabled).not.toHaveBeenCalled();
     ready = true; controller.mapController.isReady = true;
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     await act(async () => { tree.unmount(); });
   });
 
@@ -821,7 +821,7 @@ describe('adaptive picker composition', () => {
           supportsPickerCommand: () => false,
           supportsPickerEvent: () => false,
         },
-        setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+        setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
         getSeatView: () => seatView, subscribeSeatView: () => () => undefined,
       },
@@ -878,7 +878,7 @@ describe('adaptive picker composition', () => {
           supportsPickerCommand: () => true,
           supportsPickerEvent: (name: string) => name === 'seatView.changed',
         },
-        setInteractionEnabled: vi.fn(() => Promise.resolve()),
+        setMapInteractionEnabled: vi.fn(() => Promise.resolve()),
         getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined,
         getSnapshot: () => snapshot,
@@ -905,7 +905,7 @@ describe('adaptive picker composition', () => {
     expect(tree.root.findAllByType('dock' as any)).toHaveLength(0);
     expect(tree.root.findAllByType('card-transition' as any)).toHaveLength(0);
     expect(tree.root.findByProps({ testID: 'seatlayer-chart-owner' }).props.pointerEvents).toBe('auto');
-    expect(current.controller.setInteractionEnabled).not.toHaveBeenCalledWith(false);
+    expect(current.controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(false);
     expect(current.confirmPending).not.toHaveBeenCalled();
     await act(async () => { tree.unmount(); });
     state.accessibility = false;
@@ -918,7 +918,7 @@ describe('adaptive picker composition', () => {
     let notifyCandidate: (() => void) | undefined;
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
       subscribeGACandidate: (listener: () => void) => { notifyCandidate = listener; return () => { notifyCandidate = undefined; }; }, getSnapshot: () => undefined,
     };
     const current = scope({ controller, presentation: { prompt: null, sheet: 'collapsed' }, snapshot: { sessionId: 'one', categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' } } });
@@ -926,20 +926,20 @@ describe('adaptive picker composition', () => {
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
     expect(current.calls).toContainEqual({ type: 'setSheet', sheet: 'expanded' });
-    expect(controller.setInteractionEnabled).toHaveBeenCalledWith(false);
+    expect(controller.setMapInteractionEnabled).toHaveBeenCalledWith(false);
     const callsAfterOpen = current.calls.length;
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
     expect(current.calls).toHaveLength(callsAfterOpen);
     current.snapshot = { ...current.snapshot, sessionId: 'two' };
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
-    expect(controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
-    expect((controller.setInteractionEnabled as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[0])).toEqual([false, false]);
+    expect(controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(false);
+    expect((controller.setMapInteractionEnabled as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((call) => call[0])).toEqual([false, false]);
     activeCandidate = undefined;
     await act(async () => { notifyCandidate?.(); });
     current.snapshot = { ...current.snapshot, sessionId: 'three' };
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout, options: { panelInitiallyCollapsed: false } })); });
     await act(async () => { vi.runAllTimers(); });
-    expect(controller.setInteractionEnabled).not.toHaveBeenCalledWith(true);
+    expect(controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(true);
     await act(async () => { tree.unmount(); });
     vi.useRealTimers();
   });
@@ -990,33 +990,33 @@ describe('adaptive picker composition', () => {
     const candidate = Object.freeze({ areaId: 'ga', clickEpoch: 3 });
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
     state.scope = scope({ controller, snapshot: { sessionId: 'runtime', categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' } } });
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
+    expect(controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(false);
     await act(async () => { tree.unmount(); });
-    expect(controller.setInteractionEnabled).toHaveBeenLastCalledWith(true);
+    expect(controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(true);
   });
 
   it('transfers a blocked interaction lease across a scope-session replacement without an unlock flash', async () => {
     const candidate = Object.freeze({ areaId: 'ga', clickEpoch: 7 });
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
     const first = scope({ controller, sessionId: 1, snapshot: { sessionId: 'runtime', categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [], buyerView: 'map' } } });
     state.scope = first;
     let tree!: TestRenderer.ReactTestRenderer;
     await act(async () => { tree = TestRenderer.create(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
+    expect(controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(false);
     state.scope = scope({ controller, sessionId: 2, snapshot: first.snapshot });
     await act(async () => { tree.update(React.createElement(SeatLayerPickerAdaptiveLayout, { onCheckout: checkout })); });
-    expect(controller.setInteractionEnabled).toHaveBeenCalledTimes(1);
-    expect(controller.setInteractionEnabled).not.toHaveBeenCalledWith(true);
+    expect(controller.setMapInteractionEnabled).toHaveBeenCalledTimes(1);
+    expect(controller.setMapInteractionEnabled).not.toHaveBeenCalledWith(true);
     await act(async () => { tree.unmount(); });
   });
 
@@ -1042,7 +1042,7 @@ describe('adaptive picker composition', () => {
     state.scope = scope({
       controller: {
         mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: (name: string) => name !== 'picker.setFloor' },
-        setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+        setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
       },
       snapshot: { categories: [], capabilities: [], event: { mode: 'live' }, map: { floors: [{}, {}], buyerView: 'map' } },
@@ -1098,7 +1098,7 @@ describe('adaptive picker composition', () => {
     const candidate = Object.freeze({ areaId: 'standing', clickEpoch: 1 });
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => candidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
     state.accessibility = true;
@@ -1135,7 +1135,7 @@ describe('adaptive picker composition', () => {
     let activeCandidate: typeof candidate | undefined;
     const controller = {
       mapController: { isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => activeCandidate,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
     };
     const current = scope({ controller, isReady: false });
@@ -1252,7 +1252,7 @@ describe('adaptive picker composition', () => {
           supportsPickerCapability: (name: string) => name === 'native-chrome-contract-v1',
           supportsPickerCommand: () => false,
         },
-        setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+        setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
         subscribeGACandidate: () => () => undefined, getSnapshot: () => undefined,
       },
       snapshot: { categories: [], capabilities: ['venue3d'], event: { mode: 'live' }, map: { floors: [], buyerView: 'venue3d' } },
@@ -1344,11 +1344,11 @@ describe('a seat asked about inside the 3D venue', () => {
       mapController: {
         isReady: true, supportsPickerCapability: (name: string) => name !== 'seat-list-v1', supportsPickerCommand: () => true, supportsPickerEvent: () => true,
       },
-      setInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
+      setMapInteractionEnabled: vi.fn(() => Promise.resolve()), getGACandidate: () => undefined,
       subscribeGACandidate: () => () => undefined, getSnapshot: () => state.scope.snapshot,
       getSeatView: () => seatView, subscribeSeatView: (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); },
       subscribeSeatRetap: (listener: (value: unknown) => void) => { retaps.add(listener); return () => retaps.delete(listener); },
-      supportsFrameSeat: true, frameSeat: vi.fn((..._sent: unknown[]) => Promise.resolve({ dy: -80, gestures: 0 })),
+      supportsSeatFraming: true, frameSeat: vi.fn((..._sent: unknown[]) => Promise.resolve({ dy: -80, gestures: 0 })),
       seatOverCard3D: vi.fn((..._sent: unknown[]) => Promise.resolve()),
     };
     state.scope = scope({
@@ -1396,7 +1396,7 @@ describe('a seat asked about inside the 3D venue', () => {
     expect(all(tree, 'spotlight').some((node) => node.props.visible)).toBe(false);
     // The scene's own buttons make room; the page takes no taps under the card.
     expect(tree.root.findByType('venue' as any).props.cardAsking).toBe(true);
-    expect(page.controller.setInteractionEnabled).toHaveBeenLastCalledWith(false);
+    expect(page.controller.setMapInteractionEnabled).toHaveBeenLastCalledWith(false);
     expect(page.controller.frameSeat).not.toHaveBeenCalled();
     expect(state.scope.confirmPending).not.toHaveBeenCalled();
     // The card is read where the prompt is read, before the cart.

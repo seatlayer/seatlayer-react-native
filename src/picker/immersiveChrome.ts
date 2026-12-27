@@ -205,10 +205,10 @@ export async function dispatchSeatLayerVenue3DAction(
 
 /** Exact wire dispatch for the optional move/rotate camera control. */
 export async function dispatchSeatLayerVenue3DNavigationMode(
-  controller: Readonly<{ setVenue3DNavigationMode(mode: string): Promise<unknown> }>,
+  controller: Readonly<{ set3DNavigationMode(mode: string): Promise<unknown> }>,
   mode: string,
 ): Promise<void> {
-  await controller.setVenue3DNavigationMode(mode);
+  await controller.set3DNavigationMode(mode);
 }
 
 /** The target panorama uses the existing lazy seat-view command. */

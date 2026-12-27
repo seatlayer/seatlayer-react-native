@@ -45,7 +45,7 @@ export interface SeatLayerPickerGADecision {
   /** The runtime area value only; it is not the selection-capacity fallback. */
   readonly available: number;
   readonly quantity: number;
-  /** Undefined makes holdGA omit tierId exactly. */
+  /** Undefined makes setGeneralAdmissionQuantity omit tierId exactly. */
   readonly tierId: string | undefined;
 }
 export interface SeatLayerPickerTableDecision {
@@ -318,7 +318,7 @@ export class SeatLayerPickerDecisionCoordinator {
     const flight = Object.freeze({ generation: this.generation, candidate });
     this.flight = flight; this.set({ candidate, inFlight: true, error: undefined });
     try {
-      if (decision.kind === 'ga') await before.controller.holdGA(decision.area.id, decision.quantity, decision.tierId === undefined ? {} : { tierId: decision.tierId });
+      if (decision.kind === 'ga') await before.controller.setGeneralAdmissionQuantity(decision.area.id, decision.quantity, decision.tierId === undefined ? {} : { tierId: decision.tierId });
       else if (decision.kind === 'table') await before.controller.setTableQuantity(decision.seat.label, decision.quantity);
       else await before.controller.setSeatTier(decision.seat.id, decision.tierId);
       const after = live(this.scope());
@@ -353,7 +353,7 @@ export class SeatLayerPickerDecisionCoordinator {
     const flight = Object.freeze({ generation: this.generation, candidate });
     this.flight = flight; this.set({ candidate, inFlight: true, error: undefined });
     try {
-      if (operation) await operation(decision); else await before.controller.removeCartLine(decision.seat.label);
+      if (operation) await operation(decision); else await before.controller.removeObject(decision.seat.label);
       const after = live(this.scope());
       if (!this.owns(flight) || !current(after, candidate)) return undefined;
       this.set(initialSeatLayerPickerDecisionState);

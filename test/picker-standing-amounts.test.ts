@@ -94,7 +94,7 @@ const snapshot = (revision: number) => ({
 describe('a standing amount the page refuses', () => {
   const hold = async (reply: object) => {
     const { picker, transport } = await readyPicker();
-    const flight = picker.holdGA('ga', 2);
+    const flight = picker.setGeneralAdmissionQuantity('ga', 2);
     for (let index = 0; index < 8; index += 1) await Promise.resolve();
     const id = transport.frames[transport.frames.length - 1]?.id;
     picker.mapController.ingestRaw({ sl: 1, k: 'res', t: 'res', id, p: { ...reply, snapshot: snapshot(2) } });

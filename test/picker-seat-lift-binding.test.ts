@@ -25,7 +25,7 @@ describe('seat lift binding', () => {
 
   it('lifts the seat when nothing else draws again after the card opens', async () => {
     const frameSeat = vi.fn(async () => ({ dy: -120, gestures: 0 }));
-    const controller = { supportsFrameSeat: true, frameSeat } as never;
+    const controller = { supportsSeatFraming: true, frameSeat } as never;
     let renders = 0;
     function Probe(): null {
       renders += 1;
@@ -50,7 +50,7 @@ describe('seat lift binding', () => {
 
   it('stops asking for frames when the card band goes while the seat is kept', async () => {
     const frameSeat = vi.fn(async () => ({ dy: -120, gestures: 0 }));
-    const controller = { supportsFrameSeat: true, frameSeat } as never;
+    const controller = { supportsSeatFraming: true, frameSeat } as never;
     let renders = 0;
     function Probe({ sheet }: { sheet: number }): null {
       renders += 1;

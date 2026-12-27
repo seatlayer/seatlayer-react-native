@@ -467,7 +467,7 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
     if (handoff === undefined || !this.supportsHandoffReject) {
       return Promise.resolve(false);
     }
-    return this.rejectHandoff(handoff.holdId).then(() => {
+    return this.rejectCheckoutHandoff(handoff).then(() => {
       this.booked.released();
       return true;
     });
@@ -602,10 +602,13 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
       this.mapController.supportsPickerCommand(seatLayerSetBlockedRegionsCommand);
   }
 
-  get supportsFrameSeat(): boolean {
+  get supportsSeatFraming(): boolean {
     return this.mapController.isReady &&
       this.mapController.supportsPickerCommand(seatLayerFrameSeatCommand);
   }
+
+  /** @deprecated Use `supportsSeatFraming`. Works until 2.0. */
+  get supportsFrameSeat(): boolean { return this.supportsSeatFraming; }
 
   /** `accessibility-focus-v1` announces both camera commands. */
   get supportsAccessibilityFocus(): boolean {
@@ -653,7 +656,7 @@ export class SeatLayerPickerController extends SeatLayerPickerSeatsTogetherContr
     const error = validateNonEmpty('seatId', seatId) ?? validateOptions(options) ??
       frameSeatError(options);
     if (error) return Promise.reject(error);
-    if (!this.supportsFrameSeat) return Promise.resolve(undefined);
+    if (!this.supportsSeatFraming) return Promise.resolve(undefined);
     return this.serial(async () => decodeSeatLayerPickerFrameSeatResult(
       await this.command(seatLayerFrameSeatCommand, {
         seatId,

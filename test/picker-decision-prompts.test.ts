@@ -49,10 +49,10 @@ function controller(
       supportsPickerCommand: (value: string) => commands.includes(value),
       supportsPickerEvent: (value: string) => events.includes(value),
     },
-    holdGA: async () => undefined,
+    setGeneralAdmissionQuantity: async () => undefined,
     setTableQuantity: async () => undefined,
     setSeatTier: async () => undefined,
-    removeCartLine: async () => undefined,
+    removeObject: async () => undefined,
   } as unknown as SeatLayerPickerController;
 }
 function setGACandidate(controller: SeatLayerPickerController, clickEpoch: number, areaId = 'ga'): void {
@@ -112,9 +112,9 @@ describe('picker decision coordinator', () => {
 
   it('omits GA tierId, preserves explicit tier null, and lets a table operation replace SDK removal', async () => {
     const current = scope(); const calls: unknown[][] = [];
-    (current.controller.holdGA as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
+    (current.controller.setGeneralAdmissionQuantity as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
     (current.controller.setSeatTier as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
-    (current.controller.removeCartLine as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
+    (current.controller.removeObject as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
     const coordinator = new SeatLayerPickerDecisionCoordinator(() => current);
     coordinator.open(createSeatLayerPickerGACandidate(current, 1, 'ga')!);
     await coordinator.commit(2);
@@ -144,7 +144,7 @@ describe('picker decision coordinator', () => {
 
   it('does not send an old GA command after the typed store advances before press', async () => {
     const current = scope(); const calls: unknown[][] = [];
-    (current.controller.holdGA as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
+    (current.controller.setGeneralAdmissionQuantity as unknown as (...args: unknown[]) => Promise<void>) = async (...args) => { calls.push(args); };
     const candidate = createSeatLayerPickerGACandidate(current, 1, 'ga')!;
     const coordinator = new SeatLayerPickerDecisionCoordinator(() => current);
     expect(coordinator.open(candidate)).toBe(true);
@@ -155,7 +155,7 @@ describe('picker decision coordinator', () => {
 
   it('quarantines a late GA result when the typed click store advances during its flight', async () => {
     const current = scope(); let resolve!: () => void;
-    (current.controller.holdGA as unknown as () => Promise<void>) = () => new Promise<void>((done) => { resolve = done; });
+    (current.controller.setGeneralAdmissionQuantity as unknown as () => Promise<void>) = () => new Promise<void>((done) => { resolve = done; });
     const coordinator = new SeatLayerPickerDecisionCoordinator(() => current);
     expect(coordinator.open(createSeatLayerPickerGACandidate(current, 1, 'ga')!)).toBe(true);
     const flight = coordinator.commit(1);
@@ -208,7 +208,7 @@ describe('picker decision coordinator', () => {
     await expect(coordinator.removeTable(async () => { overridden += 1; })).resolves.toBe(false);
     expect(overridden).toBe(0);
     active = current; coordinator.reset(); coordinator.open(table);
-    (current.controller.holdGA as unknown as () => Promise<void>) = () => new Promise<void>((done) => { resolve = done; });
+    (current.controller.setGeneralAdmissionQuantity as unknown as () => Promise<void>) = () => new Promise<void>((done) => { resolve = done; });
     setGACandidate(current.controller, 2); const ga = createSeatLayerPickerGACandidate(current, 2, 'ga')!;
     coordinator.reset(); coordinator.open(ga);
     const flight = coordinator.commit(1);

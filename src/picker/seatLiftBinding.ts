@@ -43,7 +43,7 @@ export function useSeatLayerPickerSeatLiftBinding(
   input: SeatLayerPickerSeatLiftBindingInput,
 ): number {
   const { controller, sessionId } = input;
-  const pans = controller.supportsFrameSeat;
+  const pans = controller.supportsSeatFraming;
   const lift = useMemo(
     () => new SeatLayerPickerSeatLift({
       frameSeat: (seatId, options) => controller.frameSeat(seatId, options),

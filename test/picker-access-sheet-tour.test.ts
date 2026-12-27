@@ -56,7 +56,7 @@ function setup(options: {
     getSnapshot: () => snapshot,
     supportsAccessibleSectionTour: options.tour !== false,
     setAccessibilityFilter: async (keys: readonly string[]) => { calls.push(['filter', ...keys]); },
-    setLimitedViewFilter: async (on: boolean) => { calls.push(['limited', on]); },
+    setLimitedViewHidden: async (on: boolean) => { calls.push(['limited', on]); },
     setColorblindSafe: async (on: boolean) => { calls.push(['colorblind', on]); },
     focusNextAccessibleSection: async (types: readonly string[] | null) => {
       steps.push(types);

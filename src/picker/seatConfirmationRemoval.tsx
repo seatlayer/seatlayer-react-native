@@ -220,7 +220,7 @@ function RemovalSession({ card, dismiss, props, scope }: Readonly<{
       removingRef.current = true;
       setRemoving(true);
       // One line of a whole suite gives back all of it, and its hold with it.
-      void scope.controller.removeCartLine(seat.label)
+      void scope.controller.removeObject(seat.label)
         .then(() => { dismiss(); observe(); })
         .catch((error: unknown) => { try { scope.reportError(error); } catch { /* contained */ } })
         .finally(() => { removingRef.current = false; setRemoving(false); });

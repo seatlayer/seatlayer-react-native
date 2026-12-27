@@ -74,11 +74,11 @@ function scope(overrides: Record<string, unknown> = {}, controllerOverrides: Rec
   const retap: ((seat: unknown) => void)[] = [];
   const controller: any = {
     mapController: { isReady: true, supportsPickerCapability: () => true, supportsPickerCommand: () => true },
-    setInteractionEnabled: vi.fn(() => Promise.resolve()),
+    setMapInteractionEnabled: vi.fn(() => Promise.resolve()),
     getGACandidate: () => undefined, subscribeGACandidate: () => () => undefined,
     getSnapshot: () => undefined,
     subscribeSeatRetap: (listener: (seat: unknown) => void) => { retap.push(listener); return () => undefined; },
-    supportsFrameSeat: true,
+    supportsSeatFraming: true,
     frameSeat: vi.fn(() => Promise.resolve({ dy: 40, gestures: 3 })),
     ...controllerOverrides,
   };
@@ -160,7 +160,7 @@ describe('integrated picker composition', () => {
   it('reports the card band as an inset where the runtime cannot frame a seat', async () => {
     const current = scope(
       { pendingSeat: { id: 's-9', label: 'B 3' }, snapshot: liveSnapshot },
-      { supportsFrameSeat: false, frameSeat: vi.fn() },
+      { supportsSeatFraming: false, frameSeat: vi.fn() },
     );
     state.scope = current;
     const { tree } = await render(current);
