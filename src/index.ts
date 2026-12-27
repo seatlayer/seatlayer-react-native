@@ -3,7 +3,6 @@ export { SeatLayerError } from './errors';
 export { SeatLayerView, type SeatLayerViewProps } from './SeatLayerView';
 export { useSeatLayerController } from './useSeatLayerController';
 export {
-  seatLayerBundledWebVersion,
   seatLayerHostedWebVersion,
   seatLayerMobileOrigin,
   seatLayerMobilePageUrl,
@@ -688,10 +687,6 @@ export {
   SeatLayerPickerActionError,
   type SeatLayerPickerActionErrorProps,
 } from './picker/actionError';
-export {
-  SeatLayerPickerAttribution,
-  type SeatLayerPickerAttributionProps,
-} from './picker/attribution';
 export {
   SeatLayerPickerEmptyStatus,
   SeatLayerPickerEmptyView,

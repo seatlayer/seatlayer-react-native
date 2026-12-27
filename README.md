@@ -416,8 +416,7 @@ Behaviour options worth knowing:
   `false`. It composes with `chrome.holdPill`: the pill appears only where both
   are on.
 - `chrome.showDockBar` shows the section dock bar. It is off by default on every
-  width; set it to `true` to show it. The older `chrome.dock` name still works,
-  and `showDockBar` wins when both are set.
+  width; set it to `true` to show it.
 - `chrome.sectionNavigator` lists the venue's sections in the tablet's side
   panel. It is off by default. Your own `sectionNavigator` builder is drawn
   without it, and while a screen reader is on the list is always there.

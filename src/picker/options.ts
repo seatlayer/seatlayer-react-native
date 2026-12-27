@@ -63,22 +63,6 @@ export interface SeatLayerPickerChromeOptions {
    * mountable standalone as `SeatLayerDockBar`.
    */
   readonly showDockBar?: boolean | null;
-  /**
-   * @deprecated Use `showDockBar`. Retained as an alias so an existing host
-   * keeps compiling; it no longer resolves wide-on, because the bar is now off
-   * by default on every width. `showDockBar` wins when both are set.
-   */
-  readonly dock?: boolean | null;
-  /**
-   * Auto: off on the phone, on in the wide layout (§3.13.8). The phone gives
-   * the buyer ONE timer, the header's countdown; a card arriving over the map
-   * inside the last minute is a second decision at the worst moment.
-   *
-   * RESERVED. No prompt is drawn on any layout yet — the option is resolved
-   * and carried so a host that sets it does not have to change when the wide
-   * prompt lands, and so the phone's answer (never) is already written down.
-   */
-  readonly showExtendHoldPrompt?: boolean | null;
   readonly confirmCard?: boolean;
   readonly venue3D?: boolean;
   readonly seatViewChrome?: boolean;
@@ -216,9 +200,6 @@ export interface SeatLayerPickerResolvedChromeOptions {
   readonly accessibility: boolean;
   readonly cartSheet: boolean;
   readonly showDockBar: boolean;
-  /** @deprecated Reads `showDockBar`; both names resolve to the same answer. */
-  readonly dock: boolean;
-  readonly showExtendHoldPrompt: boolean;
   readonly confirmCard: boolean;
   readonly venue3D: boolean;
   readonly seatViewChrome: boolean;
@@ -306,13 +287,6 @@ function autoBoolean(value: unknown, phone: boolean): boolean {
 
 function booleanOrAuto(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
-}
-
-/** `showDockBar`, then the deprecated `dock` alias, then off. */
-function dockBar(input: unknown): boolean {
-  const preferred = ownData(input, 'showDockBar');
-  if (typeof preferred === 'boolean') return preferred;
-  return booleanOr(ownData(input, 'dock'), false);
 }
 
 function validDuration(value: unknown): number | undefined {
@@ -429,11 +403,8 @@ export function resolveSeatLayerPickerChromeOptions(
     map3D: booleanOr(ownData(input, 'map3D'), true),
     accessibility: booleanOr(ownData(input, 'accessibility'), true),
     cartSheet: booleanOr(ownData(input, 'cartSheet'), true),
-    // The bar is opt-in on every width now, so neither name is layout-aware.
-    // `showDockBar` wins; the deprecated `dock` still answers for an older host.
-    showDockBar: dockBar(input),
-    dock: dockBar(input),
-    showExtendHoldPrompt: autoBoolean(ownData(input, 'showExtendHoldPrompt'), phone),
+    // Off on every width until the host asks for it.
+    showDockBar: booleanOr(ownData(input, 'showDockBar'), false),
     confirmCard: booleanOr(ownData(input, 'confirmCard'), true),
     venue3D: booleanOr(ownData(input, 'venue3D'), true),
     seatViewChrome: booleanOr(ownData(input, 'seatViewChrome'), true),

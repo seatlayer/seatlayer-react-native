@@ -32,24 +32,17 @@ describe('ready-made picker options and part builders', () => {
     expect(phone.chrome).toEqual({
       header: true, priceLegend: true, floorSelector: true, floorStrip: false, mapControls: true,
       overview: false, zoom: true, colorblind: false, fit: true, map3D: true,
-      accessibility: true, cartSheet: true, showDockBar: false, dock: false, sectionNavigator: false, confirmCard: true,
-      showExtendHoldPrompt: false,
+      accessibility: true, cartSheet: true, showDockBar: false, sectionNavigator: false, confirmCard: true,
       venue3D: true, seatViewChrome: true, holdPill: true, systemBars: true,
     });
     expect(wide.resolvedLayout).toBe('wide');
-    // §3.6: the dock bar is now off by default on EVERY width, so unlike the
-    // extend prompt it does not come back on wide.
+    // §3.6: the dock bar is off by default on EVERY width.
     expect(wide.chrome).toMatchObject({
       header: true, overview: true, zoom: true, colorblind: true, floorStrip: true,
-      showDockBar: false, dock: false, showExtendHoldPrompt: true,
+      showDockBar: false,
     });
     expect(resolveSeatLayerPickerChromeOptions({ showDockBar: true }, 'phone'))
-      .toMatchObject({ showDockBar: true, dock: true });
-    // The deprecated alias still answers, and the new name wins over it.
-    expect(resolveSeatLayerPickerChromeOptions({ dock: true }, 'phone'))
-      .toMatchObject({ showDockBar: true, dock: true });
-    expect(resolveSeatLayerPickerChromeOptions({ showDockBar: false, dock: true }, 'wide'))
-      .toMatchObject({ showDockBar: false, dock: false });
+      .toMatchObject({ showDockBar: true });
     expect(resolveSeatLayerPickerChromeOptions({ overview: null, zoom: false }, 'phone'))
       .toMatchObject({ overview: false, zoom: false });
     // The list of sections in the side panel is only there for who asks.
