@@ -61,15 +61,17 @@ export function seatLayerPickerBesideSeat({ at, card, map, table }: Readonly<{
   at: Point; card: Extent; map: Extent; table?: Extent;
 }>): Readonly<{ left: number; top: number }> {
   return free(at, card, map, gaps(table)) ??
-    // A table that fills the map: the card comes nearer to its chairs, and then
+    // A table that fills the map: the card comes nearer to its chairs and to the
+    // map's edge, and then
     // only its middle is kept free.
-    (table === undefined ? undefined : free(at, card, map, gaps(table, near)) ?? free(at, card, map, gaps(undefined))) ??
+    (table === undefined ? undefined : free(at, card, map, gaps(table, near), near) ?? free(at, card, map, gaps(undefined))) ??
     { left: (map.width - card.width) / 2, top: Math.max(0, (map.height - card.height) / 2) };
 }
 
-/** The card's place that leaves `gap` round `at` free, or undefined where the map has none. */
-function free(at: Point, card: Extent, map: Extent, gap: Point): Readonly<{ left: number; top: number }> | undefined {
-  const edge = size.confirmCardTopInset;
+/** The card's place that leaves `gap` round `at` and `edge` at the map's own edges free, or undefined where the map has none. */
+function free(
+  at: Point, card: Extent, map: Extent, gap: Point, edge: number = size.confirmCardTopInset,
+): Readonly<{ left: number; top: number }> | undefined {
   const left = Math.max(edge, Math.min(at.x - card.width / 2, map.width - edge - card.width));
   const above = at.y - gap.y - card.height;
   if (above >= edge - slack) return { left, top: Math.max(edge, above) };
