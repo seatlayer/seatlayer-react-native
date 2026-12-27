@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
 
 import { createSeatLayerPickerStringResolver } from '../src/picker/locale';
+import { SeatLayerSelectionFlight } from '../src/picker/SeatLayerSelectionFlight';
 import { useSeatLayerPickerSelectionFlight } from '../src/picker/selectionFlight';
 import { planSeatLayerSelectionFlight } from '../src/picker/selectionFlightState';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
@@ -67,6 +68,7 @@ describe('the chip that flies to the cart', () => {
       heard,
       add: (...seats: Raw[]) => act(async () => { flight.from({ x: 195, y: 600 }); for (const seat of seats) flight.add(seat as never); }),
       addFromNowhere: (seat: Raw) => act(async () => { flight.add(seat as never); }),
+      calm: () => tree.root.findByType(SeatLayerSelectionFlight).props.moment.calm,
       chip, says: () => chip()?.findByType('Text' as never).props.children,
       ink: () => styleOf(chip()!.findByType('Text' as never)).color,
     };
@@ -82,6 +84,7 @@ describe('the chip that flies to the cart', () => {
     expect(flight.chip()).toBeUndefined();
     await tick(1);
     expect(flight.says()).toBe('D-3');
+    expect(flight.calm()).toBe(false);
     expect(styleOf(flight.chip()!).backgroundColor).toBe('rgba(245, 230, 99, 1)');
     expect(seatCardDouble.started.every(({ duration }) => duration === confirmFlight)).toBe(true);
     expect(flight.heard).toEqual(['press']);
@@ -106,6 +109,8 @@ describe('the chip that flies to the cart', () => {
     await flight.add(seatOf('seat-a'));
     await tick(pressSweep);
     expect(flight.chip()).toBeDefined();
+    // Past it is the end of the screen: no spring there.
+    expect(flight.calm()).toBe(true);
     const lost = await mount({ bottomInset: undefined, cartSpot: { current: null } });
     await lost.add(seatOf('seat-a'));
     await tick(pressSweep);

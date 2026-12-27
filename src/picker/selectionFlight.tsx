@@ -74,6 +74,7 @@ export function useSeatLayerPickerSelectionFlight({ advance, bottomInset, cartSp
         setMoment(Object.freeze({
           color: chartSeatLayerPickerColor(category?.color, resolvedTheme.colors.accent),
           fontFamily: resolvedTheme.fontFamily,
+          calm: now.bottomInset === undefined,
           id: ++count.current,
           label: seats.length > 1 ? strings.translate('ticketCount', { count: seats.length, values: { count: seats.length } })
             : seat.suite?.name ?? seat.displayLabel ?? seat.label,
