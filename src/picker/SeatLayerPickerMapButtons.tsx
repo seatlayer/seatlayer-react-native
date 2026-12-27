@@ -36,6 +36,8 @@ export interface SeatLayerPickerMapControlButtonProps {
 }
 
 export interface SeatLayerPickerViewModeControlProps extends Omit<SeatLayerPickerMapControlButtonProps, 'label'> {
+  /** False leaves the list out. Default true. */
+  readonly enableList?: boolean;
   readonly onLayout?: (width: number) => void;
 }
 
@@ -189,6 +191,7 @@ export function SeatLayerPickerViewModeControl(
   props: SeatLayerPickerViewModeControlProps,
 ): React.ReactElement | null {
   const scope = useSeatLayerPickerScope();
+  const enableList = props.enableList !== false;
   const requested = useRef<Readonly<{
     controller: SeatLayerPickerScopeValue['controller'];
     sessionId: number;
@@ -199,7 +202,7 @@ export function SeatLayerPickerViewModeControl(
     if (!request || request.controller !== scope.controller || request.sessionId !== scope.sessionId) return;
     const controller = scope.controller;
     const live = controller.getSnapshot();
-    const offered = seatLayerPickerViewsBesideTheMap(controller, live);
+    const offered = seatLayerPickerViewsBesideTheMap(controller, live, { enableList });
     if (!live || live.map.buyerView === request.view ||
       !(request.view === 'map' ? offered.venue3D || offered.list : request.view === 'list' ? offered.list : offered.venue3D)) return;
     await controller.setBuyerView(request.view);
@@ -208,7 +211,7 @@ export function SeatLayerPickerViewModeControl(
     () => resolveSeatLayerPickerStyles(scope.styles, props.slots),
     [props.slots, scope.styles],
   );
-  const views = seatLayerPickerViewsBesideTheMap(scope.controller, scope.snapshot);
+  const views = seatLayerPickerViewsBesideTheMap(scope.controller, scope.snapshot, { enableList });
   const buyerView = seatLayerPickerViewOf(scope.snapshot);
   if (buyerView === undefined || !views.venue3D && !views.list) return null;
   return <SeatLayerPickerViewModeControlView

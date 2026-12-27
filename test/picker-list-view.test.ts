@@ -56,6 +56,25 @@ describe('the switch between the views', () => {
     expect(views()).toHaveLength(3);
   });
 
+  it.each<Layout>(['phone', 'wide'])('has no list where the app takes it out (%s)', async (layout) => {
+    wholePicker.speaks = { capabilities: ['seat-list-v1'], commands: [view] };
+    await open(layout, { page: { features: { venue3d: true } }, options: { enableList: false } });
+    expect(views()).toEqual(['Flat 2D map', 'Interactive 3D venue view']);
+    // The app's own button still opens it, and the buyer finds the way back.
+    await stage.controller.setBuyerView('list');
+    expect(page().told(view)).toEqual([expect.objectContaining({ view: 'list' })]);
+    await shows({ map: { buyerView: 'list' } });
+    expect(upIs('Choose seats from a list')).toBe(true);
+    await press('Flat 2D map');
+    expect(page().told(view)[1]).toMatchObject({ view: 'map' });
+  });
+
+  it.each<Layout>(['phone', 'wide'])('is not there with neither the list nor 3D (%s)', async (layout) => {
+    wholePicker.speaks = { capabilities: ['seat-list-v1'], commands: [view] };
+    await open(layout, { page: { features: { venue3d: false } }, options: { enableList: false } });
+    expect(views()).toEqual([]);
+  });
+
   it('is not there on a page without either', async () => {
     await open('phone', { page: { features: {} } });
     expect([views(), stage.controller.supportsSeatList]).toEqual([[], false]);

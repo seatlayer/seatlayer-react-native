@@ -12,6 +12,7 @@ export interface SeatLayerPickerAdaptiveChromeEligibilityInput {
   readonly snapshot: SeatLayerPickerSnapshot | undefined;
   readonly seatView: SeatLayerSeatView | undefined;
   readonly enable3D: boolean;
+  readonly enableList: boolean;
   readonly enableSeatView: boolean;
   readonly map3D: boolean;
   readonly fit: boolean;
@@ -27,7 +28,9 @@ export function resolveSeatLayerPickerAdaptiveChromeEligibility(
   const buyerView = snapshot?.map.buyerView;
   const mapView = buyerView === 'map';
   const nativeChrome = supportsSeatLayerPickerSurface(controller, ['native-chrome-contract-v1'], []);
-  const views = seatLayerPickerViewsBesideTheMap(controller, snapshot, input.enable3D && input.map3D);
+  const views = seatLayerPickerViewsBesideTheMap(controller, snapshot, {
+    enable3D: input.enable3D && input.map3D, enableList: input.enableList,
+  });
   const canSwitchView = seatLayerPickerViewOf(snapshot) !== undefined && (views.venue3D || views.list);
   const canFit = mapView && input.fit &&
     supportsSeatLayerPickerSurface(controller, ['native-chrome-contract-v1', 'zoom'], ['picker.zoomToFit']);

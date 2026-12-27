@@ -144,7 +144,11 @@ describe('a table in the cart', () => {
 
   it.each(['phone', 'wide'] as const)('is changed from its line in the cart (%s)', async (layout) => {
     await bought(3, layout);
-    if (layout === 'phone') await tap('seatlayer-cart-handle');
+    if (layout === 'phone') {
+      // Under the count and the total it is a table too, not "V6" alone.
+      expect(says('seatlayer-cart-seats-line')).toBe('Table V6');
+      await tap('seatlayer-cart-handle');
+    }
     expect(says('seatlayer-cart-card-change')).toBe('Change');
     await tap('seatlayer-cart-card-change');
     expect(card()).toMatchObject({ guests: '3', answer: 'Keep 3 guests' });

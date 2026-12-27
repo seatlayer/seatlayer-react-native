@@ -55,6 +55,8 @@ export interface SeatLayerMapControlsProps {
   /** How far down something else stands at the top of a phone's map; the column stays under it. */
   readonly topInset?: number;
   readonly enable3D?: boolean;
+  /** False leaves the list out of the Map | 3D | List control. */
+  readonly enableList?: boolean;
   readonly showZoomControls?: boolean;
   /** On compact layouts, replace Fit with one level of map return while zoomed in. */
   readonly showStepOutControl?: boolean;
@@ -153,28 +155,15 @@ type MapCameraReading = Readonly<{
 }>;
 
 /**
- * §3.5 "the reading behind both back-out discs is one reading". A framed
- * section always has a rung left — leaving it is a step even at the fit pose,
- * card and dim included. Otherwise `map.atVenueFit` decides: the fit pose is
- * the one camera with nothing left to offer. Where the runtime does not report
- * it the field is ABSENT, never `false`, and `map.canZoomOut` is the older,
- * coarser fallback (§4.9) — an absent reading is never read as a pose.
- */
-export function seatLayerPickerMapCanStepBack(map: MapCameraReading): boolean {
-  if (map.focusedSectionId !== undefined) return true;
-  if (map.atVenueFit !== undefined) return !map.atVenueFit;
-  return map.canZoomOut;
-}
-
-/**
  * §3.5 `\u2212`, which exists on the WIDE composition and in a host's own
- * composition only. Live once the buyer is in among the seats and the ladder
- * still has a rung: at a section's own frame the only step back is the whole
- * venue, and that is a different control. Two discs for
- * one move read as a puzzle.
+ * composition only. Live among the seats, and only there: at a section's own
+ * frame the only step back is the whole venue, and that is a different control.
+ * Two discs for one move read as a puzzle. `atVenueFit` is not asked: the page
+ * reports it with a change of rung, and a hall whose seats show from the start
+ * is zoomed in without one.
  */
 export function seatLayerPickerMapCanStepOut(map: MapCameraReading): boolean {
-  return map.rung === 'seats' && seatLayerPickerMapCanStepBack(map);
+  return map.rung === 'seats';
 }
 
 /**
@@ -271,7 +260,9 @@ export function SeatLayerMapControls(props: SeatLayerMapControlsProps): React.Re
   const buyerView = seatLayerPickerViewOf(snapshot);
   const inScene = seatLayerPickerScenePlaces(snapshot) !== undefined;
   const columnShown = buyerView === 'map' || inScene;
-  const views = seatLayerPickerViewsBesideTheMap(scope.controller, snapshot, props.enable3D !== false);
+  const views = seatLayerPickerViewsBesideTheMap(scope.controller, snapshot, {
+    enable3D: props.enable3D !== false, enableList: props.enableList !== false,
+  });
   const viewAvailable = props.includeViewModeControl !== false && (views.venue3D || views.list);
   const zoomInLabel = typeof props.zoomInLabel === 'string' && props.zoomInLabel.trim()
     ? props.zoomInLabel.trim() : scope.strings.translate('zoomIn');

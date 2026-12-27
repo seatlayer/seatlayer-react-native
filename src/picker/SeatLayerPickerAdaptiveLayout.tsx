@@ -216,7 +216,7 @@ export function SeatLayerPickerAdaptiveLayout({
     : snapshot?.map.focusedSection;
   const chromeEligibility = resolveSeatLayerPickerAdaptiveChromeEligibility({
     controller: scope.controller, snapshot, seatView,
-    enable3D: plan.options.enable3D, enableSeatView: plan.options.enableSeatView,
+    enable3D: plan.options.enable3D, enableList: plan.options.enableList, enableSeatView: plan.options.enableSeatView,
     fit: plan.options.chrome.fit, hasFocusedSection: focusedSection !== undefined,
     map3D: plan.options.chrome.map3D, overview: plan.options.chrome.overview,
   });
@@ -522,6 +522,7 @@ export function SeatLayerPickerAdaptiveLayout({
       compact={!wide}
       topInset={wide ? undefined : floorBottom}
       enable3D={plan.options.enable3D && plan.options.chrome.map3D}
+      enableList={plan.options.enableList}
       showAccessibilityControl
       showOverviewControl={plan.options.chrome.overview}
       showZoomControls={plan.options.chrome.zoom}

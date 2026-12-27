@@ -131,6 +131,11 @@ describe('ready-made picker options and part builders', () => {
     // The list needs no 3D.
     expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'list' }).initialBuyerView)
       .toBe('list');
+    // Nor does it open where the app takes it out. The page hears of that alone.
+    const noList = seatLayerPickerBridgeConfigFromOptions({ enableList: false, initialBuyerView: 'list' });
+    expect(noList).toMatchObject({ enableList: false, initialBuyerView: 'map' });
+    expect(seatLayerPickerBridgeConfigFromOptions({ enableList: false }).initialBuyerView).toBe('chart');
+    expect(seatLayerPickerBridgeConfigFromOptions({})).not.toHaveProperty('enableList');
     // Without 3D there is only the map to open on.
     expect(seatLayerPickerBridgeConfigFromOptions({ enable3D: false, initialBuyerView: 'venue3d' }))
       .not.toHaveProperty('initialBuyerView');

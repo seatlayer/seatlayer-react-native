@@ -22,7 +22,6 @@ vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: 
 
 import {
   SeatLayerMapControls,
-  seatLayerPickerMapCanStepBack,
   seatLayerPickerMapCanStepOut,
   seatLayerMapDiscsPerColumn,
   seatLayerPickerMapZoomInRetired,
@@ -297,19 +296,21 @@ describe('3.5 map corner controls', () => {
     expect(home.props.disabled).toBe(false);
   });
 
-  it('lights \u2212 only among the seats, and only while the ladder has a rung', () => {
+  it('lights \u2212 among the seats, and only there', () => {
     // The wide disc alone. At a section's own frame the only step back is the
     // whole venue, which is a different control: two discs for one move read as
     // a puzzle.
     expect(seatLayerPickerMapCanStepOut({ rung: 'seats', canZoomOut: true })).toBe(true);
     expect(seatLayerPickerMapCanStepOut({ rung: 'sections', canZoomOut: true })).toBe(false);
+    // A hall whose seats show from the start is zoomed in without a new report,
+    // so the last one still says that the venue fits.
     expect(seatLayerPickerMapCanStepOut({ rung: 'seats', atVenueFit: true, canZoomOut: true }))
-      .toBe(false);
-    // A framed section still has a rung, so the seats rung is what decides.
+      .toBe(true);
     expect(seatLayerPickerMapCanStepOut({
       rung: 'seats', focusedSectionId: 's', atVenueFit: true, canZoomOut: false,
     })).toBe(true);
-    expect(seatLayerPickerMapCanStepOut({ rung: 'seats', canZoomOut: false })).toBe(false);
+    expect(seatLayerPickerMapCanStepOut({ rung: 'overview', atVenueFit: false, canZoomOut: true }))
+      .toBe(false);
   });
 
   it('holds \u2212 dark on the wide rail while a section is merely framed', async () => {
@@ -323,16 +324,7 @@ describe('3.5 map corner controls', () => {
       .props.accessibilityState.disabled).toBe(false);
   });
 
-  it('reads the fit pose, and never reads an absent one', () => {
-    // §3.5 / §4.9. A framed section always has a rung left; otherwise the fit
-    // pose decides; where the runtime does not report it, `canZoomOut` is the
-    // older, coarser fallback. ABSENT must never be read as `false`.
-    expect(seatLayerPickerMapCanStepBack({ focusedSectionId: 's', atVenueFit: true, canZoomOut: false }))
-      .toBe(true);
-    expect(seatLayerPickerMapCanStepBack({ atVenueFit: true, canZoomOut: true })).toBe(false);
-    expect(seatLayerPickerMapCanStepBack({ atVenueFit: false, canZoomOut: false })).toBe(true);
-    expect(seatLayerPickerMapCanStepBack({ canZoomOut: false })).toBe(false);
-    expect(seatLayerPickerMapCanStepBack({ canZoomOut: true })).toBe(true);
+  it('rests + among the seats and at the zoom ceiling', () => {
     expect(seatLayerPickerMapZoomInRetired({ canZoomOut: true })).toBe(false);
     expect(seatLayerPickerMapZoomInRetired({ rung: 'seats', canZoomOut: true })).toBe(true);
     expect(seatLayerPickerMapZoomInRetired({ canZoomIn: false, canZoomOut: true })).toBe(true);

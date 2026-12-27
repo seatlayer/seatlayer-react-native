@@ -18,18 +18,22 @@ export function seatLayerPickerLevelsOf(map: SeatLayerPickerMapState | undefined
   return map === undefined || map.buyerView === 'list' ? [] : map.floors;
 }
 
-/** What a buyer can look at beside the map. */
+/**
+ * What a buyer can look at beside the map. A list that is up is always among them, so
+ * the buyer can leave one the app has opened.
+ */
 export function seatLayerPickerViewsBesideTheMap(
   controller: SeatLayerPickerController,
   snapshot: SeatLayerPickerSnapshot | undefined,
-  enable3D = true,
+  { enable3D = true, enableList = true }: Readonly<{ enable3D?: boolean; enableList?: boolean }> = {},
 ): Readonly<{ venue3D: boolean; list: boolean }> {
   const may = (capability: string) => supportsSeatLayerPickerSurface(
     controller, ['native-chrome-contract-v1', capability], ['picker.setBuyerView'],
   );
   return {
     venue3D: enable3D && snapshot?.capabilities.includes('venue3d') === true && may('venue-3d-v1'),
-    list: snapshot !== undefined && may(seatLayerSeatListCapability),
+    list: snapshot !== undefined && (enableList || snapshot.map.buyerView === 'list') &&
+      may(seatLayerSeatListCapability),
   };
 }
 

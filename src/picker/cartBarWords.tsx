@@ -5,6 +5,7 @@ import { seatLayerPickerClampedFontScale, seatLayerPickerTypeScaleClamp } from '
 import { seatLayerPickerBold } from './boldText';
 import { seatLayerCartBarSize as bar, seatLayerCartBarTotal } from './cartBarRule';
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
+import { seatLayerCartTableName } from './cartFacts';
 import { useSeatLayerCartLanding } from './cartLanding';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
 import { seatLayerCartSeatsLine } from './cartSeatsLine';
@@ -63,6 +64,8 @@ export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
       const suite = seatLayerPickerSuiteOf(snapshot, line);
       if (suite !== undefined) return { displayLabel: suite.name };
       const seat = snapshot?.selection.find((selected) => selected.id === line.seatId);
+      const table = seatLayerCartTableName(line, seat, scope.strings.translate);
+      if (table !== undefined) return { displayLabel: table, sectionLabel: line.sectionLabel };
       return { ...line, rowWord: seatLayerRowWord({ objectType: line.objectType, ...seat }, scope.strings.translate) };
     }));
   return {
