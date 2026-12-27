@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from './json';
 export const seatLayerSdkVersion = '1.0.0';
-export const seatLayerHostedWebVersion = '1.7.19';
+export const seatLayerHostedWebVersion = '1.8.0';
 export const seatLayerMobileOrigin = 'https://cdn.seatlayer.io';
 export const seatLayerMobilePageUrl = `${seatLayerMobileOrigin}/seatlayer-js@${seatLayerHostedWebVersion}/mobile.html`;
 
