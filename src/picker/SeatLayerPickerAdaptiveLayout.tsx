@@ -23,6 +23,7 @@ import type { SeatLayerPickerBuilders } from './builders';
 import type { SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreography';
 import { SeatLayerCartLandingProvider } from './cartLanding';
+import { SeatLayerCartSpotProvider } from './cartSpot';
 import { SpotlightGlass } from './SpotlightGlass';
 import { seatLayerPickerSpotlightSpan } from './spotlightSpan';
 import { seatLayerPickerSeatsOfCard, type SeatLayerPickerConfirmationActionEvent } from './seatConfirmationState';
@@ -360,8 +361,9 @@ export function SeatLayerPickerAdaptiveLayout({
   // them times itself off the press.
   const { advance: advanceAdd, landing: addLanding, stage: addStage } =
     useSeatLayerPickerConfirmAddChoreography(cardActive, scope.sessionId);
+  const cartSpot = useRef<View>(null);
   const flight = useSeatLayerPickerSelectionFlight({
-    advance: advanceAdd, bottomInset: screenFoot, enabled: !wide && ticketPanelVisible, rootRef, scope,
+    advance: advanceAdd, bottomInset: wide ? undefined : screenFoot, cartSpot, enabled: ticketPanelVisible, rootRef, scope,
   });
   // §4.10 — a decision surface that hands the screen back, accepted or
   // cancelled, returns focus to the map region. Falling to the top of the tree
@@ -651,7 +653,7 @@ export function SeatLayerPickerAdaptiveLayout({
   ]);
 
   return (
-    <SeatLayerCartLandingProvider landing={addLanding}><SeatLayerPickerPressedThroughCardProvider>
+    <SeatLayerCartLandingProvider landing={addLanding}><SeatLayerCartSpotProvider value={cartSpot}><SeatLayerPickerPressedThroughCardProvider>
     <View
       ref={rootRef}
       onLayout={onLayout}
@@ -737,6 +739,6 @@ export function SeatLayerPickerAdaptiveLayout({
       {flight.layer}
       </SeatLayerPickerStillSize>
     </View>
-    </SeatLayerPickerPressedThroughCardProvider></SeatLayerCartLandingProvider>
+    </SeatLayerPickerPressedThroughCardProvider></SeatLayerCartSpotProvider></SeatLayerCartLandingProvider>
   );
 }

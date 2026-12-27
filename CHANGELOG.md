@@ -91,6 +91,8 @@
   could not be loaded.
 - **The outline of a venue that stands while the map loads is one:** three rows round a
   stage, breathing slowly. It was three circles that met at the foot.
+- **On a tablet the ticket flies to the cart as well,** and on a phone it lands on the
+  number of tickets, not in the middle of the screen.
 - **The list ends over the keyboard.** The last rows were under it while a buyer searched.
 - A screen reader says how many seats of a kind are left: "Wheelchair, 6 available".
 - **The picker says why tickets can not be bought.** An event that has not opened

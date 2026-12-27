@@ -18,6 +18,8 @@ type WideSlots = Pick<SeatLayerPickerStyles,
 export interface SeatLayerPickerSeatConfirmationProps extends SeatLayerPickerConfirmationActions {
   readonly style?: StyleProp<ViewStyle>;
   readonly slots?: WideSlots;
+  /** Called on "Add" with the middle of the card in the window, for a ticket that flies to the cart. */
+  readonly onConfirmOrigin?: (origin: Readonly<{ x: number; y: number }>) => void;
 }
 export type SeatLayerPickerSeatConfirmationActionEvent = SeatLayerPickerConfirmationActionEvent;
 

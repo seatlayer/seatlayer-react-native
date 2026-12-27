@@ -7,6 +7,7 @@ import { seatLayerCartBarSize as bar, seatLayerCartBarTotal } from './cartBarRul
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
 import { seatLayerCartTableName } from './cartFacts';
 import { useSeatLayerCartLanding } from './cartLanding';
+import { useSeatLayerCartSpot } from './cartSpot';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
 import { seatLayerCartSeatsLine } from './cartSeatsLine';
 import { projectSeatLayerCartSheet } from './cartSheetUi';
@@ -100,6 +101,7 @@ export function SeatLayerCartBarWords({ landing: landingProp, room, style, summa
     room,
   );
   const swell = useSwell(summary.first, landingProp);
+  const spot = useSeatLayerCartSpot();
   // The count and the total grow out of the line's own start, and never past
   // the words' own room.
   const line = ruler.width(summary.first, countStyle) + bar.totalGap + ruler.width(summary.total, totalStyle);
@@ -112,7 +114,7 @@ export function SeatLayerCartBarWords({ landing: landingProp, room, style, summa
     outputRange: [theme.colors.text, theme.colors.accent, theme.colors.text],
   }) as unknown as string;
   const first = (
-    <SeatLayerCartCellCrossFade style={total.beside && summary.total !== '' ? undefined : atStart} token={summary.first}>
+    <SeatLayerCartCellCrossFade spot={spot} style={total.beside && summary.total !== '' ? undefined : atStart} token={summary.first}>
       <Animated.Text
         accessible={false}
         ellipsizeMode="tail"

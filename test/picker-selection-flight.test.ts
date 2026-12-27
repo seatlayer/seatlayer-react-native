@@ -24,6 +24,13 @@ describe('selection flight geometry', () => {
     });
   });
 
+  it('ends on the words of the cart where they are drawn', () => {
+    const root = { x: 0, y: 24, width: 1180, height: 796 };
+    const spot = { x: 1100, y: 700, width: 60, height: 20 };
+    expect(planSeatLayerSelectionFlight(root, { x: 300, y: 400 }, 0, spot)?.to).toEqual({ x: 1130, y: 686 });
+    expect(planSeatLayerSelectionFlight(root, { x: 300, y: 400 }, 0, { ...spot, width: 0 })?.to).toEqual({ x: 590, y: 772 });
+  });
+
   it('rejects unusable measurements instead of flying from a screen corner', () => {
     expect(planSeatLayerSelectionFlight(
       { x: 0, y: 0, width: 0, height: 844 },
@@ -90,6 +97,19 @@ describe('the chip that flies to the cart', () => {
     expect(flight.says()).toBe('3 tickets');
     await lands();
     expect(flight.heard.filter((kind) => kind === 'landed')).toHaveLength(1);
+  });
+
+  it('lands on the words of a cart beside the map, and stays away where there are none', async () => {
+    seatCardDouble.waits = true;
+    const words = { current: { measureInWindow: (done: (...box: number[]) => void) => done(300, 700, 60, 20) } };
+    const flight = await mount({ bottomInset: undefined, cartSpot: words });
+    await flight.add(seatOf('seat-a'));
+    await tick(pressSweep);
+    expect(flight.chip()).toBeDefined();
+    const lost = await mount({ bottomInset: undefined, cartSpot: { current: null } });
+    await lost.add(seatOf('seat-a'));
+    await tick(pressSweep);
+    expect([lost.chip(), lost.heard]).toEqual([undefined, ['press', 'dismissed']]);
   });
 
   it('is written in the ink that is read on its colour', async () => {

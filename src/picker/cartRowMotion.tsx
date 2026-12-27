@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import React, { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Animated, Easing, I18nManager, PanResponder, View, type ViewStyle } from 'react-native';
 
 import { seatLayerCartSwipeCommits, seatLayerCartSwipeTravel } from './cartSwipe';
@@ -73,10 +73,12 @@ export function SeatLayerCartRowArrival(
  * redrawing around it. The old words fade out over the new ones: without them
  * the cell was empty for a moment.
  */
-export function SeatLayerCartCellCrossFade({ atEnd = false, children, style, token }: Readonly<{
+export function SeatLayerCartCellCrossFade({ atEnd = false, children, spot, style, token }: Readonly<{
   /** Whether the words stand at the end of their line. */
   atEnd?: boolean;
   children: ReactNode;
+  /** Hears of the place of these words on the screen. */
+  spot?: Ref<View> | undefined;
   style?: ViewStyle | undefined;
   token: string;
 }>): React.ReactElement {
@@ -122,7 +124,7 @@ export function SeatLayerCartCellCrossFade({ atEnd = false, children, style, tok
     return () => { animation.stop(); opacity.setValue(1); };
   }, [opacity, reducedMotion, token]);
   return (
-    <View onLayout={(event) => { width.current = event.nativeEvent.layout.width; }} style={style}>
+    <View collapsable={false} onLayout={(event) => { width.current = event.nativeEvent.layout.width; }} ref={spot} style={style}>
       {/* At rest without the animated value, as a card that has arrived. */}
       <Animated.View style={cell.leaving === null ? undefined : { opacity }}>{children}</Animated.View>
       {cell.leaving === null ? null : (
