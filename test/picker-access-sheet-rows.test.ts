@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { describe, expect, it, vi } from 'vitest';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -130,8 +130,12 @@ async function openSheet(): Promise<ReactTestRenderer> {
   return renderer;
 }
 
+/** A counted row says its number after its name. */
+const named = (label: string) => ({ props }: ReactTestInstance) =>
+  props.accessibilityRole === 'switch' && String(props.accessibilityLabel).split(', ')[0] === label;
+
 function row(renderer: ReactTestRenderer, label: string) {
-  return renderer.root.findByProps({ accessibilityRole: 'switch', accessibilityLabel: label });
+  return renderer.root.find(named(label));
 }
 
 function styleOf(node: any): Record<string, unknown> {
@@ -164,7 +168,7 @@ describe('the accessibility sheet is bounded and scrolls inside the bound (§3.5
     setup();
     const renderer = await openSheet();
     const list = renderer.root.findByType('ScrollView' as any);
-    expect(list.findAllByProps({ accessibilityRole: 'switch', accessibilityLabel: 'wheelchair' }))
+    expect(list.findAll(named('wheelchair')))
       .toHaveLength(1);
     expect(list.findAllByProps({
       accessibilityRole: 'switch', accessibilityLabel: english.colorblindSafe,
@@ -229,7 +233,7 @@ describe('a screen too short for the switches and the list', () => {
       const renderer = await openSheet();
       const list = renderer.root.findByType('ScrollView' as any);
       for (const accessibilityLabel of ['wheelchair', english.colorblindSafe]) {
-        expect(list.findAllByProps({ accessibilityRole: 'switch', accessibilityLabel })).toHaveLength(1);
+        expect(list.findAll(named(accessibilityLabel))).toHaveLength(1);
       }
       expect(list.findAllByProps({ accessibilityRole: 'header' })).toHaveLength(1);
     } finally {

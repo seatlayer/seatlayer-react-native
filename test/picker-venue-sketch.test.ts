@@ -49,6 +49,7 @@ vi.mock('react-native', () => ({
   },
   Text: 'Text', View: 'View', useColorScheme: () => (state.dark ? 'dark' : 'light'), useWindowDimensions: () => state.window,
 }));
+vi.mock('../src/picker/loadingBreath', () => ({ useSeatLayerPickerLoadingBreath: () => 1 }));
 vi.mock('react-native-webview', async () => {
   const { Component, createElement } = await import('react');
   return {
@@ -161,11 +162,11 @@ const find = (id: string): ReactTestInstance | undefined => nodes((node) => node
 const style = (node: ReactTestInstance): Record<string, any> => Object.assign({}, ...[node.props.style].flat(9));
 const words = () => nodes((node) => (node.type as string) === 'Text').map((node) => node.props.children as string);
 /** The rings of the silhouette. */
-const rings = () => nodes((node) => (node.type as string) === 'View' && style(node).borderRadius === 999 && style(node).borderWidth === 10);
+const rings = () => nodes((node) => (node.type as string) === 'View' && style(node).borderRadius === 999 && style(node).borderWidth === 16);
 const covers = ['seatlayer-status-cover', 'seatlayer-loading-surface'];
 /** How much of the cover, and of the picture on it, can be seen. */
 const strengths = (): number[] => {
-  const layers = nodes((node) => (node.type as string) === 'Animated.View');
+  const layers = nodes((node) => (node.type as string) === 'Animated.View' && node.props.testID !== 'seatlayer-loading-venue');
   return layers.length > 0
     ? layers.map((layer) => style(layer).opacity.value)
     : covers.map((id) => (style(find(id)!).backgroundColor === undefined ? 0 : 1));

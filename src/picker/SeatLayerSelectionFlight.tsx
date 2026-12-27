@@ -17,6 +17,8 @@ export interface SeatLayerSelectionFlightMoment {
   readonly fontFamily?: string;
   readonly from: Readonly<{ x: number; y: number }>;
   readonly to: Readonly<{ x: number; y: number }>;
+  /** Past the cart is the end of the screen: the chip stops there and does not swing. */
+  readonly calm?: boolean;
 }
 
 /** The part of the way in which the chip comes up to its full size. */
@@ -46,12 +48,13 @@ export function SeatLayerSelectionFlight({ moment, onComplete }: Readonly<{
     const run = (value: Animated.Value, easing: (part: number) => number) => Animated.timing(value, {
       duration: plan.flightMs, easing, toValue: 1, useNativeDriver: true,
     });
-    const travel = run(way, seatLayerPickerBezier(seatLayerPickerTokens.motion.curve.spring.cubicBezier));
+    const { easeEnter, spring } = seatLayerPickerTokens.motion.curve;
+    const travel = run(way, seatLayerPickerBezier((moment.calm === true ? easeEnter : spring).cubicBezier));
     const life = run(time, Easing.linear);
     travel.start();
     life.start(({ finished }) => { if (finished) completeRef.current(moment.id); });
     return () => { travel.stop(); life.stop(); };
-  }, [moment.id, reducedMotion, time, way]);
+  }, [moment.calm, moment.id, reducedMotion, time, way]);
   if (reducedMotion) return null;
   const dark = seatLayerPickerContrastRatio('#111111', moment.color);
   const light = seatLayerPickerContrastRatio('#FFFFFF', moment.color);

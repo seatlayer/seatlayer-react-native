@@ -5,14 +5,31 @@ import type { SelectedSeat } from '../types';
 import { chartSeatLayerPickerColor } from './chartColor';
 import { seatLayerPickerConfirmMotionPlan, type SeatLayerPickerConfirmAddEvent } from './confirmCardMotion';
 import type { SeatLayerPickerScopeValue } from './pickerScopeTypes';
-import { planSeatLayerSelectionFlight } from './selectionFlightState';
+import { planSeatLayerSelectionFlight, seatLayerSelectionFlightSpot } from './selectionFlightState';
 import { SeatLayerSelectionFlight, type SeatLayerSelectionFlightMoment } from './SeatLayerSelectionFlight';
 
+type Box = Readonly<{ x: number; y: number; width: number; height: number }>;
+
+/** Both places as they are drawn now; the second only where words are drawn there. */
+function measure(root: View, words: View | null, done: (root: Box, words: Box | undefined) => void): void {
+  root.measureInWindow((x, y, width, height) => {
+    const box = { x, y, width, height };
+    if (words === null) { done(box, undefined); return; }
+    words.measureInWindow((left, top, wide, high) => {
+      const spot = { x: left, y: top, width: wide, height: high };
+      done(box, seatLayerSelectionFlightSpot(spot) ? spot : undefined);
+    });
+  });
+}
+
 /** The chip that leaves the card for the cart, once for all the seats of one press. */
-export function useSeatLayerPickerSelectionFlight({ advance, bottomInset, enabled, rootRef, scope }: Readonly<{
+export function useSeatLayerPickerSelectionFlight({ advance, bottomInset, cartSpot, enabled, rootRef, scope }: Readonly<{
   advance: (event: SeatLayerPickerConfirmAddEvent) => void;
-  bottomInset: number;
-  /** There is a cart at the foot of the screen to fly to. */
+  /** What the screen takes of its foot, over which a phone's cart stands. Undefined where the cart is beside the map. */
+  bottomInset: number | undefined;
+  /** The words of the cart that count its tickets. */
+  cartSpot?: React.RefObject<View | null>;
+  /** There is a cart to fly to. */
   enabled: boolean;
   rootRef: React.RefObject<View | null>;
   scope: SeatLayerPickerScopeValue;
@@ -47,16 +64,17 @@ export function useSeatLayerPickerSelectionFlight({ advance, bottomInset, enable
     // The card says "Added" first, and the chip leaves as the card does.
     const timer = setTimeout(() => {
       leaving.current = undefined;
-      root.measureInWindow((x, y, width, height) => {
+      measure(root, cartSpot?.current ?? null, (box, spot) => {
         const now = live.current;
-        const path = now.scope.sessionId !== scope.sessionId ? undefined
-          : planSeatLayerSelectionFlight({ x, y, width, height }, from, now.bottomInset);
+        const lost = now.scope.sessionId !== scope.sessionId || (spot === undefined && now.bottomInset === undefined);
+        const path = lost ? undefined : planSeatLayerSelectionFlight(box, from, now.bottomInset ?? 0, spot);
         if (path === undefined) { advance({ kind: 'dismissed' }); return; }
         const { resolvedTheme, snapshot, strings } = now.scope;
         const category = snapshot?.categories.find((item) => item.key === seat.categoryKey);
         setMoment(Object.freeze({
           color: chartSeatLayerPickerColor(category?.color, resolvedTheme.colors.accent),
           fontFamily: resolvedTheme.fontFamily,
+          calm: now.bottomInset === undefined,
           id: ++count.current,
           label: seats.length > 1 ? strings.translate('ticketCount', { count: seats.length, values: { count: seats.length } })
             : seat.suite?.name ?? seat.displayLabel ?? seat.label,

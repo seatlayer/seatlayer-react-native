@@ -5,7 +5,9 @@ import { seatLayerPickerClampedFontScale, seatLayerPickerTypeScaleClamp } from '
 import { seatLayerPickerBold } from './boldText';
 import { seatLayerCartBarSize as bar, seatLayerCartBarTotal } from './cartBarRule';
 import { useSeatLayerCartBarRuler } from './cartBarWidths';
+import { seatLayerCartTableName } from './cartFacts';
 import { useSeatLayerCartLanding } from './cartLanding';
+import { useSeatLayerCartSpot } from './cartSpot';
 import { SeatLayerCartCellCrossFade } from './cartRowMotion';
 import { seatLayerCartSeatsLine } from './cartSeatsLine';
 import { projectSeatLayerCartSheet } from './cartSheetUi';
@@ -63,6 +65,8 @@ export function useSeatLayerCartBarSummary(): SeatLayerCartBarSummary {
       const suite = seatLayerPickerSuiteOf(snapshot, line);
       if (suite !== undefined) return { displayLabel: suite.name };
       const seat = snapshot?.selection.find((selected) => selected.id === line.seatId);
+      const table = seatLayerCartTableName(line, seat, scope.strings.translate);
+      if (table !== undefined) return { displayLabel: table, sectionLabel: line.sectionLabel };
       return { ...line, rowWord: seatLayerRowWord({ objectType: line.objectType, ...seat }, scope.strings.translate) };
     }));
   return {
@@ -97,6 +101,7 @@ export function SeatLayerCartBarWords({ landing: landingProp, room, style, summa
     room,
   );
   const swell = useSwell(summary.first, landingProp);
+  const spot = useSeatLayerCartSpot();
   // The count and the total grow out of the line's own start, and never past
   // the words' own room.
   const line = ruler.width(summary.first, countStyle) + bar.totalGap + ruler.width(summary.total, totalStyle);
@@ -109,7 +114,7 @@ export function SeatLayerCartBarWords({ landing: landingProp, room, style, summa
     outputRange: [theme.colors.text, theme.colors.accent, theme.colors.text],
   }) as unknown as string;
   const first = (
-    <SeatLayerCartCellCrossFade style={total.beside && summary.total !== '' ? undefined : atStart} token={summary.first}>
+    <SeatLayerCartCellCrossFade spot={spot} style={total.beside && summary.total !== '' ? undefined : atStart} token={summary.first}>
       <Animated.Text
         accessible={false}
         ellipsizeMode="tail"

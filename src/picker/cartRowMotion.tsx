@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import React, { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Animated, Easing, I18nManager, PanResponder, View, type ViewStyle } from 'react-native';
 
 import { seatLayerCartSwipeCommits, seatLayerCartSwipeTravel } from './cartSwipe';
@@ -24,6 +24,7 @@ export function SeatLayerCartRowArrival(
 ): React.ReactElement {
   const reducedMotion = useSeatLayerPickerReducedMotion();
   const progress = useRef(new Animated.Value(reducedMotion || index < 0 ? 1 : 0)).current;
+  const [there, setThere] = useState(reducedMotion || index < 0);
   useEffect(() => {
     const enter = resolveSeatLayerPickerMotion('enter', reducedMotion, 'easeEnter');
     const stagger = resolveSeatLayerPickerMotion('stagger', reducedMotion, 'easeEnter');
@@ -32,9 +33,11 @@ export function SeatLayerCartRowArrival(
     // landed this frame is staged, so a removal does not replay the whole list.
     if (index < 0 || enter.durationMs === 0 || stagger.skipped) {
       progress.setValue(1);
+      setThere(true);
       return undefined;
     }
     progress.setValue(0);
+    setThere(false);
     const maximumDelay = Math.max(0, resolveSeatLayerPickerMotion('fly', false).durationMs - enter.durationMs);
     const delay = Math.min(maximumDelay, Math.max(0, index) * stagger.durationMs);
     const [x1, y1, x2, y2] = enter.curve.cubicBezier;
@@ -47,10 +50,13 @@ export function SeatLayerCartRowArrival(
         useNativeDriver: true,
       }),
     ]);
-    animation.start();
+    animation.start(({ finished }) => { if (finished) setThere(true); });
     return () => animation.stop();
   }, [index, progress, reducedMotion]);
-  return <Animated.View style={{
+  // At rest it has no animated value. One whose arrival was cut short tells
+  // React the strength it had then, and iOS draws the card with that when the
+  // phone changes to dark: not at all.
+  return <Animated.View style={there ? undefined : {
     opacity: progress,
     transform: [
       { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) },
@@ -67,10 +73,12 @@ export function SeatLayerCartRowArrival(
  * redrawing around it. The old words fade out over the new ones: without them
  * the cell was empty for a moment.
  */
-export function SeatLayerCartCellCrossFade({ atEnd = false, children, style, token }: Readonly<{
+export function SeatLayerCartCellCrossFade({ atEnd = false, children, spot, style, token }: Readonly<{
   /** Whether the words stand at the end of their line. */
   atEnd?: boolean;
   children: ReactNode;
+  /** Hears of the place of these words on the screen. */
+  spot?: Ref<View> | undefined;
   style?: ViewStyle | undefined;
   token: string;
 }>): React.ReactElement {
@@ -116,8 +124,9 @@ export function SeatLayerCartCellCrossFade({ atEnd = false, children, style, tok
     return () => { animation.stop(); opacity.setValue(1); };
   }, [opacity, reducedMotion, token]);
   return (
-    <View onLayout={(event) => { width.current = event.nativeEvent.layout.width; }} style={style}>
-      <Animated.View style={{ opacity }}>{children}</Animated.View>
+    <View collapsable={false} onLayout={(event) => { width.current = event.nativeEvent.layout.width; }} ref={spot} style={style}>
+      {/* At rest without the animated value, as a card that has arrived. */}
+      <Animated.View style={cell.leaving === null ? undefined : { opacity }}>{children}</Animated.View>
       {cell.leaving === null ? null : (
         <Animated.View
           accessibilityElementsHidden

@@ -9,15 +9,15 @@ vi.mock('react-native', () => ({
     View: 'AnimatedView',
     Text: 'AnimatedText',
     Value: class { constructor(readonly value: number) {} interpolate() { return this.value; } setValue() {} stopAnimation(done?: (value: number) => void) { done?.(this.value); } addListener() { return 1; } removeListener() {} },
-    delay: () => ({ start: (done?: () => void) => done?.(), stop: () => undefined }),
-    sequence: () => ({ start: (done?: () => void) => done?.(), stop: () => undefined }),
-    loop: () => ({ start: (done?: () => void) => done?.(), stop: () => undefined }),
-    spring: () => ({ start: (done?: () => void) => done?.(), stop: () => undefined }),
-    timing: () => ({ start: (done?: () => void) => done?.(), stop: () => undefined }),
+    delay: () => ({ start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => undefined }),
+    sequence: () => ({ start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => undefined }),
+    loop: () => ({ start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => undefined }),
+    spring: () => ({ start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => undefined }),
+    timing: () => ({ start: (done?: (result: { finished: boolean }) => void) => done?.({ finished: true }), stop: () => undefined }),
   },
   PanResponder: { create: (config: Record<string, unknown>) => ({ panHandlers: {}, config }) },
   I18nManager: { isRTL: false },
-  Easing: { bezier: () => undefined },
+  Easing: { bezier: () => undefined, ease: () => undefined, inOut: () => undefined },
   BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(true), addEventListener: () => ({ remove: () => undefined }) },
   StyleSheet: { create: <Value,>(value: Value) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, absoluteFillObject: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, flatten: (value: unknown) => value },
@@ -213,17 +213,19 @@ describe('deterministic native picker visual fixtures', () => {
     await act(async () => {
       tree.root.findByProps({ accessibilityLabel: 'Accessibility and view filters' }).props.onPress();
     });
-    expect(tree.root.findByProps({ accessibilityLabel: 'Wheelchair' }).props.accessibilityState)
+    const counted = (label: string) => tree.root.find(({ props }) =>
+      props.accessibilityRole === 'switch' && String(props.accessibilityLabel).split(', ')[0] === label);
+    expect(counted('Wheelchair').props.accessibilityState)
       .toMatchObject({ checked: false, disabled: true });
     expect(tree.root.findAllByProps({ accessibilityLabel: 'Hearing support' })).toHaveLength(0);
 
     await act(async () => {
-      tree.root.findByProps({ accessibilityLabel: 'Step-free' }).props.onPress();
+      counted('Step-free').props.onPress();
       await Promise.resolve();
       await Promise.resolve();
     });
     await act(async () => {
-      tree.root.findByProps({ accessibilityLabel: 'Companion' }).props.onPress();
+      counted('Companion').props.onPress();
       await Promise.resolve();
       await Promise.resolve();
     });

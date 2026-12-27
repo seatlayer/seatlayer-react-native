@@ -1,14 +1,14 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import React, { createContext, useContext } from 'react';
+import { Animated, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 
 import { seatLayerPickerTypeScaleClamp } from './a11y';
 import { seatLayerPickerBoldStyles } from './boldText';
 import { seatLayerPickerLineStart } from './drawnShape';
-import { useSeatLayerPickerReducedMotion } from './reducedMotion';
+import { useSeatLayerPickerLoadingBreath } from './loadingBreath';
 import { useSeatLayerPickerScope } from './SeatLayerPickerScope';
 import { seatLayerPickerTokens } from './tokens.g';
 
-const { motion, radius, size } = seatLayerPickerTokens;
+const { radius, size } = seatLayerPickerTokens;
 
 /**
  * Whether the best-seats card stands in the same panel as the checkout button.
@@ -43,8 +43,6 @@ export function SeatLayerPickerWidePanelHeading({ children, seats = false }: Rea
 /** The three prices that are not there yet, as shares of the panel's own width. */
 const priceBars = ['70%', '55%', '62%'] as const;
 const summaryBar = '40%';
-/** How far the bars fade at the end of a breath. */
-const breathLow = 0.55;
 
 /**
  * The panel until the first snapshot is there. It has the shape it is about to
@@ -55,18 +53,7 @@ const breathLow = 0.55;
  */
 export function SeatLayerPickerWidePanelLoading(): React.ReactElement {
   const scope = useSeatLayerPickerScope();
-  const reducedMotion = useSeatLayerPickerReducedMotion();
-  const breath = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    breath.setValue(1);
-    if (reducedMotion) return undefined;
-    const to = (toValue: number) => Animated.timing(breath, {
-      duration: motion.durationOutsideBudget.loadingBreath, easing: Easing.inOut(Easing.ease), toValue, useNativeDriver: true,
-    });
-    const loop = Animated.loop(Animated.sequence([to(breathLow), to(1)]));
-    loop.start();
-    return () => loop.stop();
-  }, [breath, reducedMotion]);
+  const breath = useSeatLayerPickerLoadingBreath();
   const { divider } = scope.resolvedTheme.colors;
   const bar = (width: DimensionValue) => <View key={String(width)} style={[styles.bar, { backgroundColor: divider, width }]} />;
   const silent = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;

@@ -168,6 +168,19 @@ describe('the waiting line on the picker', () => {
     expect(announced.filter((text) => text.startsWith(note.heading))).toEqual(Array(2).fill(`${note.heading}. ${note.sentence}`));
   });
 
+  it('has its header, with the way out, before the page has said what it supports', () => {
+    const native = { ...scope.controller.mapController, supportsPickerCapability: () => false, supportsPickerCommand: () => false };
+    scope = { ...scope, controller: { ...scope.controller, mapController: { ...native, isReady: false } }, isReady: false };
+    const onClose = vi.fn();
+    const tree = draw(h(SeatLayerPickerHeader, { onClose }));
+    act(() => { tree.root.findAll((node) => (node.type as unknown) === 'Pressable')[0]!.props.onPress(); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    // An old page that draws a header of its own keeps it.
+    scope = { ...scope, controller: { ...scope.controller, mapController: native }, isReady: true };
+    act(() => tree.update(h(SeatLayerPickerHeader, { onClose })));
+    expect(tree.toJSON()).toBeNull();
+  });
+
   it('counts the turn in the pill, and the hold once there is one', () => {
     store.accept(decodeSeatLayerWaitingLine({ turn: { words: 'Your turn', endsAt: now + 598_000 } }));
     const tree = draw(h(SeatLayerPickerHeader, { clock: Date.now }));

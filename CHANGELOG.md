@@ -18,6 +18,9 @@
   `snapshot.map.listSectionId` and `snapshot.map.view3DReturnsTo`.
 - **`options.initialBuyerView: 'list'` opens the picker in the list,** with a map page
   that names `first-view-list-v1`. An older page opens on the map.
+- **`options.enableList: false` takes the list out,** for a picker with only the map and
+  3D. In a layout of your own, `enableList={false}` on `SeatLayerMapControls` and
+  `SeatLayerPickerViewModeControl`.
 - **3D opens at once from the map.** The venue is drawn behind the map while the buyer
   looks at it, and again when they come back to the app.
 - **A Season or a run opens with the seat card of any event:** the view from the seat, the
@@ -73,9 +76,27 @@
 
 **Fixed**
 
+- **On a tablet a press on a seat could end the app.** The card beside the seat read its
+  size after React had taken the event back. In every version since 0.8.0.
+- **Under the total a table is "Table 7".** It said "7", which reads like a row or a
+  seat. The cart named it right already.
+- **On a tablet a small hall can be zoomed out again.** `−` stayed off after `+` until a
+  card was opened and closed.
 - **A seat nobody has is "available" in English, never "free".** "Free" is the word for
   a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
   words after a hold has ended.
+- **The cart's cards stay when the phone turns dark.** On an iPhone the newest one could
+  leave an empty place in the cart.
+- **The arrow of a closed cart points up again.** After a seat card it could stay turned
+  over, as if the cart were open.
+- **The header and its × stand from the start,** also while the map loads and where it
+  could not be loaded.
+- **The outline of a venue that stands while the map loads is one:** three rows round a
+  stage, breathing slowly. It was three circles that met at the foot.
+- **On a tablet the ticket flies to the cart as well,** and on a phone it lands on the
+  number of tickets, not in the middle of the screen.
+- **The list ends over the keyboard.** The last rows were under it while a buyer searched.
+- A screen reader says how many seats of a kind are left: "Wheelchair, 6 available".
 - **The picker says why tickets can not be bought.** An event that has not opened
   yet reads "Sales haven't opened yet", one whose online sales are over "Online
   sales have closed" with the box office where it sells on, and a past one "This
@@ -146,6 +167,10 @@
 - **A Season lists only the ticket types it sells.** The others stood there without a use.
 - **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
   had when other seats are taken instead.
+- **"Look around" and "Add table for 2" stand beside each other wherever both fit.** On a
+  tablet they stood under one another, and the higher card covered chairs of its own table.
+- **A press right after a card has closed counts.** The map took none for half a second,
+  so a buyer who closed one seat and pressed the next had to press again.
 - **A curved block carries its name in its middle.**
 - **The thin lines over a ticket's notes and between the filters are as light as every
   other line.** They were drawn almost black.

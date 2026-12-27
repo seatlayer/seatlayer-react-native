@@ -65,7 +65,7 @@ describe('accessibility prompt safe-area geometry', () => {
       renderer.update(React.createElement(SeatLayerPickerAccessibilityFilters));
     });
     await act(async () => {
-      renderer.root.findByProps({ accessibilityLabel: 'wheelchair' }).props.onPress();
+      renderer.root.find(({ props }) => props.accessibilityRole === 'switch' && /^wheelchair(,|$)/.test(props.accessibilityLabel)).props.onPress();
       await Promise.resolve();
       await Promise.resolve();
     });

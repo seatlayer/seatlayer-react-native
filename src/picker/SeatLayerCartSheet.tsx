@@ -9,7 +9,6 @@ import React, {
 } from 'react';
 import {
   Animated,
-  Easing,
   PanResponder,
   ScrollView,
   Text,
@@ -50,7 +49,6 @@ import {
   type SeatLayerSheetDetent,
   type SeatLayerSheetDetents,
 } from './sheetDrag';
-import { resolveSeatLayerPickerMotion } from './motion';
 import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import {
   resolveSeatLayerPickerStyles,
@@ -281,23 +279,6 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
     },
   })).current;
 
-  const disclosure = useRef(new Animated.Value(props.expanded ? 1 : 0)).current;
-  useEffect(() => {
-    const motion = resolveSeatLayerPickerMotion('chevron', reducedMotion, props.expanded ? 'easeEnter' : 'easeExit');
-    disclosure.stopAnimation();
-    if (motion.durationMs === 0) {
-      disclosure.setValue(props.expanded ? 1 : 0);
-      return undefined;
-    }
-    const [x1, y1, x2, y2] = motion.curve.cubicBezier;
-    const animation = Animated.timing(disclosure, {
-      duration: motion.durationMs, easing: Easing.bezier(x1, y1, x2, y2),
-      toValue: props.expanded ? 1 : 0, useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [disclosure, props.expanded, reducedMotion]);
-
   // A new seat closes the list: the buyer is back on the map, and the row
   // says what the cart holds now.
   const seatCount = projection.confirmed.items.length;
@@ -423,7 +404,6 @@ export function SeatLayerCartSheet(props: SeatLayerCartSheetProps): React.ReactE
             {...(props.cartLanding === undefined ? {} : { landing: props.cartLanding })}
             onToggle={() => ask(!props.expanded)}
             panHandlers={pan.panHandlers}
-            progress={disclosure}
             styles={styles}
             toggleLabel={toggleLabel}
             width={window.width - safeInsets.left - safeInsets.right}

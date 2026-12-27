@@ -6,9 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => ({
   AccessibilityInfo: {},
+  Animated: { View: 'Animated.View' },
   View: 'View',
   StyleSheet: { create: <T,>(value: T) => value, flatten: (value: unknown) => value, hairlineWidth: 1 },
 }));
+vi.mock('../src/picker/loadingBreath', () => ({ useSeatLayerPickerLoadingBreath: () => 1 }));
 
 import {
   observeSeatLayerPickerMemoryPressure,

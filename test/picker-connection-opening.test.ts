@@ -20,6 +20,7 @@ vi.mock('react-native', () => ({
     },
   },
 }));
+vi.mock('../src/picker/loadingBreath', () => ({ useSeatLayerPickerLoadingBreath: () => 1 }));
 
 let scope: Record<string, any>;
 vi.mock('../src/picker/SeatLayerPickerScope', () => ({ useSeatLayerPickerScope: () => scope }));

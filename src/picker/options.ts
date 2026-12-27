@@ -103,6 +103,13 @@ export interface SeatLayerPickerBehaviorOptions {
   readonly enableBestAvailable?: boolean;
   readonly enable3D?: boolean;
   /**
+   * Whether the Map | 3D | List control offers the list. Default true. Set it to
+   * false for a picker with only the map and 3D; `initialBuyerView: 'list'` then
+   * opens the map. `controller.setBuyerView('list')` still opens the list, and the
+   * control names it for as long as it is up.
+   */
+  readonly enableList?: boolean;
+  /**
    * What the picker opens on. Default `chart`. The buyer can always go to the
    * map. Where 3D cannot be shown the map stays, as it does on a runtime without
    * `first-view-v1`, or for `list` without `first-view-list-v1`.
@@ -227,6 +234,7 @@ export interface SeatLayerPickerResolvedOptions {
   readonly confirmSelection: boolean;
   readonly enableBestAvailable: boolean;
   readonly enable3D: boolean;
+  readonly enableList: boolean;
   readonly initialBuyerView: SeatLayerInitialBuyerView;
   readonly enableSeatView: boolean;
   readonly holdTtlMs?: number;
@@ -260,6 +268,8 @@ export type SeatLayerPickerRuntimeConfig = Readonly<{
   readonly confirmSelection: boolean;
   readonly enableBestAvailable: boolean;
   readonly enable3D: boolean;
+  /** Only where the app switched the list off. */
+  readonly enableList?: false;
   /** Left out where the app switched 3D off. */
   readonly initialBuyerView?: SeatLayerInitialBuyerView;
   readonly enableSeatView: boolean;
@@ -321,7 +331,8 @@ function touchNavigation(value: unknown): SeatLayer3DTouchNavigation | undefined
   return value === 'map' || value === 'classic' ? value : undefined;
 }
 
-function initialBuyerView(value: unknown): SeatLayerInitialBuyerView {
+function initialBuyerView(value: unknown, enableList: boolean): SeatLayerInitialBuyerView {
+  if (value === 'list' && !enableList) return 'map';
   return value === 'map' || value === 'venue3d' || value === 'list' ? value : 'chart';
 }
 
@@ -440,6 +451,7 @@ export function resolveSeatLayerPickerOptions(
   const layout = knownLayout(ownData(input, 'layout'));
   const resolvedLayout = resolveSeatLayerPickerLayoutMode(layout, width, shortestSide);
   const chrome = resolveSeatLayerPickerChromeOptions(ownData(input, 'chrome'), resolvedLayout);
+  const enableList = booleanOr(ownData(input, 'enableList'), true);
   const resolved = {
     layout,
     resolvedLayout,
@@ -448,7 +460,8 @@ export function resolveSeatLayerPickerOptions(
     confirmSelection: booleanOr(ownData(input, 'confirmSelection'), true),
     enableBestAvailable: booleanOr(ownData(input, 'enableBestAvailable'), true),
     enable3D: booleanOr(ownData(input, 'enable3D'), true),
-    initialBuyerView: initialBuyerView(ownData(input, 'initialBuyerView')),
+    enableList,
+    initialBuyerView: initialBuyerView(ownData(input, 'initialBuyerView'), enableList),
     enableSeatView: booleanOr(ownData(input, 'enableSeatView'), true),
     holdTtlMs: validDuration(ownData(input, 'holdTtlMs')),
     initialHoldId: validInitialHold(ownData(input, 'initialHoldId')),
@@ -499,6 +512,7 @@ export function seatLayerPickerBridgeConfigFromOptions(
     confirmSelection: resolved.confirmSelection,
     enableBestAvailable: resolved.enableBestAvailable,
     enable3D: resolved.enable3D,
+    ...(resolved.enableList ? {} : { enableList: false as const }),
     ...(resolved.enable3D || resolved.initialBuyerView === 'list'
       ? { initialBuyerView: resolved.initialBuyerView } : {}),
     enableSeatView: resolved.enableSeatView,

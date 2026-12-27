@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-native', async () => (await import('./fixtures/seatCardDoubles')).seatCardNative());
 
 import { createSeatLayerPickerStringResolver } from '../src/picker/locale';
+import { SeatLayerSelectionFlight } from '../src/picker/SeatLayerSelectionFlight';
 import { useSeatLayerPickerSelectionFlight } from '../src/picker/selectionFlight';
 import { planSeatLayerSelectionFlight } from '../src/picker/selectionFlightState';
 import { seatLayerPickerTokens } from '../src/picker/tokens.g';
@@ -22,6 +23,13 @@ describe('selection flight geometry', () => {
       from: { x: 195, y: 390 },
       to: { x: 195, y: 786 },
     });
+  });
+
+  it('ends on the words of the cart where they are drawn', () => {
+    const root = { x: 0, y: 24, width: 1180, height: 796 };
+    const spot = { x: 1100, y: 700, width: 60, height: 20 };
+    expect(planSeatLayerSelectionFlight(root, { x: 300, y: 400 }, 0, spot)?.to).toEqual({ x: 1130, y: 686 });
+    expect(planSeatLayerSelectionFlight(root, { x: 300, y: 400 }, 0, { ...spot, width: 0 })?.to).toEqual({ x: 590, y: 772 });
   });
 
   it('rejects unusable measurements instead of flying from a screen corner', () => {
@@ -60,6 +68,7 @@ describe('the chip that flies to the cart', () => {
       heard,
       add: (...seats: Raw[]) => act(async () => { flight.from({ x: 195, y: 600 }); for (const seat of seats) flight.add(seat as never); }),
       addFromNowhere: (seat: Raw) => act(async () => { flight.add(seat as never); }),
+      calm: () => tree.root.findByType(SeatLayerSelectionFlight).props.moment.calm,
       chip, says: () => chip()?.findByType('Text' as never).props.children,
       ink: () => styleOf(chip()!.findByType('Text' as never)).color,
     };
@@ -75,6 +84,7 @@ describe('the chip that flies to the cart', () => {
     expect(flight.chip()).toBeUndefined();
     await tick(1);
     expect(flight.says()).toBe('D-3');
+    expect(flight.calm()).toBe(false);
     expect(styleOf(flight.chip()!).backgroundColor).toBe('rgba(245, 230, 99, 1)');
     expect(seatCardDouble.started.every(({ duration }) => duration === confirmFlight)).toBe(true);
     expect(flight.heard).toEqual(['press']);
@@ -90,6 +100,21 @@ describe('the chip that flies to the cart', () => {
     expect(flight.says()).toBe('3 tickets');
     await lands();
     expect(flight.heard.filter((kind) => kind === 'landed')).toHaveLength(1);
+  });
+
+  it('lands on the words of a cart beside the map, and stays away where there are none', async () => {
+    seatCardDouble.waits = true;
+    const words = { current: { measureInWindow: (done: (...box: number[]) => void) => done(300, 700, 60, 20) } };
+    const flight = await mount({ bottomInset: undefined, cartSpot: words });
+    await flight.add(seatOf('seat-a'));
+    await tick(pressSweep);
+    expect(flight.chip()).toBeDefined();
+    // Past it is the end of the screen: no spring there.
+    expect(flight.calm()).toBe(true);
+    const lost = await mount({ bottomInset: undefined, cartSpot: { current: null } });
+    await lost.add(seatOf('seat-a'));
+    await tick(pressSweep);
+    expect([lost.chip(), lost.heard]).toEqual([undefined, ['press', 'dismissed']]);
   });
 
   it('is written in the ink that is read on its colour', async () => {

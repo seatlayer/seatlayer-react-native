@@ -577,7 +577,7 @@ function HoldDot({ color, pulsing }: {
   return (
     <Animated.View
       accessible={false}
-      style={[styles.dot, { backgroundColor: color, opacity: breath }]}
+      style={[styles.dot, { backgroundColor: color, ...(pulsing ? { opacity: breath } : {}) }]}
     />
   );
 }
@@ -598,7 +598,9 @@ export function SeatLayerPickerHeader(
   );
   const reportInset = useCallback((height: number) => headerLease?.set({ top: height }), [headerLease]);
   const removeInset = useCallback(() => headerLease?.remove(), [headerLease]);
-  if (!supportsSeatLayerPickerNativeChrome(scope.controller)) return null;
+  // It stands from the start, with the way out: a page that is still loading, or
+  // failed to, has not said what it supports.
+  if (scope.isReady && !supportsSeatLayerPickerNativeChrome(scope.controller)) return null;
   return (
     <SeatLayerPickerHeaderView
       {...props}

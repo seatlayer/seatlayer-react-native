@@ -23,6 +23,7 @@ import type { SeatLayerPickerBuilders } from './builders';
 import type { SeatLayerConfirmCardProps } from './SeatLayerConfirmCard';
 import { useSeatLayerPickerConfirmAddChoreography } from './confirmAddChoreography';
 import { SeatLayerCartLandingProvider } from './cartLanding';
+import { SeatLayerCartSpotProvider } from './cartSpot';
 import { SpotlightGlass } from './SpotlightGlass';
 import { seatLayerPickerSpotlightSpan } from './spotlightSpan';
 import { seatLayerPickerSeatsOfCard, type SeatLayerPickerConfirmationActionEvent } from './seatConfirmationState';
@@ -98,6 +99,7 @@ import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
 import { useSeatLayerPickerPageMessages } from './pageMessages';
 import { useSeatLayerPickerSalesClosedMessages } from './salesClosed';
 import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
+import { SeatLayerPickerListOverKeyboard } from './listOverKeyboard';
 import { SeatLayerPickerStillSize } from './stillSize';
 import { SeatLayerSuiteAskingContext } from './suiteAsking';
 import { useSeatLayerSuiteRequestOf } from './suiteRequestHooks';
@@ -216,7 +218,7 @@ export function SeatLayerPickerAdaptiveLayout({
     : snapshot?.map.focusedSection;
   const chromeEligibility = resolveSeatLayerPickerAdaptiveChromeEligibility({
     controller: scope.controller, snapshot, seatView,
-    enable3D: plan.options.enable3D, enableSeatView: plan.options.enableSeatView,
+    enable3D: plan.options.enable3D, enableList: plan.options.enableList, enableSeatView: plan.options.enableSeatView,
     fit: plan.options.chrome.fit, hasFocusedSection: focusedSection !== undefined,
     map3D: plan.options.chrome.map3D, overview: plan.options.chrome.overview,
   });
@@ -359,8 +361,9 @@ export function SeatLayerPickerAdaptiveLayout({
   // them times itself off the press.
   const { advance: advanceAdd, landing: addLanding, stage: addStage } =
     useSeatLayerPickerConfirmAddChoreography(cardActive, scope.sessionId);
+  const cartSpot = useRef<View>(null);
   const flight = useSeatLayerPickerSelectionFlight({
-    advance: advanceAdd, bottomInset: screenFoot, enabled: !wide && ticketPanelVisible, rootRef, scope,
+    advance: advanceAdd, bottomInset: wide ? undefined : screenFoot, cartSpot, enabled: ticketPanelVisible, rootRef, scope,
   });
   // §4.10 — a decision surface that hands the screen back, accepted or
   // cancelled, returns focus to the map region. Falling to the top of the tree
@@ -470,7 +473,7 @@ export function SeatLayerPickerAdaptiveLayout({
   >
     <View {...underDialog(!mapReadable)} style={styles.chartOwner}><SeatLayerSuiteAskingContext.Provider value={!scope.readOnly && seatLayerPickerAsksForSuites(plan.options, true)}>
       <SeatLayerVenueSketchContext.Provider value={seatLayerReadyMadeVenueSketch({ builders, options: plan.options, shortestSide, width: safeLayout.usableWidth ?? windowSize.width })}>
-        {part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}
+        <SeatLayerPickerListOverKeyboard list={listMode}>{part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}</SeatLayerPickerListOverKeyboard>
       </SeatLayerVenueSketchContext.Provider>
     </SeatLayerSuiteAskingContext.Provider></View>
   </View>;
@@ -522,6 +525,7 @@ export function SeatLayerPickerAdaptiveLayout({
       compact={!wide}
       topInset={wide ? undefined : floorBottom}
       enable3D={plan.options.enable3D && plan.options.chrome.map3D}
+      enableList={plan.options.enableList}
       showAccessibilityControl
       showOverviewControl={plan.options.chrome.overview}
       showZoomControls={plan.options.chrome.zoom}
@@ -649,7 +653,7 @@ export function SeatLayerPickerAdaptiveLayout({
   ]);
 
   return (
-    <SeatLayerCartLandingProvider landing={addLanding}><SeatLayerPickerPressedThroughCardProvider>
+    <SeatLayerCartLandingProvider landing={addLanding}><SeatLayerCartSpotProvider value={cartSpot}><SeatLayerPickerPressedThroughCardProvider>
     <View
       ref={rootRef}
       onLayout={onLayout}
@@ -735,6 +739,6 @@ export function SeatLayerPickerAdaptiveLayout({
       {flight.layer}
       </SeatLayerPickerStillSize>
     </View>
-    </SeatLayerPickerPressedThroughCardProvider></SeatLayerCartLandingProvider>
+    </SeatLayerPickerPressedThroughCardProvider></SeatLayerCartSpotProvider></SeatLayerCartLandingProvider>
   );
 }

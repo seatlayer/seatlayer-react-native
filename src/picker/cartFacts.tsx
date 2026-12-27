@@ -40,8 +40,24 @@ export function seatLayerCartFactText(fact: SeatLayerCartCardFact): string {
 
 /** A table booked as one: it has a name of its own instead of a row and a seat. */
 function isWholeTable(line: SeatLayerTicketLine<SeatLayerPickerCartLine>): boolean {
-  const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
-  return line.item.objectType === 'table' && clean(seat?.bookingMode) !== '';
+  return wholeTable(line.item, line.selection as Readonly<SeatLayerPickerSelectedSeat> | null);
+}
+
+function wholeTable(
+  item: SeatLayerPickerCartLine, seat: Readonly<SeatLayerPickerSelectedSeat> | null | undefined,
+): boolean {
+  return item.objectType === 'table' && clean(seat?.bookingMode) !== '';
+}
+
+/** "Table 7" for a table booked as one; undefined for every other ticket. */
+export function seatLayerCartTableName(
+  item: SeatLayerPickerCartLine,
+  seat: Readonly<SeatLayerPickerSelectedSeat> | null | undefined,
+  translate: Translator,
+): string | undefined {
+  if (!wholeTable(item, seat)) return undefined;
+  return seatLayerTableName(clean(item.rowLabel) || clean(seat?.rowLabel) || clean(item.displayLabel) ||
+    clean(seat?.displayLabel) || clean(item.label), translate);
 }
 
 /** The place that a cart card names: the section, or the name of what is sold whole. */
@@ -52,10 +68,8 @@ export function seatLayerCartCardName(
 ): string {
   if (suite !== undefined) return suite.name;
   const seat = line.selection as Readonly<SeatLayerPickerSelectedSeat> | null;
-  if (isWholeTable(line)) {
-    return seatLayerTableName(clean(line.item.rowLabel) || clean(seat?.rowLabel) || clean(line.item.displayLabel) ||
-      clean(seat?.displayLabel) || clean(line.item.label), translate);
-  }
+  const table = seatLayerCartTableName(line.item, seat, translate);
+  if (table !== undefined) return table;
   // A standing area is a place of its own, and the line names it.
   if (line.item.objectType === 'ga') return clean(line.item.displayLabel) || clean(line.item.label) || line.section;
   return line.section;

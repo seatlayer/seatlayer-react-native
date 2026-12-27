@@ -23,7 +23,6 @@ export interface SeatLayerSheetFootProps {
   readonly expanded: boolean;
   readonly toggleLabel: string;
   readonly onToggle: () => void;
-  readonly progress: Animated.Value;
   readonly panHandlers: Partial<GestureResponderHandlers>;
   /** A seat card is asking: nothing in the row can be pressed until it is answered. */
   readonly asking: boolean;
@@ -86,7 +85,6 @@ export function SeatLayerSheetFoot(props: SeatLayerSheetFootProps): React.ReactE
             hidden={props.asking}
             label={props.toggleLabel}
             onPress={props.onToggle}
-            progress={props.progress}
             theme={theme}
           />
           {/* The words open the list as the circle does; a screen reader is

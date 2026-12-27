@@ -21,10 +21,16 @@ const windowShare = 0.72;
 /** Laid-out sizes come back rounded, and a card as tall as its room still fits it. */
 const slack = 0.5;
 
-/** How far from the middle of a seat, or of a table that takes `table` of the map, its card stands. */
-function gaps(table: Extent | undefined): Readonly<{ x: number; y: number }> {
+/** How near a card comes to the chairs of a table where the map has no more room. */
+const near = size.confirmCardTopInset / 3;
+
+/**
+ * How far from the middle of a seat, or of a table that takes `table` of the
+ * map, its card stands: `clear` from the chairs.
+ */
+function gaps(table: Extent | undefined, clear: number = size.confirmCardTopInset): Point {
   const least = size.confirmCardWideSeatGap;
-  const beyond = (length = 0) => Math.max(least, length / 2 + size.confirmCardTopInset);
+  const beyond = (length = 0) => Math.max(least, length / 2 + clear);
   return { x: beyond(table?.width), y: beyond(table?.height) };
 }
 
@@ -54,7 +60,15 @@ export function seatLayerPickerBesideSeatRoom(at: Point, map: Extent, table?: Ex
 export function seatLayerPickerBesideSeat({ at, card, map, table }: Readonly<{
   at: Point; card: Extent; map: Extent; table?: Extent;
 }>): Readonly<{ left: number; top: number }> {
-  const gap = gaps(table);
+  return free(at, card, map, gaps(table)) ??
+    // A table that fills the map: the card comes nearer to its chairs, and then
+    // only its middle is kept free.
+    (table === undefined ? undefined : free(at, card, map, gaps(table, near)) ?? free(at, card, map, gaps(undefined))) ??
+    { left: (map.width - card.width) / 2, top: Math.max(0, (map.height - card.height) / 2) };
+}
+
+/** The card's place that leaves `gap` round `at` free, or undefined where the map has none. */
+function free(at: Point, card: Extent, map: Extent, gap: Point): Readonly<{ left: number; top: number }> | undefined {
   const edge = size.confirmCardTopInset;
   const left = Math.max(edge, Math.min(at.x - card.width / 2, map.width - edge - card.width));
   const above = at.y - gap.y - card.height;
@@ -65,8 +79,7 @@ export function seatLayerPickerBesideSeat({ at, card, map, table }: Readonly<{
   if (side >= edge && side + card.width <= map.width - edge) {
     return { left: side, top: Math.max(edge, Math.min(at.y - card.height / 2, map.height - edge - card.height)) };
   }
-  if (table !== undefined) return seatLayerPickerBesideSeat({ at, card, map });
-  return { left: (map.width - card.width) / 2, top: Math.max(0, (map.height - card.height) / 2) };
+  return undefined;
 }
 
 /** Places its child beside a seat, and follows the seat as the page reports it. */
@@ -85,17 +98,17 @@ export function SeatLayerPickerBesideSeat({ at, children, focusPoints, seatId, t
   const window = useWindowDimensions();
   const seat = live ?? at;
   const place = map === undefined || card === undefined ? undefined : seatLayerPickerBesideSeat({ at: seat, card, map, table });
-  const free = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map, table);
-  const room = free === undefined ? undefined : Math.floor(Math.min(free, window.height * windowShare));
+  const most = map === undefined ? undefined : seatLayerPickerBesideSeatRoom(seat, map, table);
+  const room = most === undefined ? undefined : Math.floor(Math.min(most, window.height * windowShare));
   return <View
-    onLayout={(event) => setMap((current) => extent(event, current))}
+    onLayout={(event) => { const next = extent(event); setMap((current) => kept(next, current)); }}
     pointerEvents="box-none"
     // A seat's place is counted from the left in either reading direction.
     style={[StyleSheet.absoluteFill, seatLayerPickerDrawnShape]}
     testID="seatLayerBesideSeat"
   >
     <View
-      onLayout={(event) => setCard((current) => extent(event, current))}
+      onLayout={(event) => { const next = extent(event); setCard((current) => kept(next, current)); }}
       pointerEvents="box-none"
       style={[styles.card, {
         direction: I18nManager.isRTL ? 'rtl' : 'ltr',
@@ -121,11 +134,17 @@ export function useSeatLayerPickerBesideSeatRoom(): number | undefined {
   return useContext(BesideSeatRoomContext);
 }
 
-function extent(event: LayoutChangeEvent, current: Extent | undefined): Extent | undefined {
+/** Read while the event is heard: React takes an event back before a state is worked out from it. */
+function extent(event: LayoutChangeEvent): Extent {
   const { height, width } = event.nativeEvent.layout;
-  if (!(width > 0) || !(height > 0)) return current;
-  return current !== undefined && Math.abs(current.width - width) < .5 && Math.abs(current.height - height) < .5
-    ? current : Object.freeze({ height, width });
+  return { height, width };
+}
+
+/** The new extent, or the current one where it says nothing new. */
+function kept(next: Extent, current: Extent | undefined): Extent | undefined {
+  if (!(next.width > 0) || !(next.height > 0)) return current;
+  return current !== undefined && Math.abs(current.width - next.width) < .5 && Math.abs(current.height - next.height) < .5
+    ? current : next;
 }
 
 const styles = StyleSheet.create({ card: { position: 'absolute' } });

@@ -57,6 +57,9 @@ describe('where the tablet’s seat card stands', () => {
     expect(seatLayerPickerBesideSeat({ at: { x: 226, y: 400 }, card: party, map, table })).toEqual({ left: 226 + tableGap, top: 244 });
     // The card may be as tall as the map there.
     expect(seatLayerPickerBesideSeatRoom({ x: 226, y: 400 }, map, table)).toBe(map.height - 2 * edge);
+    // A little nearer where the map has no more room.
+    expect(seatLayerPickerBesideSeat({ at: { x: 410, y: 350 }, card, map, table: { width: 620, height: 440 } }))
+      .toEqual({ left: 224, top: 350 - 220 - edge / 3 - 112 });
     // A table that fills the map: its card stands as beside a seat.
     const hall = { width: 800, height: 690 };
     expect(seatLayerPickerBesideSeat({ at: { x: 400, y: 400 }, card, map, table: hall })).toEqual({ left: 214, top: 400 - gap - 112 });
@@ -66,6 +69,23 @@ describe('where the tablet’s seat card stands', () => {
   it('stands in the middle where the map has room on no side', () => {
     expect(seatLayerPickerBesideSeat({ at: { x: 250, y: 150 }, card: { width: 372, height: 240 }, map: { width: 500, height: 300 } }))
       .toEqual({ left: 64, top: 30 });
+  });
+
+  it('has read a size before React takes its event back', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(React.createElement(SeatLayerPickerBesideSeat, { at: { x: 400, y: 400 }, children: null }));
+    });
+    const outer = tree.root.findByProps({ testID: 'seatLayerBesideSeat' }).props;
+    const inner = tree.root.findByProps({ testID: 'seatLayerBesideSeatCard' }).props;
+    // Two in one go: the second is worked out later, in the render.
+    const events = [outer, outer, inner, inner].map((view, index) => {
+      const event: { nativeEvent: unknown } = { nativeEvent: { layout: index < 2 ? map : card } };
+      return { event, view };
+    });
+    await act(async () => { for (const { event, view } of events) { view.onLayout(event); event.nativeEvent = null; } });
+    const place = Object.assign({}, ...[tree.root.findByProps({ testID: 'seatLayerBesideSeatCard' }).props.style].flat(3));
+    expect(place).toMatchObject({ left: 214, opacity: 1 });
   });
 
   it('follows the seat as the page reports it, and says where it is before it is drawn', async () => {

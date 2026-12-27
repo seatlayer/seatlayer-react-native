@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { seatLayerPickerLineWidth } from './lineWidth';
+import { useSeatLayerPickerLoadingBreath } from './loadingBreath';
 import { SeatLayerLoadingGivesWay } from './loadingGivesWay';
 import type { SeatLayerPickerStringResolver } from './locale';
 import {
@@ -16,14 +17,12 @@ import { seatLayerPickerTokens } from './tokens.g';
 
 /**
  * §3.13.1. The loading surface draws the **venue silhouette**, not a spinner:
- * three concentric seating shells around a stage, in the accent at low opacity,
- * with a thin indeterminate progress strip at the top of the map. The sentence
- * `strings.loading` is announced but not drawn.
+ * three concentric seating shells around a stage, in the accent at low opacity
+ * and breathing slowly, with a thin indeterminate progress strip at the top of
+ * the map. The sentence `strings.loading` is announced but not drawn.
  *
- * The shells are plain rounded views rather than paths, so this needs no SVG
- * dependency; a Swift/Compose port should draw the same three arcs around the
- * same stage bar. The breathing sweep is left to the caller's motion layer —
- * under reduced motion the whole surface is simply removed, no fade, no sweep.
+ * The shells are the upper halves of round views rather than paths, so this
+ * needs no SVG dependency.
  */
 
 type Slots = Pick<SeatLayerPickerStyles, 'statusContainer'>;
@@ -42,9 +41,9 @@ export interface SeatLayerPickerLoadingSurfaceProps {
   readonly venueShown?: boolean;
 }
 
-/** Outer to inner, as fractions of the surface's short side. */
-const shellScales = [0.94, 0.7, 0.46] as const;
-const shellOpacities = [0.1, 0.16, 0.24] as const;
+/** Outer to inner, as fractions of the drawing's width. */
+const shellScales = [0.96, 0.74, 0.52] as const;
+const shellOpacities = [0.12, 0.18, 0.26] as const;
 const stripHeight = 2;
 
 export function SeatLayerPickerLoadingSurface(
@@ -82,7 +81,23 @@ export function SeatLayerPickerLoadingSurface(
           }}
         />
       </View>
-      <View accessible={false} pointerEvents="none" style={styles.venue}>
+      <VenueSilhouette accent={accent} />
+      {props.slow === true && props.venueShown !== true ? <Text
+        accessible={false}
+        style={[styles.slow, { color: props.theme.colors.mutedText, fontFamily: props.theme.fontFamily }]}
+      >{props.strings.translate('loadingTakingLonger')}</Text> : null}
+    </LoadingRoom>
+  );
+}
+
+/** Three rows of seating round a stage. The box cuts the circles at the stage's foot. */
+function VenueSilhouette({ accent }: Readonly<{ accent: string }>): React.ReactElement {
+  const breath = useSeatLayerPickerLoadingBreath();
+  return (
+    <Animated.View
+      accessible={false} pointerEvents="none" style={[styles.venue, { opacity: breath }]} testID="seatlayer-loading-venue"
+    >
+      <View style={styles.hall}>
         {shellScales.map((scale, index) => (
           <View
             key={scale}
@@ -90,24 +105,15 @@ export function SeatLayerPickerLoadingSurface(
               styles.shell,
               {
                 borderColor: seatLayerPickerColorAlpha(accent, shellOpacities[index]!),
-                height: `${scale * 100}%`,
+                top: `${(1 - scale) * 100}%`,
                 width: `${scale * 100}%`,
               },
             ]}
           />
         ))}
-        <View
-          style={[
-            styles.stage,
-            { backgroundColor: seatLayerPickerColorAlpha(accent, 0.28) },
-          ]}
-        />
+        <View style={[styles.stage, { backgroundColor: seatLayerPickerColorAlpha(accent, 0.34) }]} />
       </View>
-      {props.slow === true && props.venueShown !== true ? <Text
-        accessible={false}
-        style={[styles.slow, { color: props.theme.colors.mutedText, fontFamily: props.theme.fontFamily }]}
-      >{props.strings.translate('loadingTakingLonger')}</Text> : null}
-    </LoadingRoom>
+    </Animated.View>
   );
 }
 
@@ -163,12 +169,10 @@ const styles = StyleSheet.create({
   slow: { bottom: 24, fontSize: 13, left: 24, lineHeight: 18, position: 'absolute', right: 24, textAlign: 'center' },
   root: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   strip: { left: 0, position: 'absolute', right: 0, top: 0 },
-  venue: { alignItems: 'center', aspectRatio: 1, justifyContent: 'flex-end', maxHeight: '70%', width: '78%' },
-  shell: {
-    borderRadius: 999,
-    borderWidth: 10,
-    bottom: 0,
-    position: 'absolute',
-  },
-  stage: { borderRadius: 4, bottom: '14%', height: 8, position: 'absolute', width: '26%' },
+  // Its width is known here before `hall` makes a height of it: on one view the
+  // height would come of 78% also where `maxWidth` cuts that, and show whole rings.
+  venue: { maxHeight: '70%', maxWidth: 420, overflow: 'hidden', width: '78%' },
+  hall: { alignItems: 'center', aspectRatio: 2, overflow: 'hidden', width: '100%' },
+  shell: { aspectRatio: 1, borderRadius: 999, borderWidth: 16, position: 'absolute' },
+  stage: { borderRadius: 4, bottom: 0, height: 14, position: 'absolute', width: '24%' },
 });

@@ -54,7 +54,7 @@ vi.mock('react-native', () => {
 
 import { SeatLayerCartPlaces } from '../src/picker/cartPlaces';
 import { SeatLayerCartPlaceView } from '../src/picker/cartPlace';
-import { SeatLayerCartCellCrossFade, SeatLayerCartSwipedAway, SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
+import { SeatLayerCartCellCrossFade, SeatLayerCartRowArrival, SeatLayerCartSwipedAway, SeatLayerCartSwipeToRemove } from '../src/picker/cartRowMotion';
 import { seatLayerCartCards } from '../src/picker/cartRows';
 
 interface Seat { readonly section: string; readonly row: string; readonly seat: string; readonly held: boolean }
@@ -193,7 +193,7 @@ describe('words that change in place', () => {
   const words = (renderer: ReactTestRenderer) =>
     renderer.root.findAllByType('Words' as never).map(({ props }) => props.token as string);
   const inks = (renderer: ReactTestRenderer) =>
-    renderer.root.findAllByType('Animated.View' as never).map(({ props }) => (props.style.opacity as { now: number }).now);
+    renderer.root.findAllByType('Animated.View' as never).map(({ props }) => (props.style?.opacity as { now: number } | undefined)?.now);
 
   it('stay until the new ones are there', async () => {
     const renderer = await show(cell('3 tickets'));
@@ -208,7 +208,33 @@ describe('words that change in place', () => {
 
     await finish();
     expect(words(renderer)).toEqual(['2 tickets']);
-    expect(inks(renderer)).toEqual([1]);
+    // At rest there is no animated strength that a later redraw could go back to.
+    expect(inks(renderer)).toEqual([undefined]);
+  });
+});
+
+describe('a card that arrives', () => {
+  const card = (index: number) => React.createElement(
+    SeatLayerCartRowArrival, { children: React.createElement('Card' as never), index },
+  );
+  const style = (renderer: ReactTestRenderer) => renderer.root.findByType('Animated.View' as never).props.style;
+
+  it('has no animated strength once it is there', async () => {
+    const renderer = await show(card(1));
+    expect(style(renderer).opacity.now).toBe(0);
+    await finish();
+    expect(style(renderer)).toBeUndefined();
+  });
+
+  it('nor when the next page change cuts its arrival short', async () => {
+    const renderer = await show(card(1));
+    await show(card(-1), renderer);
+    expect(film[film.length - 1]!.stopped).toBe(true);
+    expect(style(renderer)).toBeUndefined();
+  });
+
+  it('is simply there where nothing arrived', async () => {
+    expect(style(await show(card(-1)))).toBeUndefined();
   });
 });
 

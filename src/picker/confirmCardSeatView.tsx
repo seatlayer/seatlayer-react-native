@@ -214,21 +214,24 @@ function Picture({ onBroken, reducedMotion, source }: Readonly<{
   const opacity = React.useRef(new Animated.Value(source === undefined ? 0 : 1)).current;
   const there = source !== undefined;
   const thereRef = React.useRef(there);
+  // At rest without the animated value: one that was cut short is not to be
+  // drawn again with the strength it had then.
+  const [full, setFull] = React.useState(there);
   React.useEffect(() => {
     if (thereRef.current === there) return undefined;
     thereRef.current = there;
-    if (!there) { opacity.setValue(0); return undefined; }
+    if (!there) { opacity.setValue(0); setFull(false); return undefined; }
     const { curve, durationMs } = resolveSeatLayerPickerMotion('crossfade', reducedMotion);
-    if (durationMs === 0) { opacity.setValue(1); return undefined; }
+    if (durationMs === 0) { opacity.setValue(1); setFull(true); return undefined; }
     const animation = Animated.timing(opacity, {
       duration: durationMs, easing: seatLayerPickerBezier(curve.cubicBezier), toValue: 1, useNativeDriver: true,
     });
-    animation.start();
+    animation.start(({ finished }) => { if (finished) setFull(true); });
     // A fade that is cut short still owes the buyer the picture.
-    return () => { animation.stop(); opacity.setValue(1); };
+    return () => { animation.stop(); opacity.setValue(1); setFull(true); };
   }, [opacity, reducedMotion, there]);
   if (source === undefined) return null;
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]}>
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, full ? null : { opacity }]}>
     <Image
       accessibilityElementsHidden
       fadeDuration={0}

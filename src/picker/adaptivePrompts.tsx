@@ -149,7 +149,9 @@ export function useSeatLayerPickerAdaptivePrompts(input: SeatLayerPickerAdaptive
   const guests = { asksForGuests: builders?.tablePrompt === undefined };
   const seatCard = () => {
     if (wideMapCard) {
-      return part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation {...looks} {...guests} onAction={input.onAction} />);
+      return part(builders, scope, 'seatConfirmation', <SeatLayerPickerSeatConfirmation
+        {...looks} {...guests} onAction={input.onAction} onConfirmOrigin={input.onConfirmOrigin}
+      />);
     }
     // A builder for the panel's add card knows nothing of the remove question.
     const own = wide && removeActive && builders?.confirmCard === undefined ? undefined : builders;

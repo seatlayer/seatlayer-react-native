@@ -33,7 +33,8 @@ const restingGround = 0.16;
 const restingWord = 0.58;
 /** "Remove seat" while the picker is busy. */
 const restingQuiet = 0.45;
-const buttonPad = 16;
+/** The least a button keeps free at each side of its words: closer round them before two buttons give up their row. */
+const buttonPad = 8;
 /** The way out without a picture under it: 36 to the eye, a whole target to the finger. */
 const quietClose = 36;
 const quietCloseInset = 4;

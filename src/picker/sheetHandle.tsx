@@ -1,9 +1,11 @@
-import React from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, View } from 'react-native';
 
 import { seatLayerCartBarSize as bar } from './cartBarRule';
 import { seatLayerPickerLineWidth } from './lineWidth';
 import type { resolveSeatLayerPickerMapChromeTheme } from './mapChromeTheme';
+import { resolveSeatLayerPickerMotion } from './motion';
+import { useSeatLayerPickerReducedMotion } from './reducedMotion';
 import { seatLayerPickerTokens } from './tokens.g';
 
 type Theme = ReturnType<typeof resolveSeatLayerPickerMapChromeTheme>;
@@ -19,8 +21,6 @@ export interface SeatLayerSheetHandleProps {
   readonly expanded: boolean;
   readonly theme: Theme;
   readonly label: string;
-  /** 0 shut, 1 open; the arrow turns over it. */
-  readonly progress: Animated.AnimatedInterpolation<number> | Animated.Value;
   readonly onPress: () => void;
   /** A seat card is asking: the circle is not drawn and its place is kept. */
   readonly hidden: boolean;
@@ -62,36 +62,61 @@ export function SeatLayerSheetHandle(props: SeatLayerSheetHandleProps): React.Re
         }}
         testID="seatlayer-cart-handle-disc"
       >
-        <Animated.View
-          style={{
-            alignItems: 'center',
-            height: bar.chevron,
-            justifyContent: 'center',
-            transform: [{ rotate: turned(props.progress) }],
-            width: bar.chevron,
-          }}
-        >
-          {arms.map(({ rotate, translateX }) => (
-            <View
-              key={rotate}
-              style={{
-                backgroundColor: theme.colors.text,
-                borderRadius: stroke / 2,
-                height: stroke,
-                position: 'absolute',
-                transform: [{ translateX }, { rotate }],
-                width: arm,
-              }}
-            />
-          ))}
-        </Animated.View>
+        <Arrow color={theme.colors.text} expanded={props.expanded} />
       </View>
     </Pressable>
   );
 }
 
-function turned(progress: SeatLayerSheetHandleProps['progress']): Animated.AnimatedInterpolation<string> {
-  return (progress as Animated.Value).interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+/**
+ * The arrow turns itself. A seat card takes the circle away while the list
+ * closes, and a turn that belongs to the sheet stops there: the arrow then came
+ * back as it was. One that is drawn anew stands as the list does.
+ */
+function Arrow({ color, expanded }: Readonly<{ color: string; expanded: boolean }>): React.ReactElement {
+  const reducedMotion = useSeatLayerPickerReducedMotion();
+  const turn = useRef(new Animated.Value(expanded ? 1 : 0)).current;
+  const stands = useRef(expanded);
+  useEffect(() => {
+    if (stands.current === expanded) return undefined;
+    stands.current = expanded;
+    const motion = resolveSeatLayerPickerMotion('chevron', reducedMotion, expanded ? 'easeEnter' : 'easeExit');
+    if (motion.durationMs === 0) {
+      turn.setValue(expanded ? 1 : 0);
+      return undefined;
+    }
+    const [x1, y1, x2, y2] = motion.curve.cubicBezier;
+    Animated.timing(turn, {
+      duration: motion.durationMs, easing: Easing.bezier(x1, y1, x2, y2), toValue: expanded ? 1 : 0, useNativeDriver: true,
+    }).start();
+    return undefined;
+  }, [expanded, reducedMotion, turn]);
+  return (
+    <Animated.View
+      style={{
+        alignItems: 'center',
+        height: bar.chevron,
+        justifyContent: 'center',
+        transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }],
+        width: bar.chevron,
+      }}
+      testID="seatlayer-cart-handle-arrow"
+    >
+      {arms.map(({ rotate, translateX }) => (
+        <View
+          key={rotate}
+          style={{
+            backgroundColor: color,
+            borderRadius: stroke / 2,
+            height: stroke,
+            position: 'absolute',
+            transform: [{ translateX }, { rotate }],
+            width: arm,
+          }}
+        />
+      ))}
+    </Animated.View>
+  );
 }
 
 /** The arrow is 12 by 6 in a box of 24, with a stroke of 2.6. */
