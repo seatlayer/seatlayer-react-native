@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.0
+
+The picker looks and works as in 0.11, and from here on an update of 1.x builds without
+a change in your app: [what 1.x promises](README.md#what-1x-promises). Few apps have a
+line to change: [moving from 0.x to 1.0](README.md#moving-from-0x-to-10).
+
+**Changed**
+
+- **The picker's commands have the names of the other SDKs:** `removeObject`,
+  `setGeneralAdmissionQuantity`, `setLimitedViewHidden`, `set3DNavigationMode`,
+  `setMapInteractionEnabled`, `rejectCheckoutHandoff` and `supportsSeatFraming`. The old
+  names work until 2.0.
+
+**Removed**
+
+- `SeatLayerPickerAttribution` and its three styles, `chrome.showExtendHoldPrompt` and
+  `seatLayerBundledWebVersion`, which did nothing, and `chrome.dock`, the old name of
+  `chrome.showDockBar`.
+- Helpers that measure, animate and word the ready-made parts are not public any more.
+
+**Fixed**
+
+- **The checkout button keeps its colour while the map steps back.** It turned pale for
+  the length of one Back press.
+- **The view from a seat in 3D looks at the part above the card.** What the buyer wants
+  to see stood behind it.
+
 ## 0.11.0
 
 **The map: 1.7.16 to 1.7.19**

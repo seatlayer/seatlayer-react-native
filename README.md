@@ -52,7 +52,7 @@ More from SeatLayer:
 
 ## Install
 
-> **Latest release:** 0.11.0 on [npm](https://www.npmjs.com/package/@seatlayer/react-native).
+> **Latest release:** 1.0.0 on [npm](https://www.npmjs.com/package/@seatlayer/react-native).
 > Pin the version you tested, and test your event, checkout hand-off and target
 > devices before release.
 
@@ -680,18 +680,8 @@ failure.
 you when you compose your own chrome, including the 600 ms a rectangle keeps
 guarding after its control has gone.
 
-Seven of these had another name before 1.0. The old names work until 2.0, and
-your editor strikes them through:
-
-| Before | Now |
-| --- | --- |
-| `removeCartLine(label)` | `removeObject(label)` |
-| `holdGA(areaId, qty, options)` | `setGeneralAdmissionQuantity(areaId, quantity, options)` |
-| `setLimitedViewFilter(on)` | `setLimitedViewHidden(hidden)` |
-| `setVenue3DNavigationMode(mode)` | `set3DNavigationMode(mode)` |
-| `setInteractionEnabled(enabled)` | `setMapInteractionEnabled(enabled)` |
-| `rejectHandoff(holdId)` | `rejectCheckoutHandoff(handoff)` |
-| `supportsFrameSeat` | `supportsSeatFraming` |
+Seven of these had [another name before 1.0](#moving-from-0x-to-10). The old names
+work until 2.0.
 
 ### Events with a waiting line
 
@@ -891,6 +881,39 @@ What can come in any update:
 - Changes to how the ready-made picker looks and moves. Your own theme, styles and parts stay as you set them.
 
 Each version of the SDK loads one fixed version of the map page. That page changes only when you update the SDK.
+
+## Moving from 0.x to 1.0
+
+1.0 is 0.11 without what did nothing, and with the command names of the other
+SeatLayer SDKs. An app that uses `SeatLayerPicker` with its options, theme and
+callbacks builds as it is. npm does not take 1.0 by itself:
+
+```bash
+npm install @seatlayer/react-native@^1.0.0
+```
+
+Seven names of the picker's controller are new. The old ones work until 2.0, and your
+editor strikes them through:
+
+| Before | Now |
+| --- | --- |
+| `removeCartLine(label)` | `removeObject(label)` |
+| `holdGA(areaId, qty, options)` | `setGeneralAdmissionQuantity(areaId, quantity, options)` |
+| `setLimitedViewFilter(on)` | `setLimitedViewHidden(hidden)` |
+| `setVenue3DNavigationMode(mode)` | `set3DNavigationMode(mode)` |
+| `setInteractionEnabled(enabled)` | `setMapInteractionEnabled(enabled)` |
+| `rejectHandoff(holdId)` | `rejectCheckoutHandoff(handoff)` |
+| `supportsFrameSeat` | `supportsSeatFraming` |
+
+Delete these, they drew or changed nothing: `SeatLayerPickerAttribution` and the
+styles `attributionContainer`, `attributionText` and `attributionMark`,
+`chrome.showExtendHoldPrompt` and `seatLayerBundledWebVersion`. `chrome.dock` is
+`chrome.showDockBar`.
+
+Helpers that measure, animate and word the ready-made parts, such as
+`resolveSeatLayerPickerLayout` and `seatLayerPickerSeatNoteRows`, are not public any
+more. Some that a layout of your own may have used stay until 2.0, marked as
+deprecated.
 
 ## Commands
 
