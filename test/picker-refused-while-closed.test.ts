@@ -153,11 +153,15 @@ describe('a press while sales are closed', () => {
     expect(cards()).toBe(0);
   });
 
-  it('says of an event that is over that it has ended', async () => {
-    await start({ more: { event: { ...eventWhile(true), salesState: 'ended' } } });
+  it.each([
+    ['ended', 'This event has ended.'],
+    // Not "just closed": it may have closed long before this press.
+    ['paused', 'Seats can’t be picked: online sales have closed'],
+  ])('says why with the press: %s', async (salesState, words) => {
+    await start({ more: { event: { ...eventWhile(true), salesState } } });
     await pressOnMap(seat('A1'));
     expect(givenBack()).toEqual([{ objects: ['A1'] }]);
-    expect(message()).toBe('This event has ended.');
+    expect(message()).toBe(words);
   });
 
   it('takes a press while a waiting line speaks, whose sale has not opened yet', async () => {

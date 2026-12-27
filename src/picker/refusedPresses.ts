@@ -58,7 +58,7 @@ export function useSeatLayerPickerAreaRefusal(
 }
 
 function closedSaleToast({ snapshot, strings }: SeatLayerPickerScopeValue): SeatLayerToastRequest {
-  return { message: seatLayerSalesClosedWords(snapshot, strings).toast, tone: 'warning' };
+  return { message: seatLayerSalesClosedWords(snapshot, strings).press, tone: 'warning' };
 }
 
 /**

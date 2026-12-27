@@ -20,6 +20,8 @@ export interface SeatLayerSalesClosedWords {
   readonly button: string;
   /** Said once, when the sale closes while the picker is open. */
   readonly toast: string;
+  /** Said about a press that is given back. The sale may have closed long before it. */
+  readonly press: string;
 }
 
 /** Reads the reason from the event. `held` is the number of tickets the buyer holds. */
@@ -34,7 +36,7 @@ export function seatLayerSalesClosedWords(
     case 'testable': {
       const title = strings.translate('salesNotOpenPill');
       const sentence = strings.translate('salesNotOpenCopy');
-      return { title, sentence, pill: title, button: title, toast: sentence };
+      return { title, sentence, pill: title, button: title, toast: sentence, press: sentence };
     }
     case 'paused':
     case 'live': {
@@ -47,6 +49,7 @@ export function seatLayerSalesClosedWords(
         pill: strings.translate('salesClosedPill'),
         button: strings.translate('salesClosedCta'),
         toast: strings.translate('salesCloseSwitch'),
+        press: strings.translate('salesCloseTap'),
       };
     }
     case 'ended': {
@@ -56,6 +59,7 @@ export function seatLayerSalesClosedWords(
         title, pill: title,
         button: strings.translate('salesClosedCta'),
         toast: strings.translate('eventEndedToast'),
+        press: strings.translate('eventEndedToast'),
       };
     }
     default:
@@ -65,6 +69,7 @@ export function seatLayerSalesClosedWords(
         pill: strings.translate('salesClosedPill'),
         button: strings.translate('salesClosedCta'),
         toast: strings.translate('salesClosedToast'),
+        press: strings.translate('salesClosedToast'),
       };
   }
 }

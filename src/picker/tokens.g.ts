@@ -1,8 +1,8 @@
 // This file is generated. Do not edit by hand.
-// Canonical token input SHA-256: 28d4cf713f26b51fa27be47c3bedd6cd5c65f6ff5761a10e3aa4b4c41c8e4efd
+// Canonical token input SHA-256: cfc5b66154712873afc47bc2a5fc20c31a30c935900d3a4a3e4e4ae6c49be924
 // Canonical #AARRGGBB colours are emitted as React Native #RRGGBBAA.
 
-export const seatLayerPickerTokenSourceSha256 = '28d4cf713f26b51fa27be47c3bedd6cd5c65f6ff5761a10e3aa4b4c41c8e4efd' as const;
+export const seatLayerPickerTokenSourceSha256 = 'cfc5b66154712873afc47bc2a5fc20c31a30c935900d3a4a3e4e4ae6c49be924' as const;
 export const seatLayerPickerTokenVersion = 1 as const;
 
 export const seatLayerPickerTokens = {
@@ -639,6 +639,7 @@ export const seatLayerPickerTokens = {
     "salesCloseHeldOne": "Your {count} seat is still held for you. Finish paying to keep it.",
     "salesCloseHeldOther": "Your {count} seats are still held for you. Finish paying to keep them.",
     "salesCloseSwitch": "Online sales just closed. The seat map is now view-only.",
+    "salesCloseTap": "Seats can’t be picked: online sales have closed",
     "salesCloseTitle": "Online sales have closed",
     "salesCloseVenue": "You can still buy tickets at the venue box office.",
     "salesClosed": "Sales are closed",
