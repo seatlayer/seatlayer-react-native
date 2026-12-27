@@ -83,6 +83,14 @@
 - **A seat nobody has is "available" in English, never "free".** "Free" is the word for
   a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
   words after a hold has ended.
+- **The cart's cards stay when the phone turns dark.** On an iPhone the newest one could
+  leave an empty place in the cart.
+- **The arrow of a closed cart points up again.** After a seat card it could stay turned
+  over, as if the cart were open.
+- **The header and its × stand from the start,** also while the map loads and where it
+  could not be loaded.
+- **The list ends over the keyboard.** The last rows were under it while a buyer searched.
+- A screen reader says how many seats of a kind are left: "Wheelchair, 6 available".
 - **The picker says why tickets can not be bought.** An event that has not opened
   yet reads "Sales haven't opened yet", one whose online sales are over "Online
   sales have closed" with the box office where it sells on, and a past one "This

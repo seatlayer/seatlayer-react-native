@@ -130,6 +130,10 @@ async function openSheet(): Promise<ReactTestRenderer> {
   return renderer;
 }
 
+/** The switch of one kind of seat, which says its number after its name. */
+const counted = (renderer: ReactTestRenderer, label: string) => renderer.root.find(({ props }) =>
+  props.accessibilityRole === 'switch' && String(props.accessibilityLabel).split(', ')[0] === label);
+
 describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
   it('has no Apply step and keeps the sheet open after a flip', async () => {
     const runtime = setup();
@@ -137,7 +141,7 @@ describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
     expect(renderer.root.findAllByProps({ accessibilityLabel: 'Apply filters' })).toHaveLength(0);
     expect(renderer.root.findAllByProps({ accessibilityLabel: english.cancel })).toHaveLength(0);
     await act(async () => {
-      renderer.root.findByProps({ accessibilityLabel: 'wheelchair' }).props.onPress();
+      counted(renderer, 'wheelchair').props.onPress();
       await Promise.resolve();
       await Promise.resolve();
     });
@@ -168,7 +172,7 @@ describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
   it('shows a sold-out provision dark and an uncounted one plain', async () => {
     setup({ needs: [{ key: 'wheelchair', count: 0 }, { key: 'hearing' }] });
     const renderer = await openSheet();
-    expect(renderer.root.findByProps({ accessibilityLabel: 'wheelchair' }).props.accessibilityState)
+    expect(counted(renderer, 'wheelchair').props.accessibilityState)
       .toMatchObject({ checked: false, disabled: true });
     // Absent is not zero: an uncounted provision shows no number and stays live.
     expect(renderer.root.findByProps({ accessibilityLabel: 'hearing' }).props.accessibilityState)
@@ -204,7 +208,7 @@ describe('accessibility sheet applies live (§3.5, Flutter 0.7.3)', () => {
   it('reads the count BEFORE the switch, and gives every row its own mark', async () => {
     setup();
     const renderer = await openSheet();
-    const row = renderer.root.findByProps({ accessibilityRole: 'switch', accessibilityLabel: 'wheelchair' });
+    const row = counted(renderer, 'wheelchair');
     // The row's own children, in the order the reference draws them: the mark,
     // the label block, the "N free" chip, and the switch LAST.
     const kinds = row.children

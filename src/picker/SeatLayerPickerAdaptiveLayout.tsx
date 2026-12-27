@@ -98,6 +98,7 @@ import { useSeatLayerPickerConnectionMessages } from './connectionMessages';
 import { useSeatLayerPickerPageMessages } from './pageMessages';
 import { useSeatLayerPickerSalesClosedMessages } from './salesClosed';
 import { useSeatLayerWaitingLineSpeaks } from './waitingLineHooks';
+import { SeatLayerPickerListOverKeyboard } from './listOverKeyboard';
 import { SeatLayerPickerStillSize } from './stillSize';
 import { SeatLayerSuiteAskingContext } from './suiteAsking';
 import { useSeatLayerSuiteRequestOf } from './suiteRequestHooks';
@@ -470,7 +471,7 @@ export function SeatLayerPickerAdaptiveLayout({
   >
     <View {...underDialog(!mapReadable)} style={styles.chartOwner}><SeatLayerSuiteAskingContext.Provider value={!scope.readOnly && seatLayerPickerAsksForSuites(plan.options, true)}>
       <SeatLayerVenueSketchContext.Provider value={seatLayerReadyMadeVenueSketch({ builders, options: plan.options, shortestSide, width: safeLayout.usableWidth ?? windowSize.width })}>
-        {part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}
+        <SeatLayerPickerListOverKeyboard list={listMode}>{part(builders, scope, 'map', <SeatLayerPickerChart onReady={onReady} />)}</SeatLayerPickerListOverKeyboard>
       </SeatLayerVenueSketchContext.Provider>
     </SeatLayerSuiteAskingContext.Provider></View>
   </View>;

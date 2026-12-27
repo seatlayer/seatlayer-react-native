@@ -408,7 +408,7 @@ function AccessRow(props: Readonly<{
       <Pressable
         accessibilityActions={actions}
         accessibilityRole="switch"
-        accessibilityLabel={row.label}
+        accessibilityLabel={row.countLabel === undefined ? row.label : `${row.label}, ${row.countLabel}`}
         accessibilityState={{ checked: row.on, disabled: row.disabled }}
         disabled={row.disabled}
         onAccessibilityAction={actions === undefined
