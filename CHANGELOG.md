@@ -89,6 +89,8 @@
   over, as if the cart were open.
 - **The header and its × stand from the start,** also while the map loads and where it
   could not be loaded.
+- **The outline of a venue that stands while the map loads is one:** three rows round a
+  stage, breathing slowly. It was three circles that met at the foot.
 - **The list ends over the keyboard.** The last rows were under it while a buyer searched.
 - A screen reader says how many seats of a kind are left: "Wheelchair, 6 available".
 - **The picker says why tickets can not be bought.** An event that has not opened

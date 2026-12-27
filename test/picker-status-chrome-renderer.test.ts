@@ -6,8 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator", Pressable: "Pressable", ScrollView: "ScrollView", useWindowDimensions: () => ({ width: 390, height: 844 }), Text: "Text", View: "View",
   AccessibilityInfo: {},
+  Animated: { View: "Animated.View" },
   StyleSheet: { create: <T,>(value: T) => value, hairlineWidth: 1 },
 }));
+vi.mock("../src/picker/loadingBreath", () => ({ useSeatLayerPickerLoadingBreath: () => 1 }));
 
 let scope: Record<string, any>;
 vi.mock("../src/picker/SeatLayerPickerScope", () => ({ useSeatLayerPickerScope: () => scope }));

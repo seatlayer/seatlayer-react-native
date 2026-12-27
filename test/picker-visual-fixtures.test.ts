@@ -17,7 +17,7 @@ vi.mock('react-native', () => ({
   },
   PanResponder: { create: (config: Record<string, unknown>) => ({ panHandlers: {}, config }) },
   I18nManager: { isRTL: false },
-  Easing: { bezier: () => undefined },
+  Easing: { bezier: () => undefined, ease: () => undefined, inOut: () => undefined },
   BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
   AccessibilityInfo: { isReduceMotionEnabled: () => Promise.resolve(true), addEventListener: () => ({ remove: () => undefined }) },
   StyleSheet: { create: <Value,>(value: Value) => value, hairlineWidth: 1, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, absoluteFillObject: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }, flatten: (value: unknown) => value },
